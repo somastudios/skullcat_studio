@@ -8,7 +8,7 @@ import { app, di, disenoDe, modeloDe } from './app.js'
 import { ENCUADRE, VELO, lugarDelLetrero } from './encuadres.js'
 import { alumbra } from './letras.js'
 import { suena } from './sonido.js'
-import { $, $$, calma, raiz, tope, vibra } from './util.js'
+import { $, $$, ancha, calma, raiz, tope, vibra } from './util.js'
 
 let S = [] // las paradas: { id, y: a dónde se baja para verla, desde: desde dónde manda }
 let H = 0
@@ -34,11 +34,11 @@ export function mideSecciones() {
     S.push({ id: 'portada', y: y0, desde: -1e9 })
     fichas.forEach((f, i) => S.push({ id: f.id, y: y0 + (i + 1) * paso, desde: y0 + paso * (i ? i + 0.5 : 0.2) }))
     // hasta dónde llega lo libre arriba de la ficha más alta: ahí cabe la lámpara
-    if (fichas.length && innerWidth < 900) app.libre = Math.min(...fichas.map((f) => $('.texto', f).offsetTop)) - 6
+    if (fichas.length && !ancha()) app.libre = Math.min(...fichas.map((f) => $('.texto', f).offsetTop)) - 6
     const t = $('#taller')
     // en un celular chico la hoja no cabe entera: se llega hasta donde todavía se ve la lámpara
     const alFinal = t ? arriba(t) + Math.max(0, t.offsetHeight - H) : 0
-    if (t) S.push({ id: 'taller', y: innerWidth < 900 ? Math.min(alFinal, arriba($('#panel')) - 216) : alFinal, desde: y0 + (fichas.length + 0.42) * paso })
+    if (t) S.push({ id: 'taller', y: !ancha() ? Math.min(alFinal, arriba($('#panel')) - 216) : alFinal, desde: y0 + (fichas.length + 0.42) * paso })
   } else for (const e of $$('[data-escena]')) if (e.id !== 'gato') S.push({ id: e.dataset.escena, y: arriba(e), desde: arriba(e) - 0.5 * H })
   const g = $('#gato')
   if (g) S.push({ id: 'gato', y: arriba(g), desde: arriba(g) - 0.5 * H, alto: g.offsetHeight })

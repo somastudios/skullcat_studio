@@ -10,7 +10,8 @@ export const calma = manual || matchMedia('(prefers-reduced-motion: reduce)').ma
 export const espera = (ms) => new Promise((r) => setTimeout(r, calma ? 0 : ms))
 export const pesos = (centavos) => '$' + (centavos / 100).toLocaleString('es-MX', { maximumFractionDigits: centavos % 100 ? 2 : 0 })
 export const cm = (mm) => (mm / 10).toLocaleString('es-MX', { maximumFractionDigits: 0 })
-export const ancha = () => innerWidth >= 900
+/** Hay lugar para poner el texto a un lado de la lámpara: una pantalla ancha o un celular acostado. La misma regla que en los estilos. */
+export const ancha = () => innerWidth >= 900 || (innerWidth >= 560 && innerHeight < 520 && innerWidth >= innerHeight * 1.3)
 export const escapa = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 export const tope = (x, a, b) => Math.min(b, Math.max(a, x))
 /** 5 h 20 min */

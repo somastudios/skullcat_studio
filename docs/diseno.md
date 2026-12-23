@@ -53,7 +53,7 @@ La portada y las lámparas comparten un cuarto que se queda quieto (`#teatro` en
 | La ficha | Abajo, siempre a la misma altura | A la izquierda, abajo |
 | La repisa | Hasta abajo: todas a su tamaño, prendida la que estás viendo | Igual |
 
-`pruebas/escenario.mjs` revisa en cuatro pantallas que ningún texto toque una lámpara y que ninguno se mueva al bajar.
+`pruebas/escenario.mjs` revisa en cinco pantallas que ningún texto toque una lámpara y que ninguno se mueva al bajar.
 
 ## Textos
 

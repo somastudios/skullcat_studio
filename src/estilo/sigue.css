@@ -44,7 +44,7 @@ main > * { pointer-events: auto; }
 #avisito { position: fixed; z-index: 40; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); max-width: min(90vw, 460px); padding: 11px 20px 12px; background: var(--tinta); color: var(--crema); border-radius: 13px 17px 12px 18px / 17px 12px 18px 13px; font-weight: 700; line-height: 1.25; transform: translateX(-50%); animation: aviso 0.3s var(--salida); transition: opacity 0.25s; }
 #avisito.sale { opacity: 0; }
 @keyframes aviso { from { opacity: 0; transform: translate(-50%, 14px); } }
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 560px) and (max-height: 519px) and (min-aspect-ratio: 13/10) {
   .marca img { width: 74px; }
   main { justify-content: center; align-items: flex-end; gap: 26px; padding: 0 var(--margen) 40px; }
   .dice { width: 440px; padding: 0; }

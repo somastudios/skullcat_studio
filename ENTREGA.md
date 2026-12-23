@@ -54,7 +54,7 @@ Y lo que Shopify sí hacía, resuelto: clientes, pedidos, existencias, etiquetas
 | Todo el camino | Se dibuja, se pide, se paga, cae en el panel, se descarga y el laminador lo abre: 38.5 m de filamento | `npm run pruebas:completa` |
 | Impresora | Sube, cuenta capas, aguanta sin internet, retoma tras un apagón, detiene | `npm run pruebas:impresora` |
 | Accesible | Teclado completo, sin 3D y con «reducir movimiento» | Va en `npm run pruebas:navegador` |
-| Las letras | En 320, 390, 768 y 1440 px, ningún texto toca ninguna de las seis lámparas y ninguno se mueve al bajar | `node pruebas/escenario.mjs` |
+| Las letras | En 320, 390, 768 y 1440 px, y en un celular acostado, ningún texto toca ninguna de las seis lámparas y ninguno se mueve al bajar | `node pruebas/escenario.mjs` |
 | Velocidad | Imitando un celular de gama media con 4G: lo principal en 0.64 s, sin brincos, 441 KB, 3D listo en 3.8 s | `npx vite build && node herramientas/velocidad.mjs` |
 | La intro | El último cuadro de Blender y el primero de la página difieren 7.7 de 255 en promedio, y el cambio cae en un parpadeo | `pulido/3-…jpg` |
 

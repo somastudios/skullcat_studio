@@ -116,7 +116,7 @@ h1 { position: relative; font-size: clamp(38px, 10.6vw, 92px); line-height: 0.98
 /* ── La repisa: todas las lámparas a su tamaño. La que estás viendo es la que está prendida ── */
 .repisa { position: absolute; z-index: 2; left: var(--margen); max-width: calc(100% - 2 * var(--margen) - 64px); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 2px; padding-bottom: 3px; }
 .repisa::after { content: ''; position: absolute; left: -4px; right: -8px; bottom: 0; height: 2px; border-radius: 2px; background: currentColor; opacity: 0.6; transform: rotate(-0.3deg); }
-.repisa a { position: relative; flex: 0 1 46px; min-width: 34px; display: grid; place-items: end center; height: 56px; -webkit-tap-highlight-color: transparent; }
+.repisa a { position: relative; flex: 0 1 46px; min-width: 22px; display: grid; place-items: end center; height: 56px; -webkit-tap-highlight-color: transparent; }
 .repisa svg { display: block; width: 100%; max-width: 38px; height: 52px; overflow: visible; }
 .repisa path { fill: currentColor; opacity: 0.42; transition: opacity 0.3s, fill 0.3s; }
 .repisa .b { opacity: 0.72; }
@@ -310,7 +310,7 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; font-wei
 /* ── Pantallas anchas ── */
 .solo-ancho { display: none !important; }
 @media (min-width: 720px) { .dos { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: center; } #manda-dibujo { width: 100%; } .solo-ancho { display: flex !important; } }
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 560px) and (max-height: 519px) and (min-aspect-ratio: 13/10) {
   body { font-size: 19px; }
   .marca img { width: 74px; }
   #portada { padding-top: 132px; padding-bottom: 48px; }
@@ -342,8 +342,8 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; font-wei
 }
 @media (max-height: 799px) and (max-width: 899px) { #pista { right: -6px; width: 92px; font-size: 26px; } #pista svg { width: 40px; } }
 @media (min-width: 600px) and (max-width: 899px) { .polaroid { width: 92px; padding: 6px 6px 3px; } .polaroid span { font-size: 21px; } .ficha h2 { font-size: 72px; } .ficha .dice { font-size: 22px; } }
-@media (max-height: 640px) and (max-width: 899px) { .ficha .dice { font-size: 17px; margin: 4px 0 2px; } .ficha h2 { font-size: 38px; } .repisa a { height: 46px; } .repisa svg { height: 42px; } .ficha .texto { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); } .ficha .fila { margin-top: 4px; } .polaroid { width: 42px; bottom: 8px; } .polaroid span { display: none; } }
-@media (max-height: 520px) and (max-width: 899px) { .ficha .dice { display: none; } }
+@media (max-height: 640px) and (max-width: 899px) and (max-aspect-ratio: 13/10) { .ficha .dice { font-size: 17px; margin: 4px 0 2px; } .ficha h2 { font-size: 38px; } .repisa a { height: 46px; } .repisa svg { height: 42px; } .ficha .texto { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); } .ficha .fila { margin-top: 4px; } .polaroid { width: 42px; bottom: 8px; } .polaroid span { display: none; } }
+@media (max-height: 520px) and (max-width: 899px) and (max-aspect-ratio: 13/10) { .ficha .dice { display: none; } }
 @media (hover: hover) and (pointer: fine) {
   .repisa a:hover path { opacity: 0.85; }
   .repisa a::after { content: attr(aria-label); position: absolute; left: 50%; bottom: 100%; padding-bottom: 4px; font: 400 25px/1 Mano, cursive; white-space: nowrap; opacity: 0; transform: translate(-50%, 5px); transition: opacity 0.16s, transform 0.2s var(--salida); pointer-events: none; }
@@ -356,6 +356,29 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; font-wei
   .polaroid:hover { transform: rotate(0deg) scale(1.06); }
 }
 @media (max-height: 700px) and (max-width: 899px) { #taller .hueco { flex-basis: 34svh; } [role='tabpanel'] { min-height: 170px; } }
+
+/* ── El celular acostado: como en pantalla ancha, con la mitad de alto ── */
+@media (min-width: 560px) and (max-height: 519px) and (min-aspect-ratio: 13/10) {
+  #portada { padding-top: 66px; padding-bottom: 16px; }
+  h1 { font-size: min(7.6vw, 15svh); }
+  .marca img { width: 50px; }
+  .ficha .texto { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); width: 42vw; }
+  .ficha h2 { font-size: 40px; }
+  .linea { flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 18px; }
+  .precio { font-size: 27px; }
+  .ficha .dice { min-height: 0; margin: 4px 0 0; font-size: 16.5px; line-height: 1.25; }
+  .eleccion { min-height: 46px; }
+  .ficha .fila { margin-top: 4px; }
+  .repisa { bottom: 6px; gap: 2px; }
+  .repisa a { height: 46px; }
+  .repisa svg { height: 42px; }
+  .polaroid { bottom: 10px; width: 54px; padding: 4px 4px 1px; }
+  .polaroid span { display: none; }
+  #panel { flex-basis: min(52vw, 440px); }
+  .gato-dice { width: 44vw; }
+  .gato-dice h2 { font-size: min(5.6vw, 12svh); }
+  .gato-dice p { margin: 6px 0 10px; font-size: 17px; }
+}
 
 /* ── Sin WebGL: pura tinta ── */
 .quieta { display: block; width: min(68vw, 330px); height: auto; margin: 0 auto 14px; }
@@ -375,4 +398,4 @@ body.sin-3d { background: url(/img/papel.webp) 50% 0 / 1100px; }
 .sin-3d .cielo { position: static; height: auto; padding: 90px var(--margen); }
 .sin-3d .gato-dice { position: static; opacity: 1; transform: none !important; color: var(--tinta); pointer-events: auto; }
 .sin-3d .gato-dice h2.alumbrada { color: var(--tinta) !important; background: none !important; }
-@media (min-width: 900px) { .sin-3d #teatro .ficha { grid-template-columns: 1fr 1fr; align-items: center; } .sin-3d .ficha .texto { max-width: 480px; } .sin-3d .ficha .quieta { order: 2; width: 440px; } .sin-3d #portada .quieta { position: absolute; right: 12vw; bottom: 8vh; width: 440px; } }
+@media (min-width: 900px), (min-width: 560px) and (max-height: 519px) and (min-aspect-ratio: 13/10) { .sin-3d #teatro .ficha { grid-template-columns: 1fr 1fr; align-items: center; } .sin-3d .ficha .texto { max-width: 480px; } .sin-3d .ficha .quieta { order: 2; width: 440px; } .sin-3d #portada .quieta { position: absolute; right: 12vw; bottom: 8vh; width: 440px; } }

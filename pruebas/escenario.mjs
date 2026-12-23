@@ -1,4 +1,4 @@
-/* El escenario: los textos no se mueven al bajar y ninguno tapa una lámpara. En cuatro pantallas a la vez.
+/* El escenario: los textos no se mueven al bajar y ninguno tapa una lámpara. En cinco pantallas a la vez, una de ellas un celular acostado.
    También que subir y bajar de golpe termine donde debe, y que la repisa, el teclado y un toque a la lámpara hagan lo suyo.
    Uso: node pruebas/escenario.mjs [carpeta para las capturas]     Necesita el servidor de desarrollo corriendo. */
 import { createRequire } from 'node:module'
@@ -108,7 +108,7 @@ async function manos() {
   await p.context().close()
 }
 
-await Promise.all([...[[320, 568], [390, 844], [768, 1024], [1440, 900]].map(pantalla), manos()])
+await Promise.all([...[[320, 568], [390, 844], [844, 390], [768, 1024], [1440, 900]].map(pantalla), manos()])
 await b.close()
 for (const de of [...new Set(dice.map((d) => d[0]))]) {
   console.log(de)
