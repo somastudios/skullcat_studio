@@ -408,12 +408,13 @@ export function hazCiudad(escena) {
         sucio = false
         const { gl } = escena
         const era = gl.getRenderTarget()
+        const tapa = gl.getClearAlpha() // sobre el cuaderno el fondo es transparente, y así se tiene que quedar
         gl.setRenderTarget(mapa)
         gl.setClearColor(0, 1)
         gl.clear()
         gl.render(cuartoLuz, ojo)
         gl.setRenderTarget(era)
-        gl.setClearColor(0x050302, 1)
+        gl.setClearColor(0x050302, tapa)
       }
       uP.uAlto.value = (H / (2 * Math.tan((camara.fov * Math.PI) / 360))) * (camara.view ? camara.view.fullHeight / H : 1)
       // de lejos ya no hacen falta las lámparas, solo sus luces

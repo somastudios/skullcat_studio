@@ -55,7 +55,7 @@ function ponTienda(t) {
   for (const m of app.modelos) if (!m.colores.includes(app.elegido[m.id])) app.elegido[m.id] = [NACE[m.id], m.diseno?.colores[0]].find((c) => m.colores.includes(c)) || m.colores[0]
   $('#dudas').innerHTML = (t.textos.dudas || []).map((q) => `<dt>${escapa(q.p)}</dt><dd>${escapa(q.r)}</dd>`).join('')
   const e = t.envio
-  $('#caja-dice').textContent = `Tardamos de ${t.tiempos.min} a ${t.tiempos.max} días hábiles en hacerla. ${e.recoger !== false ? 'Pasas por ella o te la mandamos' : 'Te la mandamos'} por ${pesos(e.centavos)}, y desde ${pesos(e.gratis_desde)} el envío va por nuestra cuenta.`
+  $('#caja-dice').textContent = `Queda en ${t.tiempos.min} a ${t.tiempos.max} días hábiles. ${e.recoger !== false ? 'Pasas por ella, o te la mandamos' : 'Te la mandamos'} por ${pesos(e.centavos)}.`
   const w = $('#wa')
   w.hidden = !t.negocio.whatsapp
   if (t.negocio.whatsapp) w.href = `https://wa.me/52${t.negocio.whatsapp}`
@@ -282,7 +282,7 @@ setTimeout(entra, 2500)
 oye('nacio', () => cuenta('dibuja'))
 guardate()
 window.demo = {
-  app, L, repon, luz, irA, HOJAS, PUEBLO, rampa, aplica, ancha, traeMotor,
+  app, L, proyecta, repon, luz, irA, HOJAS, PUEBLO, rampa, aplica, ancha, traeMotor,
   ya() {
     app.cuaderno?.ya()
     app.escena?.ya()

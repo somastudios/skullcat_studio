@@ -43,7 +43,7 @@ export function mideSecciones() {
   const libro = $('#libro')
   if (!libro || !app.modelos.length) return
   y0 = libro.getBoundingClientRect().top + scrollY
-  P = $('.paso', libro).offsetHeight || innerHeight
+  P = $('.paso', libro).getBoundingClientRect().height || innerHeight // sin redondear: por ocho hojas, un medio pixel se nota
   const L = [{ id: 'portada', hoja: 0 }, ...app.modelos.map((m) => ({ id: m.id, hoja: HOJA_DE[m.id] ?? PUEBLO })), { id: 'tuya', hoja: PUEBLO }, { id: 'caja', hoja: 7 }]
   S = L.map((x, i) => ({ ...x, y: y0 + i * P }))
   libro.style.setProperty('--hojas', S.length - 1)
@@ -123,7 +123,7 @@ export function aplica({ ya = false } = {}) {
   const q = tope(1 - top / innerHeight, 0, 1)
   raiz.style.setProperty('--al-gato', q.toFixed(3))
   app.cuaderno?.sombra(q)
-  if (app.cuaderno) app.cuaderno.oculta = q >= 1 || app.modo !== 'normal'
+  if (app.cuaderno) app.cuaderno.oculta = q >= 1 || !['normal', 'regalo'].includes(app.modo)
   const v = tope(0.35 + (0.65 * (scrollY - (g.offsetTop - innerHeight))) / (1.9 * innerHeight), 0, 1)
   const vuelo = q > 0 ? (calma ? 1 : v) : 0
   if (vuelo !== aplica.vuelo) {

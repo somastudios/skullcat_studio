@@ -33,7 +33,7 @@ def V(x, y, z):
 
 
 def limpia():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.wm.read_factory_settings(use_empty=True); MALLAS.clear() # las mallas guardadas se van con la escena
     sc = bpy.context.scene
     w = bpy.data.worlds.new('Nada'); sc.world = w; w.use_nodes = True
     w.node_tree.nodes['Background'].inputs[1].default_value = 0

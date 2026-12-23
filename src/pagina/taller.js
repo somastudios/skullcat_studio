@@ -75,7 +75,8 @@ export function refleja() {
   $('#ver-piezas').hidden = n === 1 || !app.escena
   if (n === 1 && $('#ver-piezas').getAttribute('aria-pressed') === 'true') verPiezas(false)
   const p = L.precio(d, app.tienda.tarifas)
-  $$('[data-pedir]').forEach((x) => (x.textContent = `Pedirla por ${pesos(p.centavos)}`))
+  $('#panel [data-pedir]').textContent = `Pedirla por ${pesos(p.centavos)}`
+  $('#tuya-cuesta').textContent = `Cuesta ${pesos(p.centavos)}.`
   const w = app.tienda.semana
   $('#nota-precio').textContent = [app.tienda.tarifas.ejemplo ? 'Precio de ejemplo.' : '', w ? (w.quedan > 0 ? `Esta semana ${w.quedan === 1 ? 'queda un lugar' : `quedan ${w.quedan} lugares`}.` : 'Esta semana ya se llenó, la tuya entra en la que sigue.') : ''].filter(Boolean).join(' ')
   const lienzo = $('#muestra')

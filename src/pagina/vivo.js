@@ -100,7 +100,7 @@ export function aSolas(si) {
 
 // Al llegar a una hoja de estas se pone su lámpara; al irse, se quita
 oye('cerca', async (id) => {
-  if (!enVivo(id)) return
+  if (!enVivo(id) || app.modo === 'regalo') return
   if (id === 'tuya' && !app.dibujada) {
     if (viendo) quita()
     app.cuaderno?.preparaPueblo()

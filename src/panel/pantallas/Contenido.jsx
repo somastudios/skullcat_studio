@@ -54,7 +54,7 @@ export default function Contenido() {
   return (
     <div className="pantalla">
       <header className="tope"><h1>Contenido</h1><p>Escoge una lámpara y sale la historia lista para subir.</p><Selector nombre="De dónde" valor={de} onCambia={(v) => (setDe(v), setCual(0), setT({}))} opciones={[['hoy', 'La de hoy'], ['propuestas', 'Propuestas'], ['catalogo', 'En venta'], ['hechas', 'Ya hechas']]} /></header>
-      {de === 'hoy' && <p className="lee">La página vende una distinta cada día, sola. Aquí están la de hoy y las que siguen, por si quieres adelantar tus historias.</p>}
+      {de === 'hoy' && <p className="lee">La página inventa una distinta cada día y se la enseña a quien no sabe qué dibujar. Aquí están la de hoy y las que siguen, por si quieres adelantar tus historias.</p>}
       {de === 'propuestas' && <p className="lee">El taller inventó estas diez para esta semana. Todas se pueden imprimir. {vuelta > 0 && 'Van otras diez.'}</p>}
       <div className="contenido">
         <div className="pantallita">{x ? <><Lampara3D d={x.d} alto={520} zoom={1.02} y={-0.03} /><div className="encima"><b>{titulo}</b><span>{abajo}</span></div></> : <p>Aquí todavía no hay ninguna.</p>}</div>

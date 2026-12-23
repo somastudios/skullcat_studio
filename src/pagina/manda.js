@@ -119,10 +119,11 @@ async function completa(dis, de) {
     return
   }
   const junta = L.resuelve({ ...dis, planta: p, marca: 1, lados: 0 })
-  await nace(junta, { texto: de && de !== 'ti' ? `${de} y tú hicieron esta lámpara` : 'Salió de las dos líneas', abajo: 'Ninguno de los dos vio la mitad del otro.' })
+  await nace(junta, { texto: de && de !== 'ti' ? `${de} y tú la hicieron` : 'Salió de las dos líneas', abajo: 'Ninguno de los dos vio la mitad del otro.' })
   if (de && de !== 'ti') {
     app.autores = de + ' y alguien más'
     const pie = $('#pie-despues')
+    pie.classList.add('con-mas')
     pie.insertAdjacentHTML('beforeend', `<button class="raya" type="button" id="regresa">Que ${escapa(de)} la vea</button>`)
     $('#regresa').onclick = () => {
       app.autores = `${de} y ${memoria.lee('apodo', '') || 'tú'}`
@@ -195,10 +196,12 @@ export async function recibe() {
     pie.innerHTML = '<button class="sello" type="button" data-pedir>Quiero esta</button><button class="raya" type="button" id="hacer-mia">Hacer la mía</button>'
     $('#pie-regalo')?.remove()
     $('#tuya .pie').append(pie)
+    $('#tuya .pie').classList.add('de-regalo')
     document.body.style.overflow = ''
     delete raiz.dataset.modo
     $('#hacer-mia').onclick = () => {
       pie.remove()
+      $('#tuya .pie').classList.remove('de-regalo')
       denuevo()
     }
   }

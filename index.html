@@ -29,8 +29,9 @@
   // Dónde cae la foto del cuaderno. Vive aquí para que la primera ya salga en su lugar, antes de que llegue lo demás
   function encaja(w, h) {
     if (w / h <= 0.95) {
-      var a = Math.max(Math.min(w, h * 0.66), Math.min(w, h / 2)), b = a * 2
-      return { lado: 'alta', x: (w - a) / 2, y: b <= h ? (h - b) * 0.12 : Math.max(h - b, Math.min(0, h * 0.075 - b * 0.105)), w: a, h: b }
+      // la orilla de la hoja va debajo de las pestañas, y la base de la lámpara termina antes de donde empieza lo que se lee
+      var abajo = h - (w < 340 ? 195 : w < 600 ? 182 : 206), b = Math.min(2 * Math.min(w, h * 0.66), (abajo - 42) / 0.5716), y = b <= h ? (h - b) * 0.12 : h * 0.075 - b * 0.105
+      return { lado: 'alta', x: (w - b / 2) / 2, y: Math.max(42 - b * 0.105, Math.min(y, abajo - b * 0.6766)), w: b / 2, h: b }
     }
     var c = Math.max(h, Math.min((w * 9) / 16, h * 1.08)), d = (c * 16) / 9
     return { lado: 'ancha', x: (w - d) / 2, y: Math.max(h - c, -c * 0.045), w: d, h: c }
@@ -56,7 +57,7 @@
   <nav aria-label="Hojas del cuaderno" id="pestanas">
     <a class="marca" href="#portada" aria-label="Skullcat Studio, la portada"><img src="./img/sello.svg" alt="" width="40" height="34"></a>
     <span id="numeros"></span>
-    <a class="ancha" href="#tuya">Dibuja la tuya</a>
+    <a class="ancha" href="#tuya" aria-label="Dibuja la tuya"><span class="larga">Dibuja la tuya</span><span class="corta">La tuya</span></a>
   </nav>
   <button id="abre-caja" type="button" hidden>Tu pedido <span id="cuantas"></span></button>
 </header>
@@ -80,7 +81,7 @@
       </div>
       <div class="pie">
         <h2 id="t-tuya">Dibuja la tuya</h2>
-        <p id="tuya-dice" class="dice">Una línea con el dedo, de abajo hacia arriba. De ahí sale tu lámpara.</p>
+        <p class="dice"><span id="tuya-dice">Una línea con el dedo, de abajo hacia arriba. De ahí sale tu lámpara.</span> <span id="tuya-cuesta"></span></p>
         <div class="fila" id="pie-antes"><button class="raya" type="button" data-dado>A ver qué sale</button><button class="raya" type="button" data-voz>Con una voz</button></div>
         <div class="fila" id="pie-despues" hidden><button class="sello" type="button" data-pedir>Pedirla</button><button class="raya" type="button" id="ajusta" aria-controls="taller" aria-expanded="false">Cambiarle algo</button><button class="liga" type="button" id="otra">Dibujar otra</button></div>
       </div>

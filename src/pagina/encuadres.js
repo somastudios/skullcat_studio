@@ -6,7 +6,7 @@ import { ancha } from './util.js'
 
 const CAMARA = {
   alta: { de: [0, 6, 15.32], a: [0, 1.42, -0.73], lente: 60, sube: 0, foto: 0.5 },
-  ancha: { de: [0, 5.6, 14.72], a: [0, 1.95, -1.08], lente: 39.5, sube: -0.012, foto: 16 / 9 },
+  ancha: { de: [0, 5.6, 14.72], a: [0, 1.95, -1.08], lente: 39.5, sube: -0.012, foto: 16 / 9, escala: 1.22 }, // en compu la lámpara va más grande que el papel
 }
 const mm = 0.01
 /** De milímetros a pixeles de la pantalla. */
@@ -15,7 +15,8 @@ export function proyecta(x, y, z = 0, s = app.cuaderno.sitio, lado = app.cuadern
   const [, dy, dz] = c.a.map((v, i) => v - c.de[i])
   const n = Math.hypot(dy, dz)
   const [ay, az] = [dy / n, dz / n] // hacia dónde mira; no gira a los lados
-  const [px, py, pz] = [x * mm - c.de[0], y * mm - c.de[1], z * mm - c.de[2]]
+  const e = mm * (c.escala || 1)
+  const [px, py, pz] = [x * e - c.de[0], y * e - c.de[1], z * e - c.de[2]]
   const lejos = py * ay + pz * az
   const arriba = py * -az + pz * ay
   const k = (c.lente / 36) * Math.max(s.w, s.h)
@@ -32,7 +33,8 @@ export function aMundo(px, py, s = app.cuaderno.sitio, lado = app.cuaderno.lado)
   const v = -(py - s.y - s.h / 2 - c.sube * Math.max(s.w, s.h)) / k
   const [vx, vy, vz] = [u, ay + v * -az, az + v * ay]
   const t = -c.de[2] / vz
-  return [(c.de[0] + vx * t) / mm, (c.de[1] + vy * t) / mm]
+  const e = mm * (c.escala || 1)
+  return [(c.de[0] + vx * t) / e, (c.de[1] + vy * t) / e]
 }
 
 /** Para las cámaras de antes, que siguen en «En tu cuarto», en el buró y en el gato. */

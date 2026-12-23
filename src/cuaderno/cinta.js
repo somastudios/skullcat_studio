@@ -3,7 +3,8 @@
    Un <video> no sirve para esto: cada vez que se le pide otro momento se traba. Aquí el chip de video los lee de corrido y cada uno se
    guarda en la tarjeta en un solo tono. Cuando la hoja se mueve ya nomás se escoge cuál enseñar, y eso no cuesta nada.
 
-   El archivo (lo arma herramientas/empaca.py): «SKC1», el largo de su ficha, la ficha en JSON y los cuadros uno tras otro. */
+   El archivo es un MP4 como cualquiera (lo arma herramientas/empaca.py) y se puede abrir en cualquier reproductor: se ve en gris porque el
+   color se le pone en la página. */
 
 const DOS = new TextDecoder()
 
@@ -28,19 +29,61 @@ export function formato() {
   })())
 }
 
-/** Abre el archivo sin copiarlo: la ficha y dónde empieza cada cuadro. */
+/** Abre un MP4 de una sola pista, sin copiarlo: qué trae y dónde está cada cuadro. */
 export function lee(buf) {
   const v = new DataView(buf)
-  if (v.getUint32(0) !== 0x534b4331) throw new Error('No es una cinta')
-  const n = v.getUint32(4, true)
-  const ficha = JSON.parse(DOS.decode(new Uint8Array(buf, 8, n)))
-  let de = 8 + n
-  ficha.trozos = ficha.pesos.map((peso, i) => {
-    const t = { data: new Uint8Array(buf, de, peso), type: ficha.llaves.includes(i) ? 'key' : 'delta', timestamp: i * 1000 }
-    de += peso
-    return t
+  const tipo = (p) => String.fromCharCode(v.getUint8(p), v.getUint8(p + 1), v.getUint8(p + 2), v.getUint8(p + 3))
+  const cajas = (de, a) => {
+    const L = {}
+    while (de + 8 <= a) {
+      const n = v.getUint32(de) || a - de
+      L[tipo(de + 4)] ??= [de + 8, de + n]
+      de += n
+    }
+    return L
+  }
+  const entra = (c, ...ruta) => ruta.reduce((x, t) => cajas(...x)[t] ?? (() => { throw new Error('Al MP4 le falta ' + t) })(), c)
+  const moov = entra([0, buf.byteLength], 'moov')
+  const stbl = entra(moov, 'trak', 'mdia', 'minf', 'stbl')
+  const { stsd, stsz, stsc, stco, stss } = cajas(...stbl)
+  const lista = (c, ancho, sale) => Array.from({ length: v.getUint32(c[0] + 4) }, (_, i) => sale(c[0] + 8 + i * ancho))
+  // cómo viene: adentro de stsd está el video, y adentro del video los datos para configurar al lector
+  const video = stsd[0] + 8
+  const que = tipo(video + 4)
+  const trae = cajas(video + 86, video + v.getUint32(video))
+  const hex = (p) => v.getUint8(p).toString(16).padStart(2, '0')
+  let codec
+  let description
+  if (que === 'avc1') {
+    const [p, a] = trae.avcC
+    codec = `avc1.${hex(p + 1)}${hex(p + 2)}${hex(p + 3)}`
+    description = new Uint8Array(buf, p, a - p)
+  } else {
+    const p = trae.av1C[0]
+    const uno = v.getUint8(p + 1)
+    codec = `av01.${uno >> 5}.${String(uno & 31).padStart(2, '0')}${v.getUint8(p + 2) >> 7 ? 'H' : 'M'}.08`
+  }
+  // cuánto pesa cada cuadro, y en qué pedazo del archivo va
+  const n = v.getUint32(stsz[0] + 8)
+  const parejo = v.getUint32(stsz[0] + 4)
+  const pesos = Array.from({ length: n }, (_, i) => parejo || v.getUint32(stsz[0] + 12 + i * 4))
+  const llaves = new Set(stss ? lista(stss, 4, (p) => v.getUint32(p) - 1) : [0])
+  const grupos = lista(stsc, 12, (p) => [v.getUint32(p) - 1, v.getUint32(p + 4)])
+  const trozos = []
+  lista(stco, 4, (p) => v.getUint32(p)).forEach((de, k) => {
+    const caben = grupos.findLast(([desde]) => desde <= k)[1]
+    for (let q = 0; q < caben && trozos.length < n; q++) {
+      const i = trozos.length
+      trozos.push({ data: new Uint8Array(buf, de, pesos[i]), type: llaves.has(i) ? 'key' : 'delta', timestamp: i * 1000 })
+      de += pesos[i]
+    }
   })
-  return ficha
+  // lo de más (dónde va, a qué velocidad, de qué color) viene en el comentario
+  let mas = {}
+  const m = new Uint8Array(buf, moov[0], moov[1] - moov[0])
+  const c = m.findIndex((x, i) => x === 0xa9 && m[i + 1] === 0x63 && m[i + 2] === 0x6d && m[i + 3] === 0x74)
+  if (c > 0) mas = JSON.parse(DOS.decode(m.subarray(c + 20, c + 4 + v.getUint32(moov[0] + c + 4))))
+  return { codec, description, ancho: v.getUint16(video + 32), alto: v.getUint16(video + 34), n, trozos, ...mas }
 }
 
 /**
@@ -82,9 +125,8 @@ export function corre(ficha, alLlegar, { alFallar = () => {}, hasta = () => Infi
         alFallar(e)
       },
     })
-    const config = { codec: ficha.codec, codedWidth: ficha.ancho, codedHeight: ficha.alto, optimizeForLatency: true }
-    if (ficha.extra) config.description = Uint8Array.from(atob(ficha.extra), (c) => c.charCodeAt(0))
-    lector.configure(config)
+    const { codec, description, ancho: codedWidth, alto: codedHeight } = ficha
+    lector.configure({ codec, codedWidth, codedHeight, optimizeForLatency: true, ...(description && { description }) })
     // hay chips que no sueltan el primero hasta tener varios adentro: si se queda callado, se le dan más
     let antes = -1
     reloj = setInterval(() => {

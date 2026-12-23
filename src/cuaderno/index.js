@@ -8,7 +8,7 @@ import { vidrio } from './vidrio.js'
 
 export const HOJAS = ['portada', 'faro', 'globos', 'fondo', 'volcan', 'azotea', 'blanca', 'caja']
 /** Dónde está el foco en cada hoja, de 0 a 1 en la foto: de ahí sale la luz nueva al cambiar de color. */
-const SOL = { alta: [0.5, 0.485], ancha: [0.5, 0.53] }
+const SOL = { alta: [0.5, 0.485], ancha: [0.5, 0.52] }
 /** Lo que mide la hoja adentro de la foto: su orilla de arriba y la de abajo. */
 export const HOJA = { alta: [0.105, 0.791], ancha: [0.075, 0.916] }
 
@@ -62,12 +62,18 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
   let pueblo = null // { p, meta }
   let peli = null
 
-  const trae = async (nombre) => {
+  // Lo que no llegó se vuelve a pedir, cada vez con más calma: a los 2 segundos, a los 4, a los 8…
+  const fallo = new Map()
+  const falla = (n) => fallo.set(n, { veces: (fallo.get(n)?.veces || 0) + 1, hora: performance.now() })
+  const yaToca = (n) => !fallo.has(n) || performance.now() - fallo.get(n).hora > 1000 * 2 ** Math.min(6, fallo.get(n).veces)
+  const red = navigator.connection || {}
+  const medida = red.saveData || /2g|3g/.test(red.effectiveType || '') // con poca red se queda en las tiras, que son una sola foto
+  const trae = async (nombre, priority = 'auto') => {
     if (!archivos.has(nombre)) {
       archivos.set(nombre, (async () => {
-        const r = await fetch(ruta + lado + '/' + nombre)
+        const r = await fetch(ruta + lado + '/' + nombre, { priority })
         if (!r.ok) throw new Error(nombre + ' ' + r.status)
-        return nombre.endsWith('.cinta') ? lee(await r.arrayBuffer()) : createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
+        return nombre.endsWith('.mp4') ? lee(await r.arrayBuffer()) : createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
       })())
       archivos.get(nombre).catch(() => archivos.delete(nombre))
     }
@@ -84,7 +90,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     archivos.delete(nombre)
     return { t, mide }
   }
-  const pideQuieta = (i) => (quietas[i] ??= (() => {
+  const pideQuieta = (i) => (quietas[i] ??= yaToca(HOJAS[i]) ? (() => {
     const q = { t: null }
     q.llega = foto(HOJAS[i] + '.webp').then((r) => {
       if (!r) return
@@ -96,10 +102,13 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
         foto(HOJAS[i] + '.fondo.webp').then((f) => f && (q.fondo = f.t), () => {})
         pideRollo(HOJAS[i] + '.pata', i)
       }
-    }).catch(() => (quietas[i] = undefined))
+    }).catch(() => {
+      falla(HOJAS[i])
+      quietas[i] = undefined
+    })
     return q
-  })())
-  const pideTira = (i) => (tiras[i] ??= (() => {
+  })() : undefined)
+  const pideTira = (i) => (tiras[i] ??= yaToca('tira' + i) ? (() => {
     const q = { t: null }
     foto(`${HOJAS[i]}-${HOJAS[i + 1]}.tira.webp`).then((r) => {
       if (!r) return
@@ -107,20 +116,24 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
       q.trama = lado === 'alta' ? [6, 2] : [4, 3]
       sucio = true
       pide()
-    }).catch(() => (tiras[i] = undefined))
+    }).catch(() => {
+      falla('tira' + i)
+      tiras[i] = undefined
+    })
     return q
-  })())
+  })() : undefined)
 
   /** Trae una cinta y la pasa completa a la tarjeta. `hoja`: a quién le sirve, para saber cuál soltar cuando falte lugar. */
   function pideRollo(nombre, hoja, { anillo = 0 } = {}) {
     let r = rollos.find((x) => x.nombre === nombre)
-    if (r) return r
-    r = { nombre, hoja, hay: [], total: 0, t: null, listo: false, era: lado, cabeza: 0 }
+    if (r && !(r.rota && yaToca(nombre))) return r
+    if (r) suelta(r)
+    r = { nombre, hoja, hay: [], van: 0, total: 0, t: null, listo: false, era: lado, cabeza: 0, anillo }
     rollos.push(r)
     ;(async () => {
       const f = await formato()
       if (!f || r.era !== lado) return
-      const ficha = await trae(`${nombre}.${f}.cinta`)
+      const ficha = await trae(`${nombre}.${f}.mp4`)
       if (r.fuera || r.era !== lado) return
       r.ficha = ficha
       r.total = ficha.n
@@ -130,13 +143,18 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
         if (r.fuera) return
         v.copia(c, r.t, ficha.ancho, ficha.alto, k % r.capas)
         r.hay[k] = true
+        r.van = k + 1
         if (k === r.total - 1) r.listo = true
         sucio = true
         pide()
-      }, { hasta: () => (anillo ? r.cabeza + anillo - 2 : Infinity), alFallar: () => (r.rota = true) })
+      }, { hasta: () => (anillo ? r.cabeza + anillo - 2 : Infinity), alFallar: () => rompe(r) })
       r.avisa?.()
-    })().catch(() => (r.rota = true))
+    })().catch(() => rompe(r))
     return r
+  }
+  const rompe = (r) => {
+    r.rota = true
+    falla(r.nombre)
   }
   const suelta = (r) => {
     r.fuera = true
@@ -166,9 +184,10 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
       else if (r.nombre.endsWith('.pata') && Math.abs(r.hoja - pos) > 1.6) suelta(r)
     }
     const espera = rollos.find((r) => r.nombre.includes('-') && !r.listo && !r.rota)
-    const falta = quiero.find((n) => !rollos.some((r) => r.nombre === n))
+    const falta = medida ? null : quiero.find((n) => !rollos.some((r) => r.nombre === n))
     // una a la vez: la que estás viendo no compite con la que sigue
     if (falta && (!espera || falta === quiero[0])) pideRollo(falta, HOJAS.indexOf(falta.split('-')[0]))
+    for (const r of rollos) if (r.rota && !r.anillo && yaToca(r.nombre)) return void pideRollo(r.nombre, r.hoja)
     for (const k of [i + va, i - va]) if (HOJAS[k]) pideQuieta(k)
     quietas.forEach((q, k) => {
       if (q?.t && Math.abs(k - pos) > 2.6) {
@@ -177,7 +196,30 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
         quietas[k] = undefined
       }
     })
-    for (let k = 0; k < HOJAS.length - 1; k++) if (tiras[k - 1]?.t || k <= i + 1) if (Math.abs(k - i) < 3) pideTira(k)
+    for (let k = 0; k < HOJAS.length - 1; k++) if (Math.abs(k - i) < 3) pideTira(k)
+    // con lo de aquí listo, lo demás se va bajando de a uno: cuando llegues ya no se le pide nada a la red
+    if (!medida && !adelantando && !rollos.some((r) => !r.listo && !r.rota && !r.nombre.endsWith('.pata'))) adelanta()
+  }
+  let adelantando = false
+  let adelantado = null // de qué lado ya se trajeron las fotos
+  async function adelanta() {
+    if (adelantando) return
+    adelantando = true
+    const era = lado
+    const f = await formato()
+    const sigue = () => era === lado && !oculta
+    // las fotos, por si brincas con las pestañas; y las cintas que faltan
+    if (adelantado !== lado) {
+      adelantado = lado
+      for (const h of HOJAS) if (sigue()) await fetch(`${ruta}${era}/${h}.webp`, { priority: 'low' }).catch(() => {})
+    }
+    if (f) for (let k = 0; k < HOJAS.length - 1 && sigue(); k++) {
+      const n = `${cambio(k)}.${f}.mp4`
+      if (archivos.has(n) || !yaToca(n)) continue
+      await trae(n, 'low').catch(() => falla(n))
+      await new Promise((r) => setTimeout(r, 120))
+    }
+    adelantando = false
   }
 
   // ── Tamaño: celular con su foto de pie, compu con la suya acostada ──
@@ -215,7 +257,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
   function encaja() {
     sitio = base
     if (!lupa.a || lupa.p < 1e-4) return
-    const L = lado === 'alta' ? { y: 0.455, alto: 0.245 } : { y: 0.5, alto: 0.44 } // dónde está y qué tan alta sale una lámpara de 28 cm
+    const L = lado === 'alta' ? { y: 0.455, alto: 0.245 } : { y: 0.545, alto: 0.436 } // dónde está y qué tan alta sale una lámpara de 28 cm
     const p = suave(lupa.p)
     const k = Math.exp(Math.log(lupa.a.alto / (base.h * L.alto)) * p)
     const [x0, y0] = [base.x + base.w / 2, base.y + base.h * L.y]
@@ -299,7 +341,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
       let a = Math.floor(k)
       let b = Math.min(r.total - 1, a + 1)
       const m0 = k - a
-      let m = m0 + ((m0 < 0.5 ? 0 : 1) - m0) * (peli ? 0 : 1 - tope(Math.abs(vel) / 0.5))
+      let m = peli ? (r.ficha.colores?.some(([n]) => n === b) ? 0 : m0) : m0 + ((m0 < 0.5 ? 0 : 1) - m0) * (1 - tope(Math.abs(vel) / 0.5))
       const hay = (x) => r.hay[x] && (r.listo || r.capas === r.total || x > r.cabeza - 2)
       if (!hay(a) || !hay(b)) { // el más cercano que ya esté
         let d = 1
@@ -315,7 +357,8 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
 
     if (peli) {
       if (rollo('apertura', 0, peli.k)) u.uPeso = [0, 0, 1]
-      u.uFilas = [filas[0].ahora, filas[0].ahora, 14, 14]
+      const toma = peli.toma
+      u.uFilas = [toma, toma, 14, 14]
       u.uPrende = [1, 1, luna]
       const s = tope((peli.k - (peli.total - 6)) / 5)
       if (s > 0 && quietas[0]?.t) {
@@ -343,7 +386,8 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
         const b = q1 ? tope((g - 0.963) / 0.037) : 0
         u.uPeso = [a, b, 1 - a - b]
       } else {
-        // sin cinta ni tira, una foto se vuelve la otra
+        // sin cinta ni tira, una foto se vuelve la otra. Y si no ha llegado ninguna, se queda lo que estaba: mejor eso que un hoyo negro
+        if (!q0 && !q1) return
         const m = q0 && q1 ? g : q1 ? 1 : 0
         u.uPeso = [1 - m, m, 0]
       }
@@ -431,7 +475,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     get sitio() { return sitio },
     get lista() { return Boolean(quietas[Math.round(pos)]?.t) },
     /** La primera foto ya está en la tarjeta. */
-    primera: () => pideQuieta(Math.round(pos)).llega,
+    primera: () => pideQuieta(Math.round(pos))?.llega ?? Promise.resolve(),
     mide,
     /** A qué hoja ir. Con `ya`, sin recorrido. */
     va(p, { ya = false } = {}) {
@@ -508,17 +552,28 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
           sale(bien)
         }
         peli = {
-          k: 0, total: 1, t: 0,
+          k: 0, total: 1, tarde: 0, toma: filas[0].ahora,
           paso(t) {
             if (r.rota || (!r.t && performance.now() - t0 > 3500)) return acaba(false)
             if (!r.t || !r.hay[Math.min(r.total - 1, 3)]) return
-            peli.t0 ??= t
+            const dt = Math.min(0.12, (t - (peli.antes ?? t)) / 1000)
+            peli.antes = t
             peli.total = r.total
-            // si el aparato no alcanza a leerla a tiempo, espera el cuadro en lugar de brincárselo
-            const k = Math.min(r.total - 1, ((t - peli.t0) / 1000) * (r.ficha.fps_ || 24))
-            if (r.hay[Math.min(r.total - 1, Math.floor(k) + 1)]) peli.k = k
-            else peli.t0 += 16
+            const fps = r.ficha.fps_ || 24
+            // si el aparato no alcanza a leerla, espera el cuadro en lugar de brincárselo. Si se atrasa mucho, mejor se entra a la página
+            const quiere = peli.k + dt * fps
+            peli.k = Math.min(quiere, r.van - 1.001, r.total - 1)
+            peli.tarde += (quiere - peli.k) / fps
+            if (peli.tarde > 2.5 && peli.k < r.total - 1.01) return acaba(false)
             r.cabeza = Math.floor(peli.k)
+            // los renglones 8 a 13 son de paso: aquí guardan el color de cada toma
+            const n = (r.ficha.colores || []).filter(([de]) => de <= peli.k).length - 1
+            if (n > 0 && n !== peli.va) {
+              const ultima = n === r.ficha.colores.length - 1
+              if (!ultima) pon(7 + n, RAMPAS[r.ficha.colores[n][1]])
+              peli.toma = ultima ? filas[0].ahora : 7 + n
+            }
+            peli.va = n
             r.corre?.sigue()
             alSalir?.(peli.k / (r.total - 1))
             if (peli.k >= r.total - 1.01) acaba(true)

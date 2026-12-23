@@ -1,7 +1,7 @@
 /* Dibujar: la línea se acomoda en la hoja, da la vuelta, se imprime y se prende. Y alrededor se para un pueblo */
 import * as L from '../../motor/index.js'
 import { app, cambiaMia, di, oye } from './app.js'
-import { irA, luz } from './coreografia.js'
+import { irA, luz, tine } from './coreografia.js'
 import { aMundo, proyecta } from './encuadres.js'
 import { corre, pluma, trazador } from './pluma.js'
 import { suena } from './sonido.js'
@@ -50,6 +50,7 @@ export function titulo(texto, abajo = '') {
   const q = $('#tuya .pie')
   const pon = () => {
     $('#t-tuya').textContent = texto
+    $('#t-tuya').classList.toggle('largo', texto.length > 46) // un mensaje largo va en letra más chica: la lámpara no se tapa
     $('#tuya-dice').textContent = abajo
     q.classList.remove('cambia')
   }
@@ -182,6 +183,7 @@ export async function nace(d, { linea = null, texto = 'Esa lámpara no existía 
   // 4. un golpe de luz, y el pueblo se para a su alrededor
   app.dibujada = true
   cambiaMia(d)
+  tine()
   e?.parpadea()
   suena.clic()
   vibra([12, 30, 18])
@@ -208,6 +210,7 @@ export function denuevo({ sube = true } = {}) {
   dice('empieza aquí y sube')
   app.cuaderno?.pueblo(false)
   quita()
+  tine()
   if (sube) irA('tuya')
 }
 $('#otra').onclick = () => denuevo()
@@ -220,7 +223,7 @@ oye('parte', (d) => {
     $('#pie-despues').hidden = false
     $('#pista').style.opacity = 0
     zona.classList.add('hecha')
-    titulo('Pártele de aquí', 'Cámbiale lo que quieras, no se descompone.')
+    titulo('Ahora cámbiale algo', 'La línea, el color, el tamaño, lo que quieras.')
     if (app.aqui === 'tuya') muestra(d).then(() => app.cuaderno?.pueblo(true))
   }
 })

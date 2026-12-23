@@ -1,6 +1,6 @@
 /* La página se queda en el aparato: la segunda vez abre al instante, y también sin internet.
    · Lo que lleva su huella en el nombre (assets/) no cambia nunca: sale directo de aquí.
-   · Letras e imágenes: sale lo que hay y se revisa por atrás si llegó algo nuevo.
+   · Letras, imágenes y las hojas del cuaderno: sale lo que hay y se revisa por atrás si llegó algo nuevo.
    · La página en sí se le pregunta primero a la red, con un tope. Así lo que se publica se ve luego luego.
      Y la nueva reemplaza a la guardada solo cuando ya bajaron todos los archivos que nombra: si la red se corta a la mitad,
      sin internet sigue abriendo la de antes, completa.
@@ -10,7 +10,7 @@ const CUANTAS = 90 // fotos e imágenes
 const TOPE = 1200 // milisegundos: si la red no contesta en eso, sale la guardada
 const raiz = new URL('./', self.location).pathname
 const SUELTAS = /\/(img|fotos)\//
-const DE_HOJA = /\/(assets|fuentes|img|fotos)\//
+const DE_HOJA = /\/(assets|fuentes|img|fotos|cuaderno)\//
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
@@ -95,7 +95,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || u.origin !== self.location.origin || !u.pathname.startsWith(raiz)) return
   const ruta = u.pathname.slice(raiz.length)
   if (ruta.startsWith('assets/')) e.respondWith(fijo(e))
-  else if (/^(fuentes|img|fotos)\//.test(ruta)) e.respondWith(casiFijo(e))
+  else if (/^(fuentes|img|fotos|cuaderno)\//.test(ruta)) e.respondWith(casiFijo(e))
   else if (e.request.mode === 'navigate' && /^(index\.html|letras\/(index\.html)?)?$/.test(ruta)) e.respondWith(hoja(e, u.origin + u.pathname))
 })
 // La primera visita bajó todo antes de que esto existiera: la página manda la lista de lo que ya tiene

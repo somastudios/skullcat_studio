@@ -87,8 +87,8 @@ class Libro:
 
 class Sol:
     """Una lámpara parada en su hoja, con su luz en un canal."""
-    def __init__(self, id, k, x=0.0, f=2.28, gira=.3, watts=46, cada=2):
-        self.k = k; self.x, self.f, self.gira = x, f, gira; self.id = id
+    def __init__(self, id, k, x=0.0, f=2.28, gira=.3, watts=46, cada=2, escala=1.0):
+        self.escala = escala; self.k = k; self.x, self.f, self.gira = x, f, gira; self.id = id
         self.L = Lampara('Sol%d%s' % (k, id), id, 'neutro', (x, -f, 0), cada=cada, luz=watts, sombra=1.35, cuerpo=1.15, gira=gira, tono=(1, 1, 1), baño=(1, 1, 1))
         canal(self.L.luz.data, k); canal(self.L.cuerpo.data, k); pon(self.L.mat, cuerpo=1.05)
         # los hilos del foco van en su canal
@@ -133,23 +133,23 @@ class Sol:
             r.matrix_world = Matrix.Translation((self.x, -self.f, 0)) @ Matrix.Rotation(self.gira, 4, 'Z')
             L.luz.location = self.p_luz; L.cuerpo.location = self.p_cuerpo
             techo = max(0.0, (self.f - 1.15) * math.tan(a)) if phi < 89 else 99 # hasta dónde la deja crecer el papel que se abre
-            h = tope((min(techo, 1.02 * (self.A + self.alto) * suave(tramo(phi, 14, 84))) - self.A) / self.alto)
+            h = tope((min(techo / self.escala, 1.02 * (self.A + self.alto) * suave(tramo(phi, 14, 84))) - self.A) / self.alto)
             ve = phi > 9; g = phi - 47 # prende como prende un foco: un golpe, casi se va, y se queda
             luz = 0.0 if g < 0 else .55 if g < 3 else .12 if g < 6 else mezcla(.45, 1.0, suave(tramo(g, 6, 38))); hilo_ = luz
         self.corta(h); pon(L.mat, corte=9.0 if h >= .999 else h + .006, caliente=(0.0 if h >= .999 or h <= 0 else 1.0) * (1 if modo != 'cierra' else .8))
         L.luz.data.energy = L.watts * luz * (1 if h > .3 or modo == 'cierra' else .6); L.cuerpo.data.energy = L.watts2 * luz * (mezcla(.25, 1, h) if modo != 'cierra' or phi < 6 else .8)
         self.mh.node_tree.nodes['foco'].outputs[0].default_value = 60 * hilo_
-        A0 = max(.02, tope(tan_(phi) * (self.f - .7) / self.A)) if modo != 'cierra' else 1.0
+        A0 = max(.02, tope(tan_(phi) * (self.f - .7) / self.A / self.escala)) if modo != 'cierra' else 1.0
         for o in self.cuerpo_: o.hide_render = not ve or (o in L.hilos and h < .4 and modo != 'cierra')
-        r.scale = (1, 1, A0 if A0 < 1 else 1)
+        r.scale = (self.escala, self.escala, self.escala * (A0 if A0 < 1 else 1))
         return luz
 def tan_(g): return math.tan(math.radians(min(g, 89.5)))
 
 
 class Foco:
     """El foco pelón de la hoja en blanco: su base, su rosca y su luz. La lámpara de verdad la pone la página encima."""
-    def __init__(self, k, x=0.0, f=2.28, watts=46):
-        self.k, self.x, self.f, self.watts = k, x, f, watts; A = self.A = .34; o = mat_simple('Oscuro', (.012, .012, .012), .48, .35)
+    def __init__(self, k, x=0.0, f=2.28, watts=46, escala=1.0):
+        e = self.escala = escala; self.k, self.x, self.f, self.watts = k, x, f, watts; A = self.A = .34; o = mat_simple('Oscuro', (.012, .012, .012), .48, .35)
         self.raiz = cuelga(bpy.data.objects.new('Foco%d' % k, None)); P = base('disco', .62, A, o)
         P.append(objeto('Rosca', torno([(.001, A), (.13, A), (.13, A + .22), (.10, A + .27), (.001, A + .27)], 40), o))
         N = Nodos('Vidrio%d' % k); col = tuple([1.0 if i == k else 0.0 for i in range(3)] + [1]); fr = N.n('LayerWeight', {'Blend': .35}).outputs['Facing']
@@ -164,17 +164,18 @@ class Foco:
     def pose(self, modo, phi):
         r = self.raiz; a = math.radians(phi); c, s = math.cos(a), math.sin(a)
         if modo == 'cierra':
-            un = 1 - suave(tramo(phi, 2, 20)); r.matrix_world = Matrix.Translation((self.x, -self.f * c, self.f * s)) @ Matrix.Rotation(-a, 4, 'X'); r.scale = (1, 1, max(un, .02)); ve = phi < 21; luz = (1 - suave(tramo(phi, 66, 87))) * mezcla(1, .55, tramo(phi, 30, 66)); self.luz.location = self.p
-            if phi > 6: t = suave(tramo(phi, 6, 30)); m = math.radians(phi + (90 - phi) * .5); rad = mezcla(3.1, 2.1, tramo(phi, 20, 80)); bpy.context.view_layer.update(); r.scale = (1, 1, 1); self.luz.parent = None; self.luz.location = Vector((self.x, -self.f * c, self.f * s + .9)).lerp(Vector((self.x, -rad * math.cos(m), rad * math.sin(m))), t); r.scale = (1, 1, max(un, .02))
+            un = 1 - suave(tramo(phi, 2, 20)); r.matrix_world = Matrix.Translation((self.x, -self.f * c, self.f * s)) @ Matrix.Rotation(-a, 4, 'X'); r.scale = (self.escala, self.escala, self.escala * max(un, .02)); ve = phi < 21; luz = (1 - suave(tramo(phi, 66, 87))) * mezcla(1, .55, tramo(phi, 30, 66)); self.luz.location = self.p
+            if phi > 6: t = suave(tramo(phi, 6, 30)); m = math.radians(phi + (90 - phi) * .5); rad = mezcla(3.1, 2.1, tramo(phi, 20, 80)); self.luz.parent = None; self.luz.location = Vector((self.x, -self.f * c, self.f * s + .9 * self.escala)).lerp(Vector((self.x, -rad * math.cos(m), rad * math.sin(m))), t)
             else: self.luz.parent = r
         else:
-            self.luz.parent = r; self.luz.location = self.p; r.matrix_world = Matrix.Translation((self.x, -self.f, 0)); r.scale = (1, 1, max(.02, suave(tramo(phi, 22, 80)))); ve = phi > 12; g = phi - 58; luz = 0.0 if g < 0 else .6 if g < 3 else .10 if g < 6 else mezcla(.45, 1.0, suave(tramo(g, 6, 30)))
+            self.luz.parent = r; self.luz.location = self.p; r.matrix_world = Matrix.Translation((self.x, -self.f, 0)); r.scale = (self.escala, self.escala, self.escala * max(.02, suave(tramo(phi, 22, 80)))); ve = phi > 12; g = phi - 58; luz = 0.0 if g < 0 else .6 if g < 3 else .10 if g < 6 else mezcla(.45, 1.0, suave(tramo(g, 6, 30)))
         for o_ in self.piezas:
             if o_ is not self.luz: o_.hide_render = not ve
         self.luz.data.energy = self.watts * 1.8 * luz; self.mv.node_tree.nodes['foco'].outputs[0].default_value = 6 * luz; self.mh.node_tree.nodes['foco'].outputs[0].default_value = 60 * luz
         return luz
 
 
+ESCALA2 = 1.22 # en la hoja apaisada la lámpara va más grande: en compu se ve de lejos. La misma cuenta que src/pagina/encuadres.js
 # qué lámpara vive en cada hoja, y de qué color nace
 HOJAS = {
     'portada': ('mod-05', 'naranja'), 'faro': ('mod-01', 'rosa'), 'globos': ('mod-02', 'purpura'), 'fondo': ('mod-03', 'azul'), 'volcan': ('mod-04', 'naranja'),
@@ -182,8 +183,8 @@ HOJAS = {
 }
 ORDEN = list(HOJAS)
 def sol_de(h, k, ancha, cada=1):
-    id = HOJAS[h.nombre][0]; w = 62 if ancha else 46; x, f = h.info.get('x', 0), h.info.get('f', 2.28)
-    s = Sol(id, k, x=x, f=f, cada=cada, watts=w) if id else Foco(k, x, f, w)
+    id = HOJAS[h.nombre][0]; w = 74 if ancha else 46; x, f = h.info.get('x', 0), h.info.get('f', 2.28); e = h.info.get('escala', ESCALA2 if ancha else 1)
+    s = Sol(id, k, x=x, f=f, cada=cada, watts=w, escala=e) if id else Foco(k, x, f, w, e)
     for l in h.info.get('luces', []): canal(l.data, k)
     return s
 def con_luces(h, luz):

@@ -283,14 +283,15 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   const rato = globalThis.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 1200 }) : (f) => setTimeout(f, 60)
   // Sobre el cuaderno la lámpara va sola y sin fondo, vista con la misma cámara con que se rindieron las hojas (blender/cuaderno.py)
   let sitio = null // dónde quedó la foto en la pantalla: { lado, x, y, w, h }
-  const CAMARA = { alta: { de: [0, 6, 15.32], a: [0, 1.42, -0.73], lente: 60, sube: 0, foto: 0.5 }, ancha: { de: [0, 5.6, 14.72], a: [0, 1.95, -1.08], lente: 39.5, sube: -0.012, foto: 16 / 9 } }
+  const CAMARA = { alta: { de: [0, 6, 15.32], a: [0, 1.42, -0.73], lente: 60, sube: 0, foto: 0.5 }, ancha: { de: [0, 5.6, 14.72], a: [0, 1.95, -1.08], lente: 39.5, sube: -0.012, foto: 16 / 9, escala: 1.22 } }
   let vuelo = null // { p, dist, el, az, mira, cx, cy }: de la lámpara de cerca al gato completo
   function acomoda() {
     if (sitio && !(vuelo && vuelo.p > 0)) {
       const c = CAMARA[sitio.lado]
       const campo = 2 * Math.atan((18 / c.lente) / (c.foto > 1 ? c.foto : 1))
-      camara.position.set(...c.de)
-      camara.lookAt(mira.set(...c.a))
+      const e = c.escala || 1 // más grande la lámpara es lo mismo que más cerca la cámara
+      camara.position.set(...c.de.map((v) => v / e))
+      camara.lookAt(mira.set(...c.a.map((v) => v / e)))
       camara.rotateY(-ladea.x * 0.012)
       camara.near = 1
       camara.fov = (campo * 180) / Math.PI
@@ -951,6 +952,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     },
     /** 1: el cuarto de papel. 0: se fue la pared y queda la noche. */
     cuarto(k) {
+      if (sitio) k = 0 // sobre el cuaderno, la pared y la mesa ya son las de la hoja
       U.uCuarto.value = k
       hoja.visible = k > 0.004
       cable.visible = k > 0.5
