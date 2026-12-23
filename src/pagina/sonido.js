@@ -94,6 +94,10 @@ export const suena = {
     soplo({ hz: 700, sube: 3.4, q: 0.5, g: 0.05, dura: 1, ataque: 0.14 })
     for (let i = 0; i < 16; i++) golpe({ hz: 1500 + Math.random() * 3200, t: 0.06 + Math.random() * 0.84, g: 0.006 + Math.random() * 0.018, dura: 0.005 + Math.random() * 0.012 })
   },
+  /** El sello, pero solo si la persona ya tocó la página: este cae al bajar. */
+  estampa() {
+    if (ctx?.state === 'running') this.sello()
+  },
   /** La tinta que entra al papel. */
   moja() {
     if (ctx?.state === 'running') soplo({ hz: 2300, sube: 0.32, q: 0.7, g: 0.045, dura: 0.9, ataque: 0.16 })

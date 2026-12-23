@@ -188,6 +188,25 @@ new IntersectionObserver(([e]) => app.escena && ((app.escena.oculta = e.isInters
   ojo.observe($('#panel'))
 }
 
+// ── En la última hoja las fotos caen y se pegan, y al final el gato pone su sello ──
+if (!calma) {
+  const hoja = $('#llega')
+  hoja.classList.add('por-caer')
+  let n = 0
+  const ojo = new IntersectionObserver((es) => {
+    for (const x of es) {
+      if (!x.isIntersecting) continue
+      ojo.unobserve(x.target)
+      const sello = x.target.matches('.sello-final')
+      setTimeout(() => {
+        x.target.classList.add(sello ? 'cae' : 'ya')
+        if (sello) suena.estampa()
+      }, sello ? 260 : 110 * (n++ % 3))
+    }
+  }, { rootMargin: '0px 0px -12% 0px' })
+  $$('.pasos li, .sello-final', hoja).forEach((x) => ojo.observe(x))
+}
+
 // ── El gato: si nadie toca nada en 20 segundos, su sombra cruza la pared. Una vez por visita ──
 {
   let t
