@@ -1,7 +1,7 @@
 /* Dibujar: la línea se acomoda, da la vuelta, se imprime en tinta, se va la luz del cuarto y se prende la suya */
 import * as L from '../../motor/index.js'
 import { app, cambiaMia, di } from './app.js'
-import { luz, repon } from './coreografia.js'
+import { irA, luz, repon } from './coreografia.js'
 import { ENCUADRE } from './encuadres.js'
 import { corre, pluma, trazador } from './pluma.js'
 import { suena } from './sonido.js'
@@ -225,11 +225,13 @@ export function denuevo({ sube = true } = {}) {
   $('#pie-antes').hidden = false
   $('#pie-despues').hidden = true
   $('#pie-regalo')?.remove()
+  dice('empieza aquí y sube')
+  // desde otra parada se sube de corrido y la lámpara se despinta en el camino
+  if (sube && app.aqui !== 'portada') return irA('portada')
   app.escena?.imprime(0, { ya: true })
   luz(false)
-  dice('empieza aquí y sube')
   repon()
-  if (sube) scrollTo({ top: 0, behavior: calma ? 'auto' : 'smooth' })
+  if (sube) irA('portada')
 }
 $('#otra').onclick = () => denuevo()
 $('#redibuja').onclick = () => denuevo()

@@ -1,7 +1,7 @@
 /* Sin internet: se visita una vez, se corta la red y se vuelve a abrir. Uso: node pruebas/sin-red.mjs
    Construye el sitio en una carpeta temporal y lo sirve aquí mismo, adentro de una carpeta como en GitHub Pages. */
 import { execFileSync } from 'node:child_process'
-import { createReadStream, existsSync, mkdtempSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -14,16 +14,25 @@ const D = mkdtempSync(path.join(tmpdir(), 'skullcat-'))
 execFileSync('npx', ['vite', 'build', '--outDir', D, '--emptyOutDir', '--logLevel', 'error'], { stdio: 'inherit' })
 const TIPO = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', woff2: 'font/woff2', mp4: 'video/mp4', webm: 'video/webm' }
 let pedidas = 0
-const servidor = createServer((q, r) => {
+let hojas = 0
+let lento = 0 // cuánto tarda en llegar la hoja
+let roto = null // un archivo que no llega
+const servidor = createServer(async (q, r) => {
   pedidas++
   let ruta = decodeURIComponent(q.url.split(/[?#]/)[0]).replace(/^\/sk\//, '')
   if (!ruta || ruta.endsWith('/')) ruta += 'index.html'
   const f = path.join(D, ruta)
-  if (!f.startsWith(D) || !existsSync(f) || !statSync(f).isFile()) return r.writeHead(404).end()
+  if (!f.startsWith(D) || !existsSync(f) || !statSync(f).isFile() || (roto && f.includes(roto))) return r.writeHead(404).end()
+  if (f.endsWith('sk/index.html') || f === path.join(D, 'index.html')) hojas++
+  if (lento && f.endsWith('.html')) await new Promise((x) => setTimeout(x, lento))
   r.writeHead(200, { 'content-type': TIPO[f.split('.').pop()] || 'application/octet-stream', 'cache-control': 'max-age=600' })
   createReadStream(f).pipe(r)
 }).listen(0)
 const BASE = `http://localhost:${servidor.address().port}/sk/`
+
+// Cada iPhone entiende hasta donde llega su Safari. Los que se quedaron en iOS 15 truenan con un bloque «static» y no les abre nada
+const JS = readdirSync(path.join(D, 'assets')).filter((f) => f.endsWith('.js'))
+bien(!JS.some((f) => /[;{}]static\s*\{/.test(readFileSync(path.join(D, 'assets', f), 'utf8'))), 'el código lo entiende un iPhone de iOS 15')
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const c = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true })
@@ -47,6 +56,54 @@ await p.waitForTimeout(900)
 bien((await p.evaluate(() => demo.app.aqui)) === 'mod-03', 'y se pueden ver las lámparas')
 bien(pedidas === antes, 'sin pedirle nada a la red')
 await p.goto(BASE + 'letras/', { timeout: 6000 }).then(() => p.title()).then((t) => bien(/Skullcat|letras/i.test(t), 'las letras chicas, si no se habían visto, esperan a la red'), () => bien(true, 'lo que nunca se visitó dice que no hay internet, como debe'))
+await c.setOffline(false)
+
+// Se publica una versión nueva. `publica` le cambia el nombre a un archivo, como hace la construcción de verdad
+let cual = JS.find((f) => f.startsWith('pagina-'))
+function publica(huella) {
+  const nuevo = `pagina-${huella}.js`
+  writeFileSync(path.join(D, 'assets', nuevo), readFileSync(path.join(D, 'assets', cual)))
+  const h = path.join(D, 'index.html')
+  writeFileSync(h, readFileSync(h, 'utf8').replaceAll(cual, nuevo))
+  cual = nuevo
+}
+const abre = async () => {
+  await p.goto(BASE + '?ejemplo', { timeout: 20000 }).catch((e) => fallas.push(e.message))
+  return p.waitForFunction(() => window.listo, null, { timeout: 12000 }).then(() => p.evaluate(() => document.querySelector('script[type=module][src]').src.split('/').pop()), () => 'no abrió')
+}
+async function esperaGuardada(n) {
+  for (let i = 0; i < 30; i++) {
+    if (await p.evaluate(async (n) => ((await (await caches.match(location.origin + location.pathname))?.text()) || '').includes(n), n)) return true
+    await p.waitForTimeout(250)
+  }
+  return false
+}
+const esperaYa = (n) => p.evaluate(async (n) => ((await (await caches.match(location.origin + location.pathname))?.text()) || '').includes(n), n)
+const primera = cual
+// 1. la hoja nueva llega, pero uno de sus archivos no
+publica('Media111')
+roto = 'Media111'
+hojas = 0
+await p.goto(BASE + '?ejemplo')
+await p.waitForTimeout(900)
+bien(hojas > 0, 'cada visita le pregunta al servidor si hay versión nueva')
+bien(!(await esperaYa('Media111')), 'la que llegó a medias no se guarda')
+await c.setOffline(true)
+bien((await abre()) === primera, 'y sin internet abre la de antes, completa')
+await c.setOffline(false)
+// 2. la red tarda más que el tope: se ve la de antes, y la nueva se guarda por atrás
+roto = null
+lento = 2400
+publica('Lenta222')
+const vista = await abre()
+bien(vista === primera, `con la red muy lenta abre la que ya estaba (${vista})`)
+bien(await esperaGuardada('Lenta222'), 'y la nueva se guarda por atrás')
+lento = 0
+await c.setOffline(true)
+const ultima = await abre()
+bien(ultima === cual, `la siguiente vez, sin internet, ya abre la nueva (${ultima})`)
+const viejas = await p.evaluate(async () => (await (await caches.open('skullcat-1')).keys()).map((k) => k.url).filter((u) => /assets\/pagina-.*js$/.test(u)).length)
+bien(viejas === 1, `y de la vieja no queda nada (${viejas} guardada)`)
 await c.setOffline(false)
 
 const q = await c.newPage()

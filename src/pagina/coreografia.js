@@ -140,7 +140,7 @@ function monta(id, { ya = false, de = null } = {}) {
   clearTimeout(monta.t)
   if (id === 'taller') monta.t = setTimeout(() => app.aqui === 'taller' && $('#notas').classList.add('ver'), ya || calma ? 0 : 900)
   if (!d) {
-    if (id === 'portada') e.pon(PRIMERA, { ms: 0 })
+    if (id === 'portada') e.pon(PRIMERA, { ms: ya || e.impreso < 0.03 ? 0 : 560 })
     e.imprime(0, { ya, segundos: 0.9 })
     if (e.noche) luz(false, { ya })
     return
@@ -213,16 +213,35 @@ export const sigue = () => {
 }
 /** Cuando algo cambió de verdad (otro color, otro tamaño de ventana) y hay que volver a poner todo. */
 export function repon({ ya = false } = {}) {
+  di('repon')
   mideSecciones()
   s = scrollY
   aplica(s, { fuerza: true, ya })
 }
 addEventListener('scroll', sigue, { passive: true })
-// Con el teclado, llegar a un botón de otra lámpara la trae
+
+// ── Con el teclado ──
+// Al volver a la pestaña el navegador enfoca otra vez lo último que tocaste. Eso no es pedir ir ahí
+let dejado = null
+addEventListener('blur', () => (dejado = document.activeElement))
+addEventListener('focus', () => setTimeout(() => (dejado = null), 80))
+// Llegar a un botón de otra lámpara la trae
 document.addEventListener('focusin', (e) => {
+  if (!conEscena() || e.target === dejado) return
   const f = e.target.closest?.('.ficha')
-  if (f && conEscena() && f.id !== app.aqui) irA(f.id, { ya: true })
-  else if (conEscena() && e.target.closest?.('#portada') && app.aqui !== 'portada') irA('portada', { ya: true })
+  if (f) f.id !== app.aqui && irA(f.id, { ya: true })
+  else if (e.target.closest?.('.repisa')) !esLampara(app.aqui) && app.modelos[0] && irA(app.modelos[0].id, { ya: true })
+  else if (e.target.closest?.('#portada') && app.aqui !== 'portada') irA('portada', { ya: true })
+})
+// AvPág, RePág y la barra van de una en una: con el salto del navegador se brincan lámparas
+addEventListener('keydown', (e) => {
+  const hacia = e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey) ? 1 : e.key === 'PageUp' || e.key === ' ' ? -1 : 0
+  if (!hacia || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || !conEscena() || app.ocupada || app.modo !== 'normal') return
+  if (e.target.closest?.(e.key === ' ' ? 'a, button, input, textarea, select, summary, dialog, [role=tab], [role=radio]' : 'textarea, select, dialog, input[type=range]')) return
+  const va = S[S.findIndex((x) => x.id === (destino || app.aqui)) + hacia]
+  if (!va || va.id === 'gato' || app.aqui === 'gato') return
+  e.preventDefault()
+  irA(va.id)
 })
 
 export { alumbra }

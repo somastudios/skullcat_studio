@@ -94,7 +94,6 @@ if (app.escena) app.ciudad = hazCiudad(app.escena)
 else {
   // Sin WebGL la página es pura tinta: los mismos dibujos, quietos, y todo se puede comprar igual.
   document.body.classList.add('sin-3d')
-  raiz.classList.remove('intro')
   for (const [donde, antes] of [[$('#portada'), $('#pie-antes')], [$('#taller .hueco'), null]]) donde.insertBefore(Object.assign(document.createElement('canvas'), { className: 'quieta', width: 720, height: 760 }), antes)
   trazaDibujo($('#portada .quieta').getContext('2d'), L.PRIMERA, 360, 735, 640, { fina: 0.6, gruesa: 1.6 })
   $('#titulo').textContent = 'Haz tu propia lámpara.'
@@ -113,9 +112,11 @@ app.cadena = cadena($('#apagador'), () => {
   luz(!app.apagado)
 })
 let yAntes = scrollY
+let seMovio = 0
 addEventListener('scroll', () => {
   const d = scrollY - yAntes
   yAntes = scrollY
+  seMovio = performance.now()
   app.cadena.mece(d)
   if (app.escena && Math.abs(d) < 400 && !calma && app.aqui !== 'gato') app.escena.gira(d * 0.0013)
 }, { passive: true })
@@ -123,7 +124,7 @@ addEventListener('scroll', () => {
 // ── Girarla con el dedo o el mouse, y asomarse ──
 let agarre = null
 const agarrable = (e) => (e.target.closest("[data-va='lamparas'] .escenario, .hueco, #zona.hecha, #gato.de-cerca") || app.modo === 'buro') && !e.target.closest('a, button, .texto, #ficha-gato')
-addEventListener('pointerdown', (e) => agarrable(e) && (agarre = { x: e.clientX, y: e.clientY, x0: e.clientX, t: e.timeStamp, t0: e.timeStamp, v: 0 }))
+addEventListener('pointerdown', (e) => agarrable(e) && (agarre = { x: e.clientX, y: e.clientY, x0: e.clientX, t: e.timeStamp, t0: e.timeStamp, v: 0, frena: performance.now() - seMovio < 160 }))
 addEventListener('pointermove', (e) => {
   if (!app.escena) return
   app.escena.espanta(e.clientX, e.clientY)
@@ -137,10 +138,11 @@ addEventListener('pointermove', (e) => {
 }, { passive: true })
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, (e) => {
   if (agarre && app.escena && !calma) app.escena.gira(0, e.timeStamp - agarre.t < 60 ? agarre.v : 0)
-  // un toque a la lámpara es jalarle a su cadena
-  if (agarre && t === 'pointerup' && app.escena && app.modo === 'normal' && !app.ocupada && e.timeStamp - agarre.t0 < 320 && Math.hypot(e.clientX - agarre.x0, e.clientY - agarre.y) < 8) {
+  // un toque a la lámpara es jalarle a su cadena. El que detiene la página cuando va bajando, no
+  if (agarre && !agarre.frena && t === 'pointerup' && app.escena && app.modo === 'normal' && !app.ocupada && e.timeStamp - agarre.t0 < 320 && Math.hypot(e.clientX - agarre.x0, e.clientY - agarre.y) < 8) {
     const f = app.escena.foco
-    if (Math.hypot(e.clientX - f.x, (e.clientY - f.y) * 0.8) < app.escena.medidas.radio * f.px * 1.15) $('#apagador').click()
+    const { radio, alto } = app.escena.medidas
+    if (Math.abs(e.clientX - f.x) < radio * f.px + 8 && Math.abs(e.clientY - app.escena.proyecta(0, alto * 50)[1]) < (alto / 2) * f.px + 8) $('#apagador').click()
   }
   agarre = null
 })
@@ -243,15 +245,20 @@ function mideTodo() {
   app.escena?.mide()
   // En el celular la barra del navegador cambia un poco el alto al deslizar: eso no cuenta.
   if (innerWidth === anchoAntes && Math.abs(innerHeight - altoAntes) <= (conDedo ? altoAntes * 0.25 : 0)) return mideSecciones()
+  const otra = anchoAntes && (innerWidth !== anchoAntes || !conDedo)
+  const era = app.aqui
+  mideSecciones()
+  // a media apertura o mientras nace una lámpara no se mueve nada: se vuelve a medir cuando acabe
+  if (app.ocupada || app.modo !== 'normal') return (anchoAntes = 0)
   anchoAntes = innerWidth
   altoAntes = innerHeight
-  mideSecciones()
-  if (!app.ocupada && app.modo === 'normal') {
-    acomodaZona()
-    repon({ ya: true })
-  }
+  acomodaZona()
+  // al girar el celular cambia lo que mide cada paso: te quedas en la lámpara que estabas viendo
+  if (otra && app.escena && era !== 'gato' && !document.activeElement?.matches('input, textarea')) irA(era, { ya: true })
+  repon({ ya: true })
 }
 addEventListener('resize', mideTodo)
+oye('repon', () => !anchoAntes && !app.ocupada && app.modo === 'normal' && mideTodo())
 document.fonts?.ready.then(() => {
   mideSecciones()
   sigue()
@@ -280,9 +287,8 @@ mideTodo()
 ;(async () => {
   const llego = await recibe()
   if (!llego) {
-    const hubo = await intro()
+    await intro()
     if (location.hash) irA(location.hash.slice(1), { ya: true })
-    void hubo
     ensaya()
   } else raiz.classList.remove('intro')
 })()

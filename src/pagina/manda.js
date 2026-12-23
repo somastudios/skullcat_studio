@@ -4,7 +4,7 @@ import * as L from '../../motor/index.js'
 import { datos, EJEMPLO } from '../comun/datos/index.js'
 import { app, cambiaMia, di, oye } from './app.js'
 import { dibujaArriba } from './arriba.js'
-import { luz, repon } from './coreografia.js'
+import { irA, luz, repon } from './coreografia.js'
 import { borra, denuevo, dice, nace, titulo, yaTocaron } from './dibujo.js'
 import { ENCUADRE, VELO } from './encuadres.js'
 import { mini, pintaLamina } from './lamina.js'
@@ -72,7 +72,7 @@ export function empiezaDuo(dis = null) {
     app.duo = true
     raiz.dataset.duo = ''
     titulo('Tú la dibujas de lado.')
-    scrollTo({ top: 0, behavior: calma ? 'auto' : 'smooth' })
+    irA('portada')
   }
 }
 document.addEventListener('click', (e) => e.target.closest('[data-duo]') && empiezaDuo())
@@ -217,7 +217,7 @@ export async function recibe() {
     }
     $('#quiero-esta').onclick = () => {
       delete raiz.dataset.modo
-      $('#taller').scrollIntoView({ behavior: calma ? 'auto' : 'smooth' })
+      irA('taller')
     }
   }
   app.alJalar = prende

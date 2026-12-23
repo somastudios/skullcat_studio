@@ -464,7 +464,9 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   }
 
   function avanza(dt) {
-    let sigue = false
+    // lo que va pegado al dedo no se mueve solo, pero mientras se mueve cuenta igual: si no, cada cuadro saldría a toda resolución
+    let sigue = toco > 0
+    if (toco) toco--
     U.uTiempo.value += dt
     if (an.paso < 1 && an.dur > 1) {
       an.paso = Math.min(1, an.paso + (dt * 1000) / an.dur)
@@ -573,6 +575,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   }
 
   const donde = new Vector3()
+  let toco = 0
   let compilada = null // la promesa de que ya están los materiales
   let yaCompilo = manual
   let punto = 0 // para una foto, las líneas van más gruesas que un pixel
@@ -620,6 +623,8 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     get ancho() { return W },
     get alto() { return H },
     get noche() { return meta.dia < 0.5 },
+    /** Qué tan de día se ve, también a media onda: 1 de día, 0 de noche. */
+    get dia() { return onda ? mezcla(onda.afuera.dia, onda.adentro.dia, suave(onda.p)) : an.dia },
     get giro() { return giro },
     get formas() { return [A, B] },
     get medidas() {
@@ -629,7 +634,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     /** Dónde está la luz en la pantalla y de qué color sale: con eso la página alumbra sus letras. */
     get foco() {
       const [x, y] = api.proyecta(0, ((U.uFoco0.value.y + U.uFoco1.value.y) / 2) * 100)
-      return { x, y, r: tmpC.r, g: tmpC.g, b: tmpC.b, fuerza: U.uLuz.value * an.impreso * (1 - an.dia), px: H / (4.25 / vista.zoom) }
+      return { x, y, r: tmpC.r, g: tmpC.g, b: tmpC.b, fuerza: U.uLuz.value * an.impreso * (1 - an.dia), px: receta(vista).k, alcance: (3.1 * H * vista.zoom) / 4.25 }
     },
     /** De noche o de día. Prender hace titubear el foco un instante. */
     luz(noche, { ya = false, segundos = noche ? 1.05 : 1.2 } = {}) {
@@ -717,6 +722,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     encuadra(e, ya = false) {
       encuadre = { x: 0, y: 0, zoom: 1, ...e }
       if (ya || quieto) Object.assign(vista, encuadre)
+      if (ya) toco = 2
       pide()
     },
     /** Se pone en el lugar de la cámara de la película. `suelta()` la regresa sola a su lugar. */
@@ -749,6 +755,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     get impreso() { return meta.impreso === 0 ? 0 : an.impreso },
     gira(delta, inercia = 0) {
       giro += delta
+      toco = 2
       vel = tope(inercia, -7, 7)
       ultimoToque = performance.now()
       pide()
@@ -760,7 +767,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     },
     /** El mouse o la inclinación del celular, de −1 a 1. */
     asoma(x, y) {
-      if (quieto) return
+      if (quieto || api.oculta) return
       ladea.mx = tope(x, -1, 1)
       ladea.my = tope(y, -1, 1)
       ultimoToque = performance.now()
@@ -787,6 +794,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     mueveGato(x, y) {
       U.uGato.value.x = x
       U.uGato.value.y = y
+      toco = 2
       pide()
     },
     /** La voz mueve la luz: 1 es lo normal. */
@@ -856,6 +864,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     },
     vuelo(v) {
       vuelo = v
+      toco = 2
       pide()
     },
     /** Cambia el papel por una foto (el cuarto de alguien) o lo regresa. */

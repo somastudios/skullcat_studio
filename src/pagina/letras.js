@@ -28,7 +28,7 @@ export function alumbra(escena) {
   const medio = color(0.92 * f.r + 0.2, f.g * 0.72 + 0.17, f.b * 0.6 + 0.09)
   const lejos = color(0.40 + f.r * 0.12, 0.27 + f.g * 0.08, 0.17 + f.b * 0.07)
   const l2 = F > 0.4 ? lejos : color(0.2, 0.13, 0.08)
-  const alcance = `${Math.round(f.px * 3.1)}px`
+  const alcance = `${Math.round(f.alcance)}px`
   for (const { e, ver } of lista) {
     if (!ver) continue
     const r = e.getBoundingClientRect()

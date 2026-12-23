@@ -2,10 +2,15 @@
    · Lo que lleva su huella en el nombre (assets/) no cambia nunca: sale directo de aquí.
    · Letras e imágenes: sale lo que hay y se revisa por atrás si llegó algo nuevo.
    · La página en sí se le pregunta primero a la red, con un tope. Así lo que se publica se ve luego luego.
+     Y la nueva reemplaza a la guardada solo cuando ya bajaron todos los archivos que nombra: si la red se corta a la mitad,
+     sin internet sigue abriendo la de antes, completa.
    El panel, el seguimiento de pedidos, los videos y todo lo que no es de este sitio pasan de largo. */
 const CAJON = 'skullcat-1'
-const CUANTAS = 90
+const CUANTAS = 90 // fotos e imágenes
+const TOPE = 1200 // milisegundos: si la red no contesta en eso, sale la guardada
 const raiz = new URL('./', self.location).pathname
+const SUELTAS = /\/(img|fotos)\//
+const DE_HOJA = /\/(assets|fuentes|img|fotos)\//
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
@@ -13,14 +18,51 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
   await self.clients.claim()
 })()))
 
+const saca = (que) => caches.match(que, { cacheName: CAJON, ignoreSearch: true })
 async function mete(que, r) {
   if (!r.ok || r.type !== 'basic') return
   const c = await caches.open(CAJON)
   await c.put(que, r)
-  const hay = await c.keys()
+  if (!SUELTAS.test(que)) return
+  const hay = (await c.keys()).filter((k) => SUELTAS.test(k.url))
   for (const k of hay.slice(0, Math.max(0, hay.length - CUANTAS))) await c.delete(k)
 }
-const saca = (que) => caches.match(que, { cacheName: CAJON, ignoreSearch: true })
+
+// ── Una hoja con todo lo suyo ──
+const nombra = (texto) => [...texto.matchAll(/(?:assets\/|\.\/)([\w-]+-[\w-]{8}\.(?:js|css))\b/g)].map((m) => new URL(`assets/${m[1]}`, self.location).href)
+/** Lo que nombra una hoja y lo que nombran sus archivos. Lo que falte lo baja, y si algo no llega, truena. */
+async function completa(texto, c) {
+  const van = new Set()
+  let faltan = new Set(nombra(texto))
+  while (faltan.size) {
+    const textos = await Promise.all([...faltan].map(async (u) => {
+      van.add(u)
+      let r = await c.match(u)
+      if (!r) {
+        r = await fetch(u)
+        if (!r.ok) throw new Error(`No llegó ${u}`)
+        await c.put(u, r.clone())
+      }
+      return u.endsWith('.js') ? r.text() : ''
+    }))
+    faltan = new Set(textos.flatMap(nombra).filter((u) => !van.has(u)))
+  }
+  return van
+}
+async function meteHoja(donde, r) {
+  if (!r.ok || r.type !== 'basic') return
+  const c = await caches.open(CAJON)
+  const texto = await r.clone().text()
+  const era = await c.match(donde)
+  if (era && (await era.text()) === texto) return
+  await completa(texto, c)
+  await c.put(donde, r)
+  // fuera lo de versiones viejas: se queda solo lo que nombra alguna hoja guardada
+  const claves = await c.keys()
+  const van = new Set()
+  for (const k of claves) if (!DE_HOJA.test(k.url)) for (const u of await completa(await (await c.match(k)).text(), c)) van.add(u)
+  for (const k of claves) if (/\/assets\//.test(k.url) && !van.has(k.url)) await c.delete(k)
+}
 
 async function fijo(e) {
   const ya = await saca(e.request)
@@ -37,8 +79,11 @@ async function casiFijo(e) {
   return ya
 }
 async function hoja(e, donde) {
-  const red = fetch(e.request).then((r) => (e.waitUntil(mete(donde, r.clone())), r))
-  const tope = new Promise((_, no) => setTimeout(no, 3000))
+  // «no-cache» es preguntarle al servidor si cambió: sin eso, el navegador contesta diez minutos con la que ya tenía
+  const red = fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })
+  // desde ya se avisa que esto tarda: si la red llega después del tope, el aviso ya no se puede dar
+  e.waitUntil(red.then((r) => meteHoja(donde, r.clone())).catch(() => {}))
+  const tope = new Promise((_, no) => setTimeout(no, TOPE))
   try {
     return await Promise.race([red, tope])
   } catch {
@@ -60,7 +105,7 @@ self.addEventListener('message', (e) => {
     const c = await caches.open(CAJON)
     for (const u of e.data.guarda.slice(0, CUANTAS)) {
       if (!u.startsWith(self.location.origin + raiz) || (await c.match(u))) continue
-      await fetch(u).then((r) => mete(u, r)).catch(() => {})
+      await fetch(u, DE_HOJA.test(u) ? {} : { cache: 'no-cache' }).then((r) => (DE_HOJA.test(u) ? mete(u, r) : meteHoja(u, r))).catch(() => {})
     }
     e.source?.postMessage({ guardada: true })
   })())

@@ -145,6 +145,7 @@ h1 { position: relative; font-size: clamp(38px, 10.6vw, 92px); line-height: 0.98
 #taller { position: relative; min-height: 118svh; margin-top: -40svh; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
 #taller > * { pointer-events: auto; }
 #taller .hueco { flex: 1 0 40svh; touch-action: pan-y; cursor: grab; }
+#teatro:not([data-va='fuera']) + #taller .hueco { pointer-events: none; } /* sube sobre el escenario: mientras manda una lámpara, sus botones son los que se tocan */
 .cabeza { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .cabeza h2 { font-size: clamp(30px, 8vw, 40px); }
 #medida { font: 400 30px/1 Mano, cursive; white-space: nowrap; }

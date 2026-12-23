@@ -21,7 +21,7 @@ const F = /* glsl */ `
     float r2 = dot(d * vec2(1., .92), d * vec2(1., .92));
     float cae = 1.25 / pow(1. + r2 * .62, 1.5);
     // la mesa junto a la base agarra más, y justo abajo queda su sombra
-    vec2 m = (px - base) / vec2(ancho * 1.9, ancho * .62); float mesa = exp(-dot(m, m)) * step(px.y, base.y + ancho * .3);
+    vec2 m = (px - base) / vec2(ancho * 1.9, ancho * .62); float mesa = exp(-dot(m, m)) * (1. - smoothstep(-.35, .75, (px.y - base.y) / ancho));
     vec2 s = (px - base) / vec2(ancho * .62, ancho * .17); float sombra = exp(-dot(s, s) * 1.4);
     vec3 noche = c * vec3(.055, .060, .085) + c * color * (cae + mesa * .8) * (1. - sombra * .85) * mix(1.15, .9, l);
     vec3 dia = c * (1. - sombra * .55);
@@ -116,7 +116,7 @@ export function pintaCuarto(e) {
   u.ancho.value = (m.ancho / 100) * f.px * kx
   u.radio.value = f.px * 2.1 * kx
   u.color.value.set(f.r * 1.1 + 0.12, f.g * 0.95 + 0.08, f.b * 0.8 + 0.03).multiplyScalar(1.5)
-  u.prendida.value = 1 - e.U.uDia.value
+  u.prendida.value = 1 - e.dia
   // que la foto llene la pantalla sin estirarse
   const a = plano.userData.w / plano.userData.h
   const b = W / H

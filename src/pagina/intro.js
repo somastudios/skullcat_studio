@@ -68,13 +68,13 @@ export async function intro() {
   e.encuadra(ENCUADRE.portada(), true)
   e.velo({ fuerza: 0 }, true)
   const camara = e.cine({ ancho: T.ancho, alto: T.alto, encuadre: T.encuadre })
-  await e.texturas
-  // Mientras corre, abajo se deja listo todo lo que sigue. La escena no dibuja: la tarjeta es toda para el video
-  await e.compila()
+  // Mientras corre, abajo se deja listo todo lo que sigue. Nada de esto detiene a quien quiere saltársela
+  await Promise.race([saltar, Promise.race([e.texturas, espera(4000)]).then(() => e.compila())])
   e.ya()
+  // La escena no dibuja mientras: la tarjeta es toda para el video
   e.pausa(true)
   let como = peli() ? 'corre' : 'nada'
-  if (!peli() && hay()) como = await Promise.race([cuando('playing').then(() => 'corre'), saltar, cuando('sin-peli').then(() => 'nada'), espera(2600).then(() => 'nada')])
+  if (!peli() && hay() && !salto) como = await Promise.race([cuando('playing').then(() => 'corre'), saltar, cuando('sin-peli').then(() => 'nada'), espera(2600).then(() => 'nada')])
   if (como === 'corre') await Promise.race([saltar, acabo, atorada, espera(9500)])
   e.pausa(false)
   if (como === 'nada' && !salto) {
