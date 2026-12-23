@@ -1,0 +1,23 @@
+{
+  "name": "skullcat-studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "pruebas": "node pruebas/motor.mjs && node herramientas/sql_lab.mjs supabase/migrations --pruebas pruebas/base.sql"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@vitejs/plugin-react": "^6.4.0",
+    "vite": "^8.4.5"
+  }
+}

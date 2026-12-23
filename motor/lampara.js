@@ -1,0 +1,486 @@
+/* Lámpara · la forma
+   Una lámpara es un objeto chico de números (el «diseño»). De ahí sale todo: lo que se ve, el código
+   que viaja en el pedido, el archivo que se imprime y el dibujo de la lámina.
+   Nada de motor/ toca la página ni usa librerías: corre igual en el navegador, en Node y en el servidor.
+   Medidas en milímetros, ángulos en grados.
+
+   {
+     linea:    [[r, y, esquina], …]  la silueta, del pie a la boca. Puede regresar sobre sí misma
+     planta:   [[x, y], …] | null    cómo se ve desde arriba. Sin ella, `lados` decide
+     lados, marca, giro, pliegue     cuántos lados, qué tanto se notan (0 a 1), cuánto tuerce y si la boca queda redonda
+     textura, densidad, relieve      la piel
+     colores:  ['naranja', …]        de uno a cuatro, de abajo hacia arriba
+     cortes:   [0.4, …]              a qué altura cambia cada color (0 a 1)
+     mezcla:   false | true          en vez de franjas, un color se va volviendo el otro
+     base
+   } */
+
+export const TAU = Math.PI * 2
+export const tope = (x, a, b) => Math.min(b, Math.max(a, x))
+export const mezcla = (a, b, t) => a + (b - a) * t
+export const suave = (x) => ((x = tope(x, 0, 1)), x * x * (3 - 2 * x))
+const paso = (x, p) => Math.round(x / p) * p
+const limpio = (x) => Math.round(x * 1000) / 1000 + 0
+
+/** Lo que aguanta la máquina y lo que pide la casa. El estudio lo cambia en Ajustes, no aquí. */
+export const TOPES = {
+  cama: 240, // de los 256 mm de la cama, dejando 8 libres por lado
+  altoCama: 250,
+  radioMax: 120,
+  altoMin: 90,
+  altoMax: 245,
+  boquilla: 0.4,
+  linea: 0.6, // ancho de la línea que tira la boquilla
+  capas: [0.24, 0.2, 0.16, 0.12, 0.1, 0.08],
+  encima: 0.5, // cuánto de una línea debe descansar en la de abajo
+  pared: 1.2, // dos líneas, para lo que lleva piso o se arma en piezas
+  piezasMax: 8,
+}
+
+export const TEXTURAS = ['lisa', 'costilla', 'gajo', 'tejida', 'olas', 'panal', 'rombo']
+export const BASES = ['disco', 'cilindro', 'patas', 'bloque', 'cono']
+export const ALTO_BASE = { disco: 5, cilindro: 50, patas: 58, bloque: 50, cono: 100 }
+export const MARCA_MAX = 0.31 // con marca 1, el radio sube y baja 31 %
+
+// `luz` y `orilla` se midieron en las fotos del estudio con la lámpara prendida; púrpura y blanco van
+// aproximados. El lugar en la lista viaja en el código: los colores nuevos se agregan al final.
+export const COLORES = [
+  { id: 'purpura', nombre: 'Púrpura', plastico: '#8a6796', luz: '#d99aa6', orilla: '#6a3052' },
+  { id: 'rosa', nombre: 'Rosa', plastico: '#d29a98', luz: '#f0ab86', orilla: '#8c4142' },
+  { id: 'gris', nombre: 'Gris', plastico: '#9a948a', luz: '#e6b566', orilla: '#6e4519' },
+  { id: 'azul', nombre: 'Azul', plastico: '#8fa3b8', luz: '#c9ccd0', orilla: '#566a86' },
+  { id: 'naranja', nombre: 'Naranja', plastico: '#ea6a2c', luz: '#ff6414', orilla: '#a51a02' },
+  { id: 'blanco', nombre: 'Blanco', plastico: '#ece4d2', luz: '#f6cf8c', orilla: '#a06a2e' },
+]
+export const colorDe = (id) => COLORES.find((c) => c.id === id) || COLORES[4]
+
+// ── La silueta ──────────────────────────────────────────────────────────────────────────────
+const curvas = new WeakMap()
+
+/** La línea ya hecha curva, como una lista fina de puntos. Pasa por todos los de `linea`; en las
+    esquinas dobla de golpe y en los demás, suave. */
+function curva(linea) {
+  const lista = curvas.get(linea)
+  if (lista) return lista
+  const n = linea.length
+  const P = [[linea[0][0], linea[0][1]]]
+  const esquinas = []
+  const refleja = (a, b) => [2 * a[0] - b[0], 2 * a[1] - b[1]]
+  for (let i = 0; i < n - 1; i++) {
+    const p1 = linea[i]
+    const p2 = linea[i + 1]
+    const p0 = i > 0 && !p1[2] ? linea[i - 1] : refleja(p1, p2)
+    const p3 = i + 2 < n && !p2[2] ? linea[i + 2] : refleja(p2, p1)
+    // Catmull-Rom centrípeta: no se pasa de largo ni hace rizos cuando los puntos vienen disparejos.
+    const t1 = Math.sqrt(Math.hypot(p1[0] - p0[0], p1[1] - p0[1])) || 1e-3
+    const t2 = t1 + (Math.sqrt(Math.hypot(p2[0] - p1[0], p2[1] - p1[1])) || 1e-3)
+    const t3 = t2 + (Math.sqrt(Math.hypot(p3[0] - p2[0], p3[1] - p2[1])) || 1e-3)
+    const trozos = Math.max(4, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 1.5))
+    for (let k = 1; k <= trozos; k++) {
+      const t = t1 + ((t2 - t1) * k) / trozos
+      const q = [0, 0]
+      for (let e = 0; e < 2; e++) {
+        const a1 = (p0[e] * (t1 - t) + p1[e] * t) / t1
+        const a2 = (p1[e] * (t2 - t) + p2[e] * (t - t1)) / (t2 - t1)
+        const a3 = (p2[e] * (t3 - t) + p3[e] * (t - t2)) / (t3 - t2)
+        const b1 = (a1 * (t2 - t) + a2 * t) / t2
+        const b2 = (a2 * (t3 - t) + a3 * (t - t1)) / (t3 - t1)
+        q[e] = (b1 * (t2 - t) + b2 * (t - t1)) / (t2 - t1)
+      }
+      P.push(q)
+    }
+    if (p2[2] && i + 2 < n) esquinas.push(P.length - 1)
+  }
+  const s = [0]
+  let y0 = Infinity
+  let y1 = -Infinity
+  P.forEach((p, i) => {
+    if (i) s.push(s[i - 1] + Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]))
+    if (p[1] < y0) y0 = p[1]
+    if (p[1] > y1) y1 = p[1]
+  })
+  const c = { P, s, largo: s[s.length - 1], y0, y1, esquinas }
+  curvas.set(linea, c)
+  return c
+}
+
+/** Lo que mide la pantalla de alto, sin la base. */
+export const altoDe = (d) => {
+  const c = curva(d.linea)
+  return c.y1 - c.y0
+}
+export const largoDe = (d) => curva(d.linea).largo
+
+const muestras = new WeakMap()
+/** `n + 1` puntos a la misma distancia uno de otro, con su normal hacia afuera. Las esquinas no se pierden. */
+export function silueta(d, n) {
+  let guardadas = muestras.get(d.linea)
+  if (!guardadas) muestras.set(d.linea, (guardadas = new Map()))
+  if (guardadas.has(n)) return guardadas.get(n)
+  const c = curva(d.linea)
+  const S = new Float64Array(n + 1)
+  for (let j = 0; j <= n; j++) S[j] = (j / n) * c.largo
+  for (const e of c.esquinas) {
+    const j = Math.round((c.s[e] / c.largo) * n)
+    if (j > 0 && j < n) S[j] = c.s[e]
+  }
+  const r = new Float64Array(n + 1)
+  const y = new Float64Array(n + 1)
+  let i = 1
+  for (let j = 0; j <= n; j++) {
+    while (i < c.s.length - 1 && c.s[i] < S[j]) i++
+    const t = tope((S[j] - c.s[i - 1]) / (c.s[i] - c.s[i - 1] || 1), 0, 1)
+    r[j] = mezcla(c.P[i - 1][0], c.P[i][0], t)
+    y[j] = mezcla(c.P[i - 1][1], c.P[i][1], t)
+  }
+  const nr = new Float64Array(n + 1)
+  const ny = new Float64Array(n + 1)
+  for (let j = 0; j <= n; j++) {
+    const a = Math.max(0, j - 1)
+    const b = Math.min(n, j + 1)
+    const tr = r[b] - r[a]
+    const ty = y[b] - y[a]
+    const l = Math.hypot(tr, ty) || 1
+    nr[j] = ty / l // a la derecha de la línea cuando sube: hacia afuera
+    ny[j] = -tr / l
+  }
+  const m = { r, y, nr, ny, s: S, y0: c.y0, y1: c.y1, largo: c.largo }
+  if (guardadas.size > 6) guardadas.clear()
+  guardadas.set(n, m)
+  return m
+}
+
+// ── La planta: cómo se ve desde arriba ──────────────────────────────────────────────────────
+const plantas = new WeakMap()
+/** La planta dibujada, repartida en `n` puntos parejos, suave entre uno y otro. */
+function plantaEn(planta, n) {
+  let guardadas = plantas.get(planta)
+  if (!guardadas) plantas.set(planta, (guardadas = new Map()))
+  if (guardadas.has(n)) return guardadas.get(n)
+  const m = planta.length
+  const fina = []
+  for (let i = 0; i < m; i++) {
+    const [p0, p1, p2, p3] = [planta[(i + m - 1) % m], planta[i], planta[(i + 1) % m], planta[(i + 2) % m]]
+    for (let k = 0; k < 12; k++) {
+      const t = k / 12
+      fina.push([0, 1].map((e) => 0.5 * (2 * p1[e] + (p2[e] - p0[e]) * t + (2 * p0[e] - 5 * p1[e] + 4 * p2[e] - p3[e]) * t * t + (3 * p1[e] - p0[e] - 3 * p2[e] + p3[e]) * t * t * t)))
+    }
+  }
+  const s = [0]
+  for (let i = 1; i <= fina.length; i++) s.push(s[i - 1] + Math.hypot(fina[i % fina.length][0] - fina[i - 1][0], fina[i % fina.length][1] - fina[i - 1][1]))
+  const total = s[s.length - 1]
+  const x = new Float64Array(n)
+  const y = new Float64Array(n)
+  let i = 1
+  for (let j = 0; j < n; j++) {
+    const q = (j / n) * total
+    while (i < s.length - 1 && s[i] < q) i++
+    const t = (q - s[i - 1]) / (s[i] - s[i - 1] || 1)
+    x[j] = mezcla(fina[i - 1][0], fina[i % fina.length][0], t)
+    y[j] = mezcla(fina[i - 1][1], fina[i % fina.length][1], t)
+  }
+  const r = { x, y }
+  guardadas.set(n, r)
+  return r
+}
+
+/** Cuánto se marcan los lados a la altura h (0 a 1): con pliegue 1, el pie y la boca quedan redondos. */
+export const marcaEn = (d, h) => 1 - d.pliegue * (1 - Math.sin(Math.PI * tope(h, 0, 1)))
+
+/** El contorno de radio 1 en `n` puntos, a la altura h. Escribe en `X` y `Z`. */
+function contorno(d, n, h, X, Z) {
+  const m = d.marca * marcaEn(d, h)
+  if (d.planta) {
+    const p = plantaEn(d.planta, n)
+    for (let i = 0; i < n; i++) {
+      const u = (i / n) * TAU
+      X[i] = mezcla(Math.cos(u), p.x[i], m)
+      Z[i] = mezcla(Math.sin(u), p.y[i], m)
+    }
+    return
+  }
+  const onda = d.lados ? m * MARCA_MAX : 0
+  for (let i = 0; i < n; i++) {
+    const u = (i / n) * TAU
+    const k = 1 + onda * Math.cos(d.lados * u)
+    X[i] = k * Math.cos(u)
+    Z[i] = k * Math.sin(u)
+  }
+}
+
+/** Lo más lejos y lo más cerca que llega el contorno de su centro, con radio 1. */
+export function alcance(d, h = null) {
+  const n = 180
+  const X = new Float64Array(n)
+  const Z = new Float64Array(n)
+  let min = Infinity
+  let max = 0
+  for (const q of h === null ? [0.5, 0, 1] : [h]) {
+    contorno(d, n, q, X, Z)
+    for (let i = 0; i < n; i++) {
+      const l = Math.hypot(X[i], Z[i])
+      if (l < min) min = l
+      if (l > max) max = l
+    }
+  }
+  return { min, max }
+}
+
+// ── La piel ─────────────────────────────────────────────────────────────────────────────────
+/** Cuánto sobresale la textura (0 a 1). `u`: vuelta (0 a 1). `s`: milímetros recorridos por la línea. */
+export function piel(d, u, s, fila = Math.floor(s / 1.6)) {
+  const a = d.densidad * u * TAU
+  const k = d.densidad / 200 // para que el dibujo quede tan alto como ancho en una lámpara de radio 65
+  switch (d.textura) {
+    case 'costilla':
+      return 0.5 + 0.5 * Math.cos(a)
+    case 'gajo':
+      return Math.abs(Math.sin(a / 2))
+    case 'tejida':
+      return 0.5 + 0.5 * Math.cos(a) * (fila % 2 ? -1 : 1)
+    case 'olas':
+      return 0.5 + 0.5 * Math.cos(a + 2.2 * Math.sin(s * 0.16))
+    case 'panal':
+      return 0.36 + (Math.cos(a / 2) * Math.cos(s * k * 1.73 * 1.55) * 2 + Math.cos(s * k * 3.1)) * 0.213
+    case 'rombo':
+      return Math.max(Math.abs(Math.sin(a / 4 + s * k * 0.8)), Math.abs(Math.sin(a / 4 - s * k * 0.8)))
+    default:
+      return 0
+  }
+}
+
+/** La malla: anillos de `nu` puntos, del pie a la boca. x y z acostados, y hacia arriba, el pie en 0.
+    `relieve` le pone la textura de verdad; sin él queda lisa y la textura la pinta el shader. */
+export function superficie(d, { nu = 168, nv = 160, relieve = false, cierra = false, desde = 0, hasta = 1, hunde = 0, plano = false } = {}) {
+  const c = silueta(d, nv)
+  const alto = c.y1 - c.y0 || 1
+  const j0 = Math.round(desde * nv)
+  const j1 = Math.round(hasta * nv)
+  const f = cierra ? nu + 1 : nu
+  const pos = new Float32Array(f * (j1 - j0 + 1) * 3)
+  const X = new Float64Array(nu)
+  const Z = new Float64Array(nu)
+  const g = (d.giro * Math.PI) / 180
+  const piel_ = relieve && d.textura !== 'lisa' && d.relieve > 0
+  for (let j = j0; j <= j1; j++) {
+    const h = (c.y[j] - c.y0) / alto
+    contorno(d, nu, h, X, Z)
+    const co = Math.cos(g * h)
+    const se = Math.sin(g * h)
+    const parada = suave((Math.abs(c.nr[j]) - 0.18) / 0.35) // donde la pared va acostada, la piel se alisa
+    for (let i = 0; i < f; i++) {
+      const q = i % nu
+      let x = c.r[j] * X[q]
+      let z = c.r[j] * Z[q]
+      if (piel_ || hunde) {
+        const a = (q + 1) % nu
+        const b = (q + nu - 1) % nu
+        let nx = Z[a] - Z[b]
+        let nz = X[b] - X[a]
+        const l = Math.hypot(nx, nz) || 1
+        nx /= l
+        nz /= l
+        const lado = Math.sign(c.nr[j] || 1)
+        // `plano` mide el grueso acostado en vez de derecho a la pared: así las orillas asientan parejo
+        const fuera = (piel_ ? piel(d, q / nu, c.s[j], j) * d.relieve * parada : 0) * lado - (plano ? (hunde / Math.max(0.3, Math.abs(c.nr[j]))) * lado : hunde * c.nr[j])
+        x += nx * fuera
+        z += nz * fuera
+      }
+      const k = ((j - j0) * f + i) * 3
+      pos[k] = x * co + z * se
+      pos[k + 1] = c.y[j] - c.y0 - (plano ? 0 : hunde * c.ny[j])
+      pos[k + 2] = z * co - x * se
+    }
+  }
+  return { pos, filas: j1 - j0 + 1, columnas: f, silueta: c, alto }
+}
+
+// ── Color ───────────────────────────────────────────────────────────────────────────────────
+/** Las franjas de abajo hacia arriba: [{ desde, hasta, color }] con alturas de 0 a 1. */
+export function franjas(d) {
+  const C = d.colores
+  if (C.length === 1) return [{ desde: 0, hasta: 1, color: C[0] }]
+  if (!d.mezcla) {
+    const t = [0, ...d.cortes, 1]
+    return C.map((color, i) => ({ desde: t[i], hasta: t[i + 1], color }))
+  }
+  // Un color se va volviendo el otro: franjas delgadas que se van repartiendo. Prendidas, la luz las junta.
+  const tramos = C.length - 1
+  const vueltas = Math.max(3, Math.round(9 / tramos))
+  const lista = []
+  for (let t = 0; t < tramos; t++) {
+    const a = t / tramos
+    const alto = 1 / tramos / vueltas
+    for (let k = 0; k < vueltas; k++) {
+      const parte = (k + 0.5) / vueltas
+      const y = a + k * alto
+      lista.push({ desde: y, hasta: y + alto * (1 - parte), color: C[t] }, { desde: y + alto * (1 - parte), hasta: y + alto, color: C[t + 1] })
+    }
+  }
+  const juntas = []
+  for (const f of lista) {
+    const u = juntas[juntas.length - 1]
+    if (u && u.color === f.color) u.hasta = f.hasta
+    else juntas.push({ ...f })
+  }
+  juntas[juntas.length - 1].hasta = 1
+  return juntas
+}
+export const cambiosDeColor = (d) => franjas(d).length - 1
+
+// ── La base ─────────────────────────────────────────────────────────────────────────────────
+/** El radio de la base: el del pie de la pantalla, sin bajar de lo que la mantiene parada. */
+export function radioBase(d) {
+  const c = silueta(d, 160)
+  const a = alcance(d, 0)
+  const pie = c.r[0] * (0.35 * a.min + 0.65 * a.max)
+  let ancho = 0
+  for (const r of c.r) if (r > ancho) ancho = r
+  const minimo = Math.max(44, ancho * 0.5)
+  return tope(pie, minimo, 104)
+}
+/** El poste que sube de la base al pie de la pantalla cuando la línea empieza en el aire. */
+export const cuelloDe = (d) => {
+  const c = silueta(d, 160)
+  const y = c.y[0] - c.y0
+  return y > 3 ? y : 0
+}
+
+// ── Que siempre sea una lámpara ─────────────────────────────────────────────────────────────
+/** Recibe lo que sea y regresa un diseño completo. No corrige la forma: solo la mete en el cuarto. */
+export function sanea(x = {}, T = TOPES) {
+  if (x.perfil && !x.linea) x = desdeVieja(x)
+  const numero = (v, si) => (Number.isFinite(+v) && v !== null && v !== '' ? +v : si)
+  const d = {
+    lados: Math.round(tope(numero(x.lados, 0), 0, 12)),
+    marca: limpio(tope(paso(numero(x.marca, 0.35), 0.01), 0, 1)),
+    giro: tope(paso(numero(x.giro, 0), 3), -180, 180) + 0,
+    pliegue: limpio(tope(paso(numero(x.pliegue, 0), 1 / 15), 0, 1)),
+    textura: TEXTURAS.includes(x.textura) ? x.textura : 'costilla',
+    densidad: Math.round(tope(numero(x.densidad, 72), 8, 120)),
+    relieve: limpio(tope(paso(numero(x.relieve, 1.2), 0.15), 0, 4.5)),
+    base: BASES.includes(x.base) ? x.base : 'cilindro',
+  }
+  if (d.lados < 3) d.lados = 0
+  // el dibujo da la vuelta completa: hay texturas que se repiten cada dos o cada cuatro líneas
+  if (d.textura === 'panal') d.densidad = Math.max(8, paso(d.densidad, 2))
+  if (d.textura === 'rombo') d.densidad = Math.max(8, paso(d.densidad, 2))
+  const nombres = (Array.isArray(x.colores) ? x.colores : [x.color]).filter((c) => COLORES.some((k) => k.id === c)).slice(0, 4)
+  d.colores = nombres.length ? nombres : ['naranja']
+  const n = d.colores.length
+  const cortes = Array.isArray(x.cortes) ? x.cortes.map((c) => numero(c, NaN)).filter(Number.isFinite) : []
+  d.cortes = n === 1 ? [] : cortes.length === n - 1 ? cortes.map((c) => limpio(tope(paso(c, 0.01), 0.03, 0.97))).sort((a, b) => a - b) : Array.from({ length: n - 1 }, (_, i) => limpio(paso((i + 1) / n, 0.01)))
+  d.mezcla = n > 1 && !!x.mezcla
+  d.planta = saneaPlanta(x.planta)
+  if (d.planta) d.lados = 0
+
+  let L = (Array.isArray(x.linea) ? x.linea : [])
+    .filter((p) => Array.isArray(p) && Number.isFinite(+p[0]) && Number.isFinite(+p[1]))
+    .slice(0, 63)
+    .map((p) => [Math.max(0.5, Math.abs(+p[0])), +p[1], p[2] ? 1 : 0])
+  if (L.length < 2) L = [[60, 0, 0], [78, 60, 0], [70, 130, 0], [58, 180, 0]]
+  let y0 = Infinity
+  let y1 = -Infinity
+  let ancho = 1
+  for (const [r, y] of L) {
+    y0 = Math.min(y0, y)
+    y1 = Math.max(y1, y)
+    ancho = Math.max(ancho, r)
+  }
+  // Si no cabe en la cama o quedó chiquita, crece o se encoge entera: la proporción es de quien la dibujó.
+  const lejos = alcance(d).max * ancho + d.relieve
+  let k = 1
+  const alto = Math.max(1, y1 - y0)
+  // (con medio milímetro de gracia: lo que ya quedó a la medida no se vuelve a escalar)
+  if (alto < T.altoMin - 0.5) k = T.altoMin / alto
+  if (alto * k > T.altoMax + 0.5) k = T.altoMax / alto
+  if (lejos * k > T.radioMax + 0.8) k = T.radioMax / lejos
+  const medio = (v) => Math.round(v * 2) / 2
+  d.linea = L.map(([r, y, e]) => [Math.max(0.5, medio(r * k)), medio((y - y0) * k), e])
+  // dos puntos seguidos en el mismo lugar no dicen nada
+  d.linea = d.linea.filter((p, i, a) => !i || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) >= 0.5)
+  if (d.linea.length < 2) return sanea({ ...x, linea: null, perfil: null }, T)
+  return d
+}
+
+/** Una planta con radio medio 1, centrada donde mejor cabe el foco. */
+function saneaPlanta(p) {
+  if (!Array.isArray(p) || p.length < 6) return null
+  const q = p.slice(0, 63).map((v) => (Array.isArray(v) ? [+v[0], +v[1]] : [NaN, NaN]))
+  if (q.some((v) => !Number.isFinite(v[0]) || !Number.isFinite(v[1]))) return null
+  const m = q.reduce((s, v) => s + Math.hypot(v[0], v[1]), 0) / q.length
+  if (!(m > 0.05)) return null
+  const k = Math.abs(m - 1) < 0.03 ? 1 : 1 / m
+  return q.map((v) => v.map((c) => limpio(tope(Math.round(c * k * 50) / 50, -2.54, 2.54))))
+}
+
+/** Los diseños de antes guardaban 16 radios a la misma altura uno de otro. */
+export function desdeVieja(x) {
+  const alto = Number.isFinite(+x.alto) ? +x.alto : 180
+  const p = Array.isArray(x.perfil) ? x.perfil : []
+  const linea = p.length > 1 ? p.map((r, i) => [Number.isFinite(+r) ? +r : 70, (i / (p.length - 1)) * alto, 0]) : null
+  return { ...x, perfil: undefined, linea, marca: x.marca ?? (Number.isFinite(+x.onda) ? +x.onda / MARCA_MAX : undefined), colores: x.colores || [x.color] }
+}
+
+/** Cambia el alto sin tocar lo ancho. */
+export const conAlto = (d, alto) => {
+  const k = alto / altoDe(d)
+  return { ...d, linea: d.linea.map(([r, y, e]) => [r, y * k, e]) }
+}
+
+/** Lo que mide armada, con su base. */
+export function medidas(d) {
+  const { pos } = superficie(d, { nu: 72, nv: 80 })
+  let ancho = 0
+  for (let i = 0; i < pos.length; i += 3) ancho = Math.max(ancho, Math.hypot(pos[i], pos[i + 2]))
+  const pantalla = altoDe(d)
+  return { ancho: 2 * Math.max(ancho + d.relieve, radioBase(d)), alto: pantalla + ALTO_BASE[d.base], pantalla }
+}
+
+// ── La lámina a tinta ───────────────────────────────────────────────────────────────────────
+/** Líneas para dibujarla de frente y un poco desde arriba, en mm y con y hacia arriba. */
+export function dibujo(d, { meridianos = 26, inclina = 0.16, nv = 84 } = {}) {
+  const nu = 168
+  const { pos, silueta: c } = superficie(d, { nu, nv })
+  const pt = (i, j) => {
+    const k = (j * nu + (((i % nu) + nu) % nu)) * 3
+    return [pos[k], pos[k + 1] - pos[k + 2] * inclina, pos[k + 2]]
+  }
+  const lineas = []
+  const orilla = (lado) =>
+    Array.from({ length: nv + 1 }, (_, j) => {
+      let m = null
+      for (let i = 0; i < nu; i++) {
+        const q = pt(i, j)
+        if (!m || q[0] * lado > m[0] * lado) m = q
+      }
+      return [m[0], m[1]]
+    })
+  lineas.push({ tipo: 'orilla', pts: orilla(1) }, { tipo: 'orilla', pts: orilla(-1) })
+  // los meridianos que quedan de este lado, cortados donde la lámpara les da la espalda
+  for (let m = 0; m < meridianos * 2; m++) {
+    const i = Math.round((m / (meridianos * 2)) * nu)
+    let trozo = []
+    const cierra = () => {
+      if (trozo.length > 2) lineas.push({ tipo: 'fina', pts: trozo })
+      trozo = []
+    }
+    for (let j = 0; j <= nv; j++) {
+      const q = pt(i, j)
+      if (q[2] * Math.sign(c.nr[j] || 1) > 0.5) trozo.push([q[0], q[1]])
+      else cierra()
+    }
+    cierra()
+  }
+  const aro = (j, medio) => {
+    const p = []
+    for (let i = 0; i <= nu; i++) {
+      const q = pt(i, j)
+      if (!medio || q[2] >= -0.5) p.push([q[0], q[1], q[2]])
+    }
+    if (medio) p.sort((a, b) => a[0] - b[0])
+    return p.map(([x, y]) => [x, y])
+  }
+  lineas.push({ tipo: 'orilla', pts: aro(nv, false) }, { tipo: 'orilla', pts: aro(0, true) })
+  return lineas
+}

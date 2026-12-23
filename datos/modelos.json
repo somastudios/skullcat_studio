@@ -1,0 +1,92 @@
+[
+  {
+    "id": "mod-01",
+    "nombre": "MOD 01",
+    "precio": 300,
+    "medidas_mm": [
+      147,
+      230
+    ],
+    "gramos_estimados": 132,
+    "horas_estimadas": 4.1,
+    "avisos": [],
+    "sku_por_color": {
+      "Púrpura": "SK1-59JEM128-T4G3RY82-4HM907KX-8VQFW100-MQ",
+      "Rosa": "SK1-59JEM128-T4G3RY82-4HM907KX-8VQFW108-MZ",
+      "Gris": "SK1-59JEM128-T4G3RY82-4HM907KX-8VQFW10G-M7",
+      "Azul": "SK1-59JEM128-T4G3RY82-4HM907KX-8VQFW10R-MF"
+    }
+  },
+  {
+    "id": "mod-02",
+    "nombre": "MOD 02",
+    "precio": 300,
+    "medidas_mm": [
+      190,
+      220
+    ],
+    "gramos_estimados": 143,
+    "horas_estimadas": 4.5,
+    "avisos": [
+      "La pared se inclina 58° en su parte más difícil, imprímela despacio o haz una prueba."
+    ],
+    "sku_por_color": {
+      "Azul": "SK1-7JYW7HYF-VYZQXZFV-WY75J9J6-00Y15HRS-N4",
+      "Gris": "SK1-7JYW7HYF-VYZQXZFV-WY75J9J6-00Y15HRH-NC",
+      "Rosa": "SK1-7JYW7HYF-VYZQXZFV-WY75J9J6-00Y15HR9-NM",
+      "Púrpura": "SK1-7JYW7HYF-VYZQXZFV-WY75J9J6-00Y15HR1-NW"
+    }
+  },
+  {
+    "id": "mod-03",
+    "nombre": "MOD 03",
+    "precio": 300,
+    "medidas_mm": [
+      170,
+      250
+    ],
+    "gramos_estimados": 146,
+    "horas_estimadas": 4.6,
+    "avisos": [],
+    "sku_por_color": {
+      "Púrpura": "SK1-5J4MMWZ6-T2MN9272-2MNH97JW-AV10W182-94",
+      "Rosa": "SK1-5J4MMWZ6-T2MN9272-2MNH97JW-AV10W18A-9C",
+      "Gris": "SK1-5J4MMWZ6-T2MN9272-2MNH97JW-AV10W18J-9M",
+      "Azul": "SK1-5J4MMWZ6-T2MN9272-2MNH97JW-AV10W18T-9W"
+    }
+  },
+  {
+    "id": "mod-04",
+    "nombre": "MOD 04",
+    "precio": 400,
+    "medidas_mm": [
+      141,
+      250
+    ],
+    "gramos_estimados": 109,
+    "horas_estimadas": 3.4,
+    "avisos": [],
+    "sku_por_color": {
+      "Blanco": "SK1-6HWG40Y6-SGB2MP61-PF4107K4-8Q90V11B-D4",
+      "Naranja": "SK1-6HWG40Y6-SGB2MP61-PF4107K4-8Q90V113-DC"
+    }
+  },
+  {
+    "id": "mod-05",
+    "nombre": "MOD 05",
+    "precio": 450,
+    "medidas_mm": [
+      210,
+      270
+    ],
+    "gramos_estimados": 208,
+    "horas_estimadas": 6.5,
+    "avisos": [
+      "La pared se inclina 69° en su parte más difícil, imprímela despacio o haz una prueba."
+    ],
+    "sku_por_color": {
+      "Naranja": "SK1-BKZ2RNZA-KZ2RNZAK-Z2RNZBJ6-68Y1XS14-75",
+      "Blanco": "SK1-BKZ2RNZA-KZ2RNZAK-Z2RNZBJ6-68Y1XS1C-7D"
+    }
+  }
+]

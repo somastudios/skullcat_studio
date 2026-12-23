@@ -1,0 +1,59 @@
+# Diseño
+
+**Una hoja de papel, una lámpara y una sola luz.** De día la lámpara es un dibujo a tinta que se puede girar. De noche es la de verdad y el papel solo existe donde ella lo alumbra. Todo lo demás se quita.
+
+## Color
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--papel` | `#e2c78f` | El fondo de día. En pantalla va con la textura `papel.jpg` |
+| `--tinta` | `#2a160b` | Texto y dibujo sobre papel. Café casi negro, nunca negro puro |
+| `--crema` | `#f8e9ca` | Texto de noche |
+| `--sello` | `#bf2630` | El rojo de su tinta. Botón principal, foco del teclado y marcas a mano. Nada más |
+| `--sello-hondo` | `#8f1820` | El canto del sello y la letra a mano |
+
+Los colores de las lámparas vienen de `COLORES` en `lampara.js`: `plastico` apagada, `luz` y `orilla` prendida. Se midieron en sus fotos.
+
+## Letra
+
+| Familia | Dónde | Por qué |
+|---|---|---|
+| Stardos Stencil | Títulos, precios, nombres de modelo | Es la letra de su tarjeta y de las cajas de taller |
+| Alegreya Sans | Todo lo que se lee | Tiene mano de calígrafo y se lee bien en chico |
+| Reenie Beanie | Medidas y notas al margen | Lo que el estudio escribiría a lápiz sobre el plano. Nunca para información necesaria |
+
+Las tres están en `demo/fuentes`, sin pedirle nada a otro servidor.
+
+## Forma
+
+- Nada es recto del todo: los botones tienen esquinas disparejas, como cortados a mano, y las hojas la orilla rota. Los radios disparejos ya están en `.sello` y `.raya`.
+- Hay un solo botón rojo por pantalla. Los demás son una raya de tinta.
+- El fondo es la textura de papel o la escena. Sin tarjetas flotantes, sin vidrio borroso, sin degradados de colores.
+- El sello del gato se usa como sello: girado unos grados, una vez por hoja.
+
+## Movimiento
+
+- **La línea gira y se vuelve cuerpo** es el momento de la página. Dura poco más de 2 segundos y no se interrumpe con nada.
+- La tinta tiembla a 8 cuadros por segundo, como animación dibujada. La lámpara de noche se mueve a 60.
+- Entre modelos la malla se transforma: nunca se cambia una por otra con un desvanecido.
+- Al deslizar, la lámpara gira un poco. Con el dedo gira lo que quieras y se frena sola.
+- El cuarto se apaga y se prende con el jalón de la cadena de arriba. Suena el apagador.
+- Con «reducir movimiento» todo aparece en su estado final.
+
+## Textos
+
+Voz de quien hace las cosas con las manos: corta, literal y sin presumir. Pasan por `soma-copywriting`.
+
+| Bien | Mal |
+|---|---|
+| «Dibuja una línea, se vuelve lámpara.» | «Ilumina tu espacio con diseño único» |
+| «Tres anillos apilados, prendida parece atardecer.» | «Una pieza que transforma ambientes» |
+| «hasta ahí aguanta sin caerse» | «Error: valor fuera de rango» |
+
+## Tamaños que ya se revisaron
+
+320, 360, 375, 390, 412, 768 y 1440 px. En pantallas de menos de 800 px de alto la lámpara se hace chica y desaparece la medida de ancho, para que el nombre y el precio queden libres.
+
+## Licencias
+
+Stardos Stencil, Alegreya Sans y Reenie Beanie son SIL Open Font License: se pueden usar y servir desde el sitio. Three.js es MIT; su aviso va incluido en `three.recorte.js` y debe seguir en lo que publiques. La textura del papel y el trazo del sello se hicieron para este proyecto; el diseño del gato es del estudio.

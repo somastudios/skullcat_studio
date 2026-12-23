@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.soma/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+/tmp/
+blender/cuadros/
+puente/config.json
+puente/trabajos/
+# Privado del equipo: nunca se publica
+INSTRUCCIONES_DE_ALEX.md
+privado/

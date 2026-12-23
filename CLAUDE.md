@@ -1,0 +1,23 @@
+# Skullcat Studio
+
+Sitio, panel y motor de lámparas de Skullcat Studio. Si vas a seguir el trabajo, lee `PROGRESO.md` y `DECISIONES.md`.
+
+| Carpeta | Qué es |
+|---|---|
+| `motor/` | La lámpara: forma, trazo, código, plan de impresión y archivos. Sin librerías y sin tocar la página: corre igual en el navegador, en Node y en el servidor |
+| `src/escena/` | Lo que se ve en 3D |
+| `src/pagina/` | El sitio público |
+| `panel/`, `src/panel/` | El panel del estudio, en React |
+| `supabase/` | Migraciones y funciones del servidor |
+| `puente/` | El programa que habla con la impresora |
+| `blender/` | La intro |
+| `pruebas/`, `herramientas/` | Cómo se comprueba |
+
+## Siempre
+
+- Nunca nombres de personas del negocio, en ningún lado. Habla un equipo, en plural.
+- Español en textos, nombres y comentarios.
+- Dinero en centavos enteros. Fechas con zona, hora de Ciudad de México.
+- Cada regla vive en un solo lugar, el más bajo que no se pueda saltar: la base antes que el servidor, el servidor antes que la página.
+- No digas que algo funciona sin haberlo corrido hoy.
+- Terminado incluye 320, 390, 768 y 1440 px, teclado, «reducir movimiento» y sin WebGL.
