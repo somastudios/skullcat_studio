@@ -107,6 +107,7 @@ export const panel = {
   anotaPedido: (id, x) => q(sb.from('pedidos').update(x).eq('id', id)),
   pedidoAMano: (x) => rpc('pedido_a_mano', { p: x }),
   mensaje: (x) => q(sb.from('mensajes').insert(x)),
+  traeClientes: (l) => rpc('trae_clientes', { p: l }),
   cliente: (id, x) => q(sb.from('clientes').update(x).eq('id', id)),
   ajusta: (clave, valor) => q(sb.from('ajustes').upsert({ clave, valor, publico: ['negocio', 'tarifas', 'envio', 'tiempos', 'capacidad', 'gato', 'textos'].includes(clave) })),
   modelo: ({ nuevo, ...x }) => q(nuevo ? sb.from('modelos').insert(x) : sb.from('modelos').update(x).eq('id', x.id)),

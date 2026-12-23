@@ -41,6 +41,9 @@ bien(Object.keys(L.ALTO_BASE).every((b) => [L.base(L.sanea({ ...D[3], base: b })
 const z = L.paquete(D[3], { nombre: 'Prueba', folio: 'SK-0001' })
 bien(z[0] === 0x50 && z[1] === 0x4b && z.length > 1e5, `el zip del taller se arma, ${(z.length / 1048576).toFixed(1)} MB`)
 
+const pp = L.piezaDePrueba()
+bien(cerrada(pp.malla) && pp.ancho < 240 && pp.escalones.length === 8, `la pieza de prueba es un cuerpo cerrado y cabe: ${Math.round(pp.ancho)} mm`)
+
 const tar = L.TARIFAS
 bien(D.every((d) => L.precio(d, tar).centavos > 0) && L.precio(L.sanea({ ...D[0], colores: ['rosa', 'azul'] }), tar).centavos > L.precio(D[0], tar).centavos, 'todas tienen precio, y un color más cuesta más')
 const raro = L.sanea({ linea: [[1e9, NaN], [-5, 3], ['x', 2]], colores: ['no-hay'], textura: 'constructor', lados: 1e9, giro: Infinity, densidad: -3 })

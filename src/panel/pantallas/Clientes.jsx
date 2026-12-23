@@ -1,14 +1,31 @@
 /* Clientes: quién ha comprado, qué se llevó y cuándo le toca saber de ti */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { datos } from '../../comun/datos/panel.js'
 import { useMesa } from '../App.jsx'
 import { useAcciones } from '../acciones.js'
 import { clientes, dias } from '../logica.js'
+import { clientesDe } from '../mudanza.js'
 import { Boton, Cajon, Campo, Icono, Interruptor, Mini, Vacio, dia, guarda, pesos } from '../piezas.jsx'
 
 const limpio = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 export default function Clientes() {
-  const { b, haz, ve } = useMesa()
+  const { b, haz, ve, di, pregunta, dueno } = useMesa()
+  const archivo = useRef()
+  const trae = async (f) => {
+    const l = f && clientesDe(await f.text())
+    if (!l) return di('Ese archivo no trae nombre y teléfono. En Shopify: Clientes, Exportar, CSV.', true)
+    const con = l.filter((c) => c.telefono).length
+    pregunta({
+      titulo: `Son ${l.length} clientes`,
+      dice: `${con} traen teléfono y se pueden traer. A nadie se le escribe, y quien no aceptó mensajes allá, aquí tampoco los recibe.`,
+      boton: 'Traerlos',
+      si: async () => {
+        const r = await haz(() => datos.traeClientes(l))
+        if (r !== false) di(`Llegaron ${r.nuevos}${r.ya ? `, ${r.ya} ya estaban` : ''}.`)
+        return r
+      },
+    })
+  }
   const A = useAcciones()
   const [q, setQ] = useState('')
   const [id, setId] = useState(null)
@@ -19,7 +36,7 @@ export default function Clientes() {
   const csv = () => guarda('clientes.csv', '\uFEFFNombre,WhatsApp,Pedidos,Lámparas,Ha gastado,Último pedido,Acepta mensajes\n' + T.map((c) => [`"${c.nombre.replace(/"/g, '""')}"`, c.telefono, c.pedidos.length, c.lamparas, c.gasto / 100, c.ultimo.slice(0, 10), c.avisos ? 'sí' : 'no'].join(',')).join('\n'), 'text/csv')
   return (
     <div className="pantalla">
-      <header className="tope"><h1>Clientes</h1><div className="busca hundido"><Icono n="busca" t={20} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre o teléfono" aria-label="Buscar clientes" /></div><Boton icono="baja" onClick={csv}>Excel</Boton></header>
+      <header className="tope"><h1>Clientes</h1><div className="busca hundido"><Icono n="busca" t={20} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre o teléfono" aria-label="Buscar clientes" /></div><Boton icono="baja" onClick={csv}>Excel</Boton>{dueno && <Boton icono="sube" onClick={() => archivo.current.click()}>Traer de Shopify</Boton>}<input ref={archivo} type="file" hidden accept=".csv,text/csv" onChange={(e) => (trae(e.target.files[0]), (e.target.value = ''))} /></header>
       {T.length > 0 && <p className="lee">{T.length} {T.length === 1 ? 'persona ha comprado' : 'personas han comprado'}{repiten ? ` y ${repiten === 1 ? 'una regresó' : `${repiten} regresaron`} por otra` : ''}.</p>}
       {C.length ? <div className="lista">{C.map((c) => <button key={c.id} type="button" className="renglon" onClick={() => setId(c.id)}><i className="inicial">{c.nombre[0]}</i><span><b>{c.nombre}</b><small>{c.lamparas} {c.lamparas === 1 ? 'lámpara' : 'lámparas'}, la última {dia(c.ultimo)}</small></span><span className="vitrina">{c.pedidos.flatMap((p) => p.partidas).slice(0, 5).map((x) => <Mini key={x.id} codigo={x.codigo} w={38} h={46} />)}</span><span className="der"><b>{pesos(c.gasto)}</b></span></button>)}</div> : <Vacio>{q ? 'No hay nadie con ese nombre.' : 'Todavía no hay clientes. Se guardan solos con su primer pedido.'}</Vacio>}
       <Cajon abierto={!!x} onCierra={() => setId(null)} titulo="Cliente">{x && <div className="detalle"><h1>{x.nombre}</h1><p>{pesos(x.gasto)} en {x.pedidos.length} {x.pedidos.length === 1 ? 'pedido' : 'pedidos'}. {dias(x.ultimo) > 90 ? `Lleva ${Math.round(dias(x.ultimo) / 30)} meses sin venir.` : ''}</p>

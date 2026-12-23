@@ -57,6 +57,14 @@ const raras = G.ranurasRaras(conPuente)
 bien(raras.length === 2 && raras[0].dice.includes('vacía') && raras[1].dice.includes('otro color'), `cacha un rollo mal puesto: «${raras.map((r) => r.dice).join(' ')}»`)
 const cancelado = { ...b.pedidos[0], estado: 'cancelado', motivo_cancelacion: 'No se pagó a tiempo', pagos: [{ estado: 'aprobado', centavos: 30000 }] }
 bien(G.hoy({ ...b, pedidos: [cancelado] })[0]?.tipo === 'devuelve', 'si se cancela algo ya pagado, pide regresar el dinero')
+// la mudanza desde Shopify
+const { clientesDe } = await import('../src/panel/mudanza.js')
+const { readFileSync } = await import('node:fs')
+const Mu = clientesDe(readFileSync(new URL('./clientes-shopify.csv', import.meta.url), 'utf8'))
+bien(Mu.length === 3 && Mu[0].nombre === 'María "Mary" López' && Mu[0].telefono.endsWith('3411112233') && Mu[0].avisos && Mu[0].nota.includes('2 veces'), `lee el archivo de Shopify: ${Mu[0].nombre}. ${Mu[0].nota}`)
+const tr = await panel.traeClientes(Mu)
+bien(tr.nuevos === 2 && tr.sin_telefono === 1 && (await panel.traeClientes(Mu)).ya === 2, 'trae a quien tiene teléfono, y dos veces no lo repite')
+bien(clientesDe('hola') === null, 'un archivo que no es, lo dice')
 // existencias
 await panel.modelo({ id: 'mod-02', existencias: 1 })
 const v = await panel.pedidoAMano({ origen: 'bazar', cliente: { nombre: 'Bazar', telefono: '3410009999' }, entrega: 'mano', forma: 'efectivo', partidas: [{ tipo: 'modelo', modelo_id: 'mod-02', color: 'azul', cantidad: 1 }], cobrado: 30000, entregado: true })

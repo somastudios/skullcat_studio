@@ -336,3 +336,15 @@ select count(*) from public.celulares;
 -- falla: y sin cuenta, nada
 -- error: 42501
 select * from public.celulares;
+
+-- ═══ La mudanza ═══
+-- como: duena
+-- prueba: trae clientes sin repetir ni pisar
+-- espera: 1|1|2
+select (r ->> 'nuevos') || '|' || (r ->> 'ya') || '|' || (r ->> 'sin_telefono') from (select public.trae_clientes('[{"nombre":"Nueva Persona","telefono":"+52 341 777 0001","avisos":true},{"nombre":"Repetida","telefono":"3410000001"},{"nombre":"Sin","telefono":""},{"nombre":"X","telefono":"3417770002"}]') as r) q;
+-- espera: Nueva Persona|true
+select nombre || '|' || avisos from public.clientes where telefono = '3417770001';
+-- como: taller
+-- falla: solo quien administra
+-- error: 42501
+select public.trae_clientes('[]');

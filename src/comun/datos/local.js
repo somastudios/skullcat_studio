@@ -350,6 +350,19 @@ export const panel = {
     else B.mensajes.push(m)
   }),
   cliente: con((i, x) => void Object.assign(B.clientes.find((c) => c.id === i), x)),
+  traeClientes: con((l) => {
+    const r = { nuevos: 0, ya: 0, sin_telefono: 0 }
+    for (const x of l) {
+      const tel = String(x.telefono || '').replace(/\D/g, '').slice(-10)
+      if (tel.length < 10 || x.nombre.length < 2) r.sin_telefono++
+      else if (B.clientes.some((c) => c.telefono === tel)) r.ya++
+      else {
+        B.clientes.push({ id: id(), nombre: x.nombre, telefono: tel, correo: x.correo || null, avisos: !!x.avisos, nota: x.nota || '', creado_en: ahora() })
+        r.nuevos++
+      }
+    }
+    return r
+  }),
   ajusta: con((clave, valor) => void (B.ajustes[clave] = valor)),
   modelo: con(({ nuevo, ...x }) => {
     const m = B.modelos.find((k) => k.id === x.id)

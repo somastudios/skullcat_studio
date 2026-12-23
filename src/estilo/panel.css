@@ -380,6 +380,14 @@ blockquote { margin: 0; padding: 14px 18px; border-radius: 18px; background: rgb
 .hoja-a .dos { align-items: start; }
 .de-ahi { align-self: end; min-height: 48px; display: flex; align-items: center; color: var(--c2); }
 
+details.tarjeta { display: block; }
+details.tarjeta > * + * { margin-top: 14px; }
+summary { min-height: 30px; font: 700 21px/1.3 Esténcil, serif; cursor: pointer; }
+.prueba-p p { color: var(--c2); }
+.prueba-p table { width: 100%; max-width: 340px; border-collapse: collapse; }
+.prueba-p :is(td, th) { padding: 7px 0; border-bottom: 1px solid var(--raya); text-align: left; font-weight: 400; }
+.prueba-p th { color: var(--c2); }
+
 @media (max-width: 1180px) {
   .hoy { grid-template-columns: minmax(0, 1fr) 310px; gap: 20px; }
 }

@@ -1,0 +1,5 @@
+Customer ID,First Name,Last Name,Email,Accepts Email Marketing,Default Address Company,Default Address Phone,Phone,Accepts SMS Marketing,Total Spent,Total Orders,Note
+1,"María ""Mary""",López,m@ejemplo.mx,yes,"Casa, S.A.",,'+523411112233,no,850.00,2,
+2,Juan,,j@ejemplo.mx,no,,,,no,0.00,0,"dos
+renglones"
+3,Inés,Cárdenas,,no,,341 999 8877,,no,300.00,1,

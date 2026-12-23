@@ -5,7 +5,7 @@ const { chromium } = createRequire(import.meta.url)('playwright')
 const [carpeta, medida = '1440x900', solo = ''] = process.argv.slice(2)
 const [width, height] = medida.split('x').map(Number)
 mkdirSync(carpeta, { recursive: true })
-const RUTAS = solo ? solo.split(',') : ['hoy', 'pedidos', 'cola', 'filamento', 'lamparas', 'clientes', 'dinero', 'gato', 'contenido', 'cobros', 'ajustes', 'venta']
+const RUTAS = solo ? solo.split(',') : ['hoy', 'pedidos', 'cola', 'filamento', 'lamparas', 'clientes', 'dinero', 'gato', 'contenido', 'cobros', 'ajustes', 'ajustes/envio', 'ajustes/negocio', 'ajustes/textos', 'ajustes/mensajes', 'ajustes/costos', 'ajustes/impresora', 'ajustes/equipo', 'ajustes/avisos', 'venta']
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const p = await b.newPage({ viewport: { width, height }, hasTouch: width < 800, isMobile: width < 800 })
 const quejas = new Set()

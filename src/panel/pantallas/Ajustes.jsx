@@ -1,11 +1,20 @@
 /* Ajustes: lo que cambia del negocio sin tocar código */
 import { useEffect, useState } from 'react'
 import { datos, EJEMPLO } from '../../comun/datos/panel.js'
+import * as L from '../../../motor/index.js'
 import { useMesa } from '../App.jsx'
 import { apaga, faltaInstalar, prende, prendidos, puede } from '../avisos.js'
-import { Boton, Campo, Interruptor, centavos, cuando } from '../piezas.jsx'
+import { Boton, Campo, Interruptor, centavos, cuando, guarda } from '../piezas.jsx'
 
 const SECC = [['precios', 'Precios'], ['envio', 'Envío y tiempos'], ['negocio', 'El negocio'], ['textos', 'Dudas'], ['mensajes', 'Mensajes'], ['costos', 'Lo que cuesta'], ['impresora', 'Impresora'], ['equipo', 'Equipo'], ['avisos', 'Avisos']]
+/** La pieza que calibra todo: se imprime una vez y dice hasta dónde aguanta la impresora. */
+function Prueba() {
+  const p = L.piezaDePrueba()
+  return (<details className="tarjeta prueba-p"><summary>La pieza de prueba</summary>
+    <p>Es una trompeta que se va abriendo, con una rayita en cada cambio. Imprímela con capa de 0.2, dos paredes, sin relleno y sin soportes. Cuenta desde abajo hasta la última que salió limpia y pon ese número arriba.</p>
+    <table><thead><tr><th>Rayita</th><th>Ángulo</th><th>Pon</th></tr></thead><tbody>{p.escalones.map((e) => <tr key={e.n}><td>{e.n}</td><td>{e.angulo}°</td><td>{e.cuelga} %</td></tr>)}</tbody></table>
+    <Boton icono="baja" onClick={() => guarda('pieza-de-prueba.stl', L.stl(p.malla, 'Skullcat Studio, pieza de prueba'))}>Descargar la pieza</Boton></details>)
+}
 function Avisos({ di }) {
   const [si, setSi] = useState(null)
   useEffect(() => void prendidos().then(setSi, () => setSi(false)), [])
@@ -30,7 +39,7 @@ export default function Ajustes() {
   const pon = (clave, q, t = 'Guardado.') => haz(() => datos.ajusta(clave, { ...A[clave], ...q }), t)
   const num = (v, min = 0, max = 1e9) => Math.min(max, Math.max(min, parseFloat(String(v).replace(',', '.')) || 0))
   const [clave, setClave] = useState(null)
-  useEffect(() => document.querySelector('.indice [aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' }), [s])
+  useEffect(() => void document.querySelector('.indice [aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' }), [s])
   const [nuevo, setNuevo] = useState(null)
   const C = (p) => <Campo disabled={!dueno} {...p} />
   return (
@@ -55,6 +64,7 @@ export default function Ajustes() {
             <div className="dos">{[['kiloFilamento', 'Un kilo de filamento'], ['horaMaquina', 'Una hora de máquina, con luz'], ['foco', 'El foco'], ['electrico', 'Socket, cable y clavija'], ['empaque', 'Caja y lámina'], ['manoDeObra', 'Armarla y probarla']].map(([k, t]) => <div key={k}>{C({ etiqueta: t, unidad: '$', inputMode: 'decimal', valor: String(A.costos[k] / 100), onListo: (v) => pon('costos', { [k]: centavos(v), ejemplo: false }) })}</div>)}{C({ etiqueta: 'De cada 100, se echan a perder', inputMode: 'numeric', valor: String(Math.round(A.costos.merma * 100)), onListo: (v) => pon('costos', { merma: num(v, 0, 60) / 100 }) })}</div></>}
           {s === 'impresora' && <><h2>{A.impresora.nombre}</h2><p>El horario sirve para calcular a qué hora acaba cada cosa: fuera de él no se empieza una pieza nueva.</p><div className="dos">{C({ etiqueta: 'Desde las', inputMode: 'numeric', valor: String(A.impresora.horario.de), onListo: (v) => pon('impresora', { horario: { ...A.impresora.horario, de: num(v, 0, 23) } }) })}{C({ etiqueta: 'Hasta las', inputMode: 'numeric', valor: String(A.impresora.horario.a), onListo: (v) => pon('impresora', { horario: { ...A.impresora.horario, a: num(v, 1, 24) } }) })}</div>
             <h2>Qué tan grande puede ser una lámpara</h2><p>Si cambian de impresora, se cambia aquí y la página se ajusta sola.</p><div className="dos">{C({ etiqueta: 'Ancho de la cama', unidad: 'mm', inputMode: 'numeric', valor: String(A.impresora.cama), onListo: (v) => pon('impresora', { cama: num(v, 120, 500) }), ayuda: 'Deja 8 mm libres por lado.' })}{C({ etiqueta: 'Alto máximo', unidad: 'mm', inputMode: 'numeric', valor: String(A.impresora.alto_max), onListo: (v) => pon('impresora', { alto_max: num(v, 120, 500) }) })}{C({ etiqueta: 'Qué tanto puede colgar una línea', unidad: '%', inputMode: 'numeric', valor: String(A.impresora.cuelga ?? 50), onListo: (v) => pon('impresora', { cuelga: num(v, 25, 75) }), ayuda: 'Lo dice la pieza de prueba. Si sale limpia, súbele.' })}</div>
+            <Prueba />
             <h2>Conectar la computadora</h2><p>Un programa chico en la computadora del estudio pregunta qué sigue, lo lamina y lo manda. Nunca arranca sin que alguien diga que la cama está limpia.</p>
             {b.puentes?.length ? <p>«{b.puentes[0].nombre}» {b.puentes[0].visto_en ? `contestó ${cuando(b.puentes[0].visto_en)}` : 'todavía no se ha conectado'}.</p> : null}
             {clave ? <div className="tarjeta aviso"><p>Pega esta clave en el programa. Se enseña una sola vez.</p><code>{clave}</code><Boton tipo="chico" icono="copia" onClick={() => navigator.clipboard.writeText(clave).then(() => di('Clave copiada.'))}>Copiar</Boton></div> : <Boton disabled={!dueno} onClick={async () => { const r = await haz(() => datos.creaPuente('Computadora del estudio')); if (typeof r === 'string') setClave(r) }}>{b.puentes?.length ? 'Conectar otra' : 'Conectar una'}</Boton>}</>}

@@ -92,7 +92,7 @@ function ponLampara() {
   const k = orden[p.estado] ?? 0
   // antes de imprimirse se ve completa, en tinta: es lo que pidieron. Al empezar, se ve por dónde va
   const avance = p.estado === 'cancelado' ? 0 : p.estado === 'imprimiendo' && q.capas && q.listas < q.piezas ? Math.max(0.02, q.capa / q.capas) : 1
-  escena.encuadra(ancha() ? { x: -0.16, y: 0, zoom: 1.02 } : { x: 0.02, y: (innerHeight < 760 ? 0.1 : 0.075) - (p.partidas.length > 1 ? 0.035 : 0), zoom: (innerHeight < 760 ? 0.72 : 0.86) - (p.partidas.length > 1 ? 0.08 : 0) }, !dibujada)
+  escena.encuadra(ancha() ? (innerWidth < 1200 ? { x: -0.25, y: 0, zoom: 0.84 } : { x: -0.16, y: 0, zoom: 1.02 }) : { x: 0.02, y: (innerHeight < 760 ? 0.1 : 0.075) - (p.partidas.length > 1 ? 0.035 : 0), zoom: (innerHeight < 760 ? 0.72 : 0.86) - (p.partidas.length > 1 ? 0.08 : 0) }, !dibujada)
   escena.velo(ancha() ? { izquierda: 0.001, fuerza: 0 } : { arriba: 0.3, fuerza: 0.7 })
   if (dibujada !== q.codigo) escena.pon(L.resuelve(d), { ms: dibujada ? 900 : 0 })
   // Mientras no está lista es un dibujo sobre papel; cuando ya se puede prender, se prende
