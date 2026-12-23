@@ -1,0 +1,116 @@
+/* Skullcat · papel, tinta y una luz
+   De día: tinta sobre papel. De noche: letras que la lámpara alumbra. El único color de marca es el rojo del sello. */
+@font-face { font-family: Esténcil; src: url(/fuentes/stardos-stencil-latin-700-normal.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: Esténcil; src: url(/fuentes/stardos-stencil-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: Texto; src: url(/fuentes/alegreya-sans-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: Texto; src: url(/fuentes/alegreya-sans-latin-700-normal.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: Mano; src: url(/fuentes/reenie-beanie-latin-400-normal.woff2) format('woff2'); font-display: swap; }
+
+:root {
+  color-scheme: light;
+  --tinta: #2a160b;
+  --papel: #e2c78f;
+  --crema: #f8e9ca;
+  --sello: #bf2630;
+  --sello-hondo: #8f1820;
+  --letra: var(--tinta);
+  --margen: max(20px, 5vw, env(safe-area-inset-left, 0px));
+  --salida: cubic-bezier(0.23, 1, 0.32, 1);
+  /* las tres luces de las letras, las pone letras.js */
+  --l0: #fff1d0;
+  --l1: #f3a765;
+  --l2: #b98a5e;
+  --alcance: 520px;
+}
+:root[data-luz='noche'] { --letra: var(--crema); }
+
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scrollbar-color: var(--sello-hondo) transparent; }
+body { margin: 0; background: #b99a62; color: var(--letra); font: 400 18px/1.5 Texto, 'Gill Sans', 'Trebuchet MS', sans-serif; overflow-x: clip; }
+h1, h2, h3 { margin: 0; font: 700 1em/1 Esténcil, 'Stencil', Georgia, serif; text-wrap: balance; }
+p { margin: 0; text-wrap: pretty; }
+a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1.5px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+img, canvas { max-width: 100%; }
+[hidden] { display: none !important; }
+::selection { background: var(--sello); color: var(--crema); }
+:focus-visible { outline: 3px solid var(--sello); outline-offset: 4px; border-radius: 6px; }
+:root[data-luz='noche'] :is(header, .lamina, #gato, #portada) :focus-visible { outline-color: var(--crema); }
+main :focus:not(:focus-visible), section:focus { outline: none; }
+.salta { position: fixed; z-index: 20; left: 12px; top: -80px; padding: 10px 18px; background: var(--tinta); color: var(--crema); border-radius: 12px; }
+.salta:focus { top: 12px; }
+
+/* ── Botones ── */
+.sello, .raya { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 9px 22px 11px; font-weight: 700; font-size: 18px; line-height: 1.15; text-align: center; text-decoration: none; transition: transform 0.14s var(--salida), background-color 0.2s, box-shadow 0.14s var(--salida), opacity 0.2s; }
+.sello { border: 0; border-radius: 13px 17px 12px 18px / 17px 12px 18px 13px; background: var(--sello); color: #fff3dd; box-shadow: inset 0 0 0 2px var(--sello), inset 0 0 0 3.5px rgb(255 240 214 / 0.42), 0 3px 0 var(--sello-hondo); }
+.sello:active { transform: translateY(3px); box-shadow: inset 0 0 0 2px var(--sello), inset 0 0 0 3.5px rgb(255 240 214 / 0.42), 0 0 0 var(--sello-hondo); }
+.sello:disabled { opacity: 0.5; cursor: default; }
+.raya { border: 2px solid currentColor; border-radius: 15px 20px 14px 22px / 21px 14px 22px 15px; background: none; }
+.raya:active { transform: translateY(2px); }
+.raya.chica, .liga.chica { min-height: 44px; padding: 4px 14px 5px; font-size: 16px; }
+/* al levantarse, el sello deja su orilla de tinta un instante */
+.huella { position: absolute; inset: -5px -4px -7px; border: 3px solid var(--sello); border-radius: inherit; pointer-events: none; animation: huella 0.85s var(--salida) both; mask: repeating-linear-gradient(97deg, #000 0 5px, rgb(0 0 0 / 0.45) 5px 6px, #000 6px 11px); }
+@keyframes huella { from { opacity: 0.9; transform: scale(0.985); } to { opacity: 0; transform: scale(1.03); } }
+.boton { cursor: pointer; }
+.boton input { position: absolute; inset: 0; opacity: 0; font-size: 0; cursor: pointer; }
+.boton:focus-within { outline: 3px solid var(--sello); outline-offset: 4px; }
+.liga { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1.5px; }
+.fila { display: flex; flex-wrap: wrap; gap: 12px; }
+.chico { font-size: 15px; line-height: 1.4; opacity: 0.86; }
+.error { min-height: 0; color: var(--sello-hondo); font-weight: 700; }
+.error:empty { display: none; }
+
+.tintas { display: flex; flex-wrap: wrap; gap: 4px; margin-left: -7px; }
+.tintas button { position: relative; width: 48px; height: 48px; padding: 0; border: 0; background: none; }
+.tintas button::before { content: ''; position: absolute; inset: 8px; border-radius: 47% 53% 50% 50% / 52% 48% 53% 47%; background: var(--c); box-shadow: inset -3px -4px 7px rgb(40 12 0 / 0.36), inset 2px 3px 5px rgb(255 255 255 / 0.32); transition: transform 0.2s var(--salida); }
+.tintas button::after { content: ''; position: absolute; inset: 2px; border: 2px solid currentColor; border-radius: 52% 48% 47% 53% / 48% 52% 48% 52%; opacity: 0; transform: scale(0.86); transition: opacity 0.15s, transform 0.2s var(--salida); }
+.tintas button[aria-checked='true']::after { opacity: 1; transform: none; }
+.tintas button:active::before { transform: scale(0.9); }
+.cual { font-weight: 700; }
+
+/* ── Hojas y diálogos ── */
+.hoja { position: relative; color: var(--tinta); --letra: var(--tinta); padding: 30px var(--margen) calc(20px + env(safe-area-inset-bottom, 0px)); isolation: isolate; }
+.hoja::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url(/img/papel.webp) 30% 20% / 1100px; box-shadow: inset 0 0 60px rgb(110 62 18 / 0.45); clip-path: var(--roto); }
+dialog { width: min(100% - 24px, 900px); max-height: calc(100dvh - 24px); padding: 26px 22px; border: 0; color: var(--tinta); --letra: var(--tinta); background: url(/img/papel.webp) 20% 60% / 1200px; box-shadow: inset 0 0 70px rgb(110 62 18 / 0.45), 0 30px 80px rgb(0 0 0 / 0.55); border-radius: 5px; overflow-y: auto; overscroll-behavior: contain; }
+dialog::backdrop { background: rgb(22 9 3 / 0.72); }
+dialog[open] { animation: entra 0.34s var(--salida); }
+dialog[open]::backdrop { animation: oscurece 0.25s ease-out; }
+@keyframes entra { from { opacity: 0; transform: translateY(26px) rotate(-1.1deg); } }
+@keyframes oscurece { from { opacity: 0; } }
+dialog h2:focus { outline: none; }
+dialog h2 { font-size: clamp(30px, 7.6vw, 44px); padding-right: 46px; }
+dialog p { margin-top: 8px; }
+dialog .fila { margin-top: 16px; }
+.cierra { position: absolute; z-index: 2; right: 8px; top: 8px; width: 48px; height: 48px; border: 0; background: none; font: 400 38px/1 Texto, sans-serif; }
+
+/* ── Campos: se escribe sobre la raya, como en una hoja de pedido ── */
+.campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; margin-top: 16px; }
+.campo { display: flex; flex-direction: column; font-weight: 700; line-height: 1.2; }
+.campo.entero, .entero { grid-column: 1 / -1; }
+.campo :is(input, select, textarea) { width: 100%; min-height: 46px; padding: 6px 4px 4px; border: 0; border-bottom: 2px solid var(--tinta); border-radius: 0; background: none; font: 400 20px/1.3 Texto, sans-serif; outline-offset: 2px; transition: background-color 0.2s; }
+.campo textarea { resize: vertical; min-height: 68px; background: repeating-linear-gradient(transparent 0 29px, rgb(42 22 11 / 0.22) 29px 30px); line-height: 30px; padding-top: 0; }
+.campo :is(input, select, textarea):focus { background-color: rgb(255 248 228 / 0.42); }
+.campo [aria-invalid='true'] { border-color: var(--sello); background-color: rgb(191 38 48 / 0.09); }
+.campo small, .opcion small { display: block; margin-top: 4px; font-weight: 400; font-size: 15px; line-height: 1.3; }
+.interruptor { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 8px; font-weight: 700; cursor: pointer; }
+.interruptor input { appearance: none; flex: none; position: relative; width: 52px; height: 30px; margin: 0; border: 2px solid var(--tinta); border-radius: 16px 18px 15px 17px; background: none; cursor: pointer; transition: background-color 0.2s; }
+.interruptor input::before { content: ''; position: absolute; top: 4px; left: 4px; width: 18px; height: 18px; border-radius: 48% 52% 50% 50%; background: var(--tinta); transition: transform 0.22s var(--salida), background-color 0.2s; }
+.interruptor input:checked { background: var(--sello); }
+.interruptor input:checked::before { transform: translateX(22px); background: #fff3dd; }
+fieldset { margin: 22px 0 0; padding: 0; border: 0; }
+legend { padding: 0; font: 700 23px/1.1 Esténcil, Georgia, serif; }
+.opciones2 { display: grid; gap: 2px; margin-top: 8px; }
+.opcion { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px 10px 4px; cursor: pointer; }
+.opcion input { appearance: none; flex: none; position: relative; width: 26px; height: 26px; margin: 0; border: 2px solid var(--tinta); border-radius: 52% 48% 47% 53% / 48% 52% 48% 52%; cursor: pointer; }
+.opcion input::before { content: ''; position: absolute; inset: 3px; border-radius: 47% 53% 50% 50%; background: var(--sello); transform: scale(0); transition: transform 0.18s var(--salida); }
+.opcion input:checked::before { transform: none; }
+.opcion b { display: block; line-height: 1.25; }
+
+@media (hover: hover) and (pointer: fine) {
+  .sello:not(:disabled):hover { background: #d22d38; }
+  .raya:hover { background: rgb(191 38 48 / 0.16); }
+  .liga:hover { text-decoration-thickness: 3px; }
+  .tintas button:hover::before { transform: scale(1.08); }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }

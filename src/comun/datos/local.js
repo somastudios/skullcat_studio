@@ -1,0 +1,501 @@
+/* El modo de ejemplo: el negocio completo adentro de este navegador
+   Sirve para enseñarlo: pides una lámpara en la página y te cae en el panel, con las mismas reglas que la base.
+   Los clientes y pedidos que trae son inventados y así se dicen. Nada sale de aquí. */
+import * as L from '../../../motor/index.js'
+import { AJUSTES, COBROS, DEL_ESTUDIO } from './de-fabrica.js'
+import { ABIERTOS, inicioSemana, pagado, piezasDe, puede } from '../reglas.js'
+
+const LLAVE = 'skullcat-ejemplo-3'
+const uuid = () => crypto.randomUUID?.() || Math.random().toString(16).slice(2).padEnd(32, '0')
+const ahora = () => new Date().toISOString()
+const copia = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)))
+class Fallo extends Error {}
+const no = (t) => {
+  throw new Fallo(t)
+}
+
+let B = null
+let enMemoria = null
+const canal = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(LLAVE)
+const oyentes = new Set()
+canal && (canal.onmessage = () => {
+  B = null
+  oyentes.forEach((f) => f())
+})
+globalThis.addEventListener?.('storage', (e) => {
+  if (e.key !== LLAVE) return
+  B = null
+  oyentes.forEach((f) => f())
+})
+function abre() {
+  if (B) return B
+  try {
+    B = JSON.parse(localStorage.getItem(LLAVE))
+  } catch {}
+  B ||= enMemoria
+  if (!B?.pedidos) {
+    B = siembra()
+    guarda(false)
+  }
+  return B
+}
+function guarda(avisa = true) {
+  enMemoria = B
+  try {
+    localStorage.setItem(LLAVE, JSON.stringify(B))
+  } catch {}
+  if (!avisa) return
+  canal?.postMessage(1)
+  oyentes.forEach((f) => f())
+}
+export const oye = (f) => (oyentes.add(f), () => oyentes.delete(f))
+
+// ── Cómo se calcula una lámpara, igual que en el servidor ──
+export function calcula(d) {
+  const p = L.planea(d)
+  const letra = (k) => (p.piezas.length > 1 ? `Pieza ${'ABCDEFGH'[k]}` : 'Pantalla')
+  const c = L.cuesta(p, abre?.call ? (B?.ajustes?.costos ?? L.COSTOS) : L.COSTOS)
+  return {
+    gramos: +(p.gramos + p.base.gramos).toFixed(1),
+    minutos: Math.round((p.segundos + p.base.segundos) / 60),
+    costo: c.total,
+    piezas: [
+      ...p.piezas.map((z, k) => ({ nombre: letra(k), colores: z.colores, gramos: +z.gramos.toFixed(1), minutos: Math.round(z.segundos / 60), capas: z.capas })),
+      { nombre: 'Base', colores: ['base'], gramos: +p.base.gramos.toFixed(1), minutos: Math.round(p.base.segundos / 60), capas: Math.round(p.base.alto / 0.2) },
+    ],
+  }
+}
+
+let n = 0
+const id = () => (B.ultimo = (B.ultimo || 100) + 1)
+function creaPedido(x, { cuando = ahora() } = {}) {
+  const ya = B.pedidos.find((p) => p.llave === x.llave)
+  if (ya) return ya
+  const tel = String(x.cliente.telefono).replace(/\D/g, '').slice(-10)
+  if (tel.length !== 10) no('El teléfono debe tener 10 dígitos')
+  if (x.forma === 'efectivo' && x.entrega === 'envio') no('En efectivo solo si pasas por ella')
+  let c = B.clientes.find((q) => q.telefono === tel)
+  if (!c) B.clientes.push((c = { id: id(), nombre: x.cliente.nombre.trim(), telefono: tel, correo: x.cliente.correo || null, avisos: !!x.cliente.avisos, nota: '', creado_en: cuando, ejemplo: x.ejemplo }))
+  const partidas = x.partidas.map((q) => {
+    if (q.tipo === 'modelo') {
+      const m = B.modelos.find((k) => k.id === q.modelo_id && k.activo) || no('Esa lámpara ya no está a la venta')
+      const color = q.color || q.colores?.[0]
+      let estante = false
+      if (m.existencias !== null) {
+        if (m.existencias < q.cantidad) no(m.existencias ? `De la ${m.nombre} quedan ${m.existencias}` : `Se acabó la ${m.nombre}`)
+        m.existencias -= q.cantidad
+        estante = true
+      }
+      const d = m.diseno && L.sanea({ ...m.diseno, colores: [color] })
+      const k = d ? calcula(d) : { gramos: m.gramos || 0, minutos: m.minutos || 0, costo: 0, piezas: [{ nombre: 'Pantalla', colores: [color], gramos: m.gramos || 0, minutos: m.minutos || 0, capas: 0 }] }
+      return hazPartida({ tipo: 'modelo', modelo_id: m.id, nombre: m.nombre, codigo: d ? L.codifica(d) : null, diseno: d, colores: [color], cantidad: q.cantidad, precio_centavos: m.centavos, de_existencia: estante }, k, estante, cuando)
+    }
+    const d = L.descifra(q.codigo) || no('Esa lámpara no se pudo calcular')
+    return hazPartida({ tipo: 'medida', modelo_id: null, diseno_id: q.diseno_id || null, nombre: (q.nombre || '').trim().slice(0, 24) || 'Sin nombre', codigo: q.codigo, diseno: d, colores: d.colores, cantidad: q.cantidad, precio_centavos: L.precio(d, B.ajustes.tarifas).centavos, de_existencia: false }, calcula(d), false, cuando)
+  })
+  const sub = partidas.reduce((s, q) => s + q.precio_centavos * q.cantidad, 0)
+  const e = B.ajustes.envio
+  const envio = x.entrega === 'envio' && sub < e.gratis_desde ? e.centavos : 0
+  const num = (B.folio = (B.folio || 0) + 1)
+  const descuento = x.origen && x.origen !== 'pagina' ? Math.min(sub, x.descuento || 0) : 0
+  const p = {
+    id: num, folio: 'SK-' + String(num).padStart(4, '0'), llave: x.llave || uuid(), token: uuid(), cliente_id: c.id, estado: 'nuevo', origen: x.origen || 'pagina', entrega: x.entrega, direccion: x.direccion || null, forma: x.forma,
+    subtotal_centavos: sub, envio_centavos: envio, descuento_centavos: descuento, total_centavos: sub + envio - descuento, regalo: x.regalo || null, nota: x.nota || '', nota_taller: '', prometido: new Date(new Date(cuando).getTime() + 14 * 864e5).toISOString().slice(0, 10),
+    paqueteria: null, guia: null, motivo_cancelacion: null, creado_en: cuando, cambiado_en: cuando, pagado_en: null, listo_en: null, entregado_en: null, cancelado_en: null,
+    partidas, pagos: [], historial: [{ id: id(), que: 'nuevo', detalle: '', creado_en: cuando }], mensajes: [], ejemplo: x.ejemplo,
+  }
+  B.pedidos.unshift(p)
+  return p
+}
+function hazPartida(q, k, estante, cuando) {
+  const p = { id: id(), diseno_id: null, ...q, costo_centavos: k.costo, gramos: k.gramos, minutos: k.minutos, piezas: [] }
+  if (!estante) for (let i = 0; i < q.cantidad; i++) for (const z of k.piezas) p.piezas.push({ id: id(), partida_id: p.id, ...z, nombre: z.nombre + (q.cantidad > 1 ? ` (${i + 1} de ${q.cantidad})` : ''), capa: 0, estado: 'en_cola', intento: 1, rollo_id: null, nota: '', empezo_en: null, termino_en: null, creado_en: cuando })
+  return p
+}
+function cambia(p, estado, detalle = '') {
+  if (!puede(p.estado, estado)) no(`Un pedido en "${p.estado}" no puede pasar a "${estado}"`)
+  p.estado = estado
+  p.cambiado_en = ahora()
+  if (estado === 'pagado') p.pagado_en ||= ahora()
+  if (estado === 'listo') p.listo_en = ahora()
+  if (estado === 'entregado') p.entregado_en = ahora()
+  if (estado === 'cancelado') p.cancelado_en = ahora()
+  p.historial.push({ id: id(), que: estado, detalle, creado_en: ahora() })
+}
+function revisaPagado(p) {
+  if (p.estado === 'nuevo' && pagado(p) >= Math.ceil((p.total_centavos * (B.ajustes.cobro.anticipo_pct ?? 100)) / 100)) cambia(p, 'pagado')
+}
+const paraQuienPide = (p) => ({ id: p.id, folio: p.folio, token: p.token, total: p.total_centavos, forma: p.forma, estado: p.estado, banco: p.forma === 'transferencia' ? B.cobros.find((c) => c.forma === 'transferencia').publico : null })
+const lento = (x) => new Promise((r) => setTimeout(() => r(copia(x)), 160))
+
+// ═══ Lo que usa la página ═══
+export const pagina = {
+  async tienda() {
+    abre()
+    const cap = B.ajustes.capacidad.por_semana
+    const desde = inicioSemana()
+    const llevan = B.pedidos.filter((p) => new Date(p.creado_en) >= desde && p.estado !== 'cancelado').flatMap((p) => p.partidas).filter((q) => !q.de_existencia).reduce((s, q) => s + q.cantidad, 0)
+    return lento({
+      demo: true,
+      negocio: B.ajustes.negocio, tarifas: B.ajustes.tarifas, envio: B.ajustes.envio, tiempos: B.ajustes.tiempos, textos: B.ajustes.textos,
+      gato: { credito_pct: B.ajustes.gato.credito_pct, van: B.disenos.filter((d) => d.visible && d.puesto).length },
+      semana: cap ? { tope: cap, quedan: Math.max(0, cap - llevan) } : null,
+      cobros: B.cobros.filter((c) => c.activo).map((c) => ({ forma: c.forma, modo: c.modo, dice: c.publico.dice })),
+      colores: B.colores,
+      modelos: B.modelos.filter((m) => m.activo).sort((a, b) => a.orden - b.orden).map(({ id, nombre, dice, codigo, centavos, colores, existencias, fotos }) => ({ id, nombre, dice, codigo, centavos, colores, existencias, fotos })),
+    })
+  },
+  async gato() {
+    abre()
+    return lento(B.disenos.filter((d) => d.visible && d.puesto).sort((a, b) => a.puesto - b.puesto).map((d) => ({ id: d.id, p: d.puesto, n: d.nombre, a: d.autor, c: d.codigo, g: d.gustos, e: d.del_estudio })))
+  },
+  async lampara(i) {
+    abre()
+    const d = B.disenos.find((x) => x.id === i && x.visible)
+    if (!d) return null
+    const p = B.disenos.find((x) => x.id === d.padre)
+    return lento({ id: d.id, puesto: d.puesto, nombre: d.nombre, autor: d.autor, dedicatoria: d.dedicatoria, codigo: d.codigo, gustos: d.gustos, estudio: d.del_estudio, creado_en: d.creado_en, padre: p ? { id: p.id, nombre: p.nombre, autor: p.autor } : null, hijas: B.disenos.filter((x) => x.padre === d.id).length })
+  },
+  async gusta(i, v) {
+    abre()
+    const d = B.disenos.find((x) => x.id === i)
+    const k = `${i}|${v}`
+    const ya = B.gustos.includes(k)
+    B.gustos = ya ? B.gustos.filter((x) => x !== k) : [...B.gustos, k]
+    d.gustos = Math.max(0, d.gustos + (ya ? -1 : 1))
+    guarda()
+    return { gustos: d.gustos, puesto: !ya }
+  },
+  async reporta(i) {
+    abre()
+    const d = B.disenos.find((x) => x.id === i)
+    if (d) d.reportes++
+    guarda()
+  },
+  async publica(x) {
+    abre()
+    if (!L.descifra(x.codigo)) no('Esa lámpara no se pudo leer')
+    const d = { id: uuid(), codigo: x.codigo, nombre: (x.nombre || '').slice(0, 24), autor: (x.autor || '').slice(0, 20), dedicatoria: (x.dedicatoria || '').slice(0, 140), padre: x.padre || null, puesto: x.al_gato === false ? null : Math.max(0, ...B.disenos.map((q) => q.puesto || 0)) + 1, del_estudio: false, visible: true, revisado: false, gustos: 0, reportes: 0, creado_en: ahora() }
+    B.disenos.push(d)
+    guarda()
+    return lento({ id: d.id, puesto: d.puesto })
+  },
+  async pide(x) {
+    abre()
+    const p = creaPedido({ ...x, origen: 'pagina' })
+    guarda()
+    const r = paraQuienPide(p)
+    if (p.forma === 'mercadopago') r.cobro = { url: new URL(`sigue/?t=${p.token}&pago=prueba&ejemplo`, location.href.split(/[?#]/)[0].replace(/sigue\/$/, '')).href }
+    return lento(r)
+  },
+  async paga(token) {
+    return { url: new URL(`?t=${token}&pago=prueba&ejemplo`, location.href.split(/[?#]/)[0]).href }
+  },
+  /** El cobro de mentiras: hace lo mismo que el aviso firmado del proveedor. */
+  async pagoDePrueba(token, si) {
+    abre()
+    const p = B.pedidos.find((q) => q.token === token)
+    if (!p) return
+    p.pagos.push({ id: id(), forma: 'mercadopago', estado: si ? 'aprobado' : 'rechazado', centavos: p.total_centavos, modo: 'prueba', nota: '', creado_en: ahora(), aprobado_en: si ? ahora() : null })
+    revisaPagado(p)
+    guarda()
+  },
+  async sigue(token) {
+    abre()
+    const p = B.pedidos.find((q) => q.token === token)
+    if (!p) return null
+    const c = B.clientes.find((q) => q.id === p.cliente_id)
+    return lento({
+      folio: p.folio, estado: p.estado, entrega: p.entrega, nombre: c.nombre.split(' ')[0], subtotal: p.subtotal_centavos, envio: p.envio_centavos, descuento: p.descuento_centavos, total: p.total_centavos, pagado: pagado(p), en_revision: p.pagos.some((g) => g.estado === 'en_revision'),
+      forma: p.forma, banco: p.forma === 'transferencia' && p.estado === 'nuevo' ? B.cobros.find((k) => k.forma === 'transferencia').publico : null, prometido: p.prometido, paqueteria: p.paqueteria, guia: p.guia, regalo: !!p.regalo, creado_en: p.creado_en, pagado_en: p.pagado_en, listo_en: p.listo_en, entregado_en: p.entregado_en,
+      partidas: p.partidas.map((q) => {
+        const z = q.piezas.filter((k) => ['en_cola', 'imprimiendo', 'lista'].includes(k.estado))
+        return { nombre: q.nombre, codigo: q.codigo, colores: q.colores, cantidad: q.cantidad, precio: q.precio_centavos, modelo: q.modelo_id, capas: z.reduce((s, k) => s + k.capas, 0), capa: z.reduce((s, k) => s + capaDe(k), 0), piezas: z.length, listas: z.filter((k) => k.estado === 'lista').length, imprimiendo: z.some((k) => k.estado === 'imprimiendo') }
+      }),
+    })
+  },
+  async comprobante(token, archivo) {
+    abre()
+    const p = B.pedidos.find((q) => q.token === token) || no('Ese pedido no espera un comprobante')
+    p.pagos.push({ id: id(), forma: 'transferencia', estado: 'en_revision', centavos: p.total_centavos, modo: 'prueba', nota: '', comprobante: archivo ? await chica(archivo) : null, creado_en: ahora() })
+    p.historial.push({ id: id(), que: 'comprobante', detalle: '', creado_en: ahora() })
+    guarda()
+  },
+}
+/** En el ejemplo la impresora va con el reloj: la capa sale de cuánto lleva. */
+const capaDe = (z) => (z.estado === 'lista' ? z.capas : z.estado === 'imprimiendo' && z.empezo_en ? Math.min(z.capas - 1, Math.max(z.capa, Math.floor((z.capas * (Date.now() - new Date(z.empezo_en))) / (z.minutos * 6e4 || 1)))) : z.capa || 0)
+async function chica(archivo) {
+  try {
+    const b = await createImageBitmap(archivo)
+    const k = Math.min(1, 700 / Math.max(b.width, b.height))
+    const c = Object.assign(document.createElement('canvas'), { width: b.width * k, height: b.height * k })
+    c.getContext('2d').drawImage(b, 0, 0, c.width, c.height)
+    return c.toDataURL('image/jpeg', 0.7)
+  } catch {
+    return null
+  }
+}
+
+// ═══ Lo que usa el panel ═══
+const ped = (i) => B.pedidos.find((p) => p.id === i) || no('Ese pedido no existe')
+const pieza = (i) => {
+  for (const p of B.pedidos) for (const q of p.partidas) for (const z of q.piezas) if (z.id === i) return { p, q, z }
+  no('Esa pieza no existe')
+}
+const regresa = (p) => p.partidas.forEach((q) => {
+  const m = q.de_existencia && B.modelos.find((k) => k.id === q.modelo_id)
+  if (m && m.existencias !== null) m.existencias += q.cantidad
+})
+const mueveRollo = (r, gramos, tipo, nota = '') => {
+  r.quedan = Math.max(0, Math.min(r.gramos, +(r.quedan + gramos).toFixed(1)))
+  B.movimientos.unshift({ id: id(), rollo_id: r.id, tipo, gramos, nota, creado_en: ahora() })
+}
+const con = (f) => async (...a) => {
+  abre()
+  const r = await f(...a)
+  guarda()
+  return copia(r)
+}
+export const panel = {
+  oye,
+  entra: async () => ({ id: 'ejemplo', nombre: 'Taller', rol: 'dueno' }),
+  sesion: async () => ({ id: 'ejemplo', nombre: 'Taller', rol: 'dueno' }),
+  sal: async () => {},
+  async carga() {
+    abre()
+    const r = copia(B)
+    r.yo = { id: 'ejemplo', nombre: 'Taller', rol: 'dueno' }
+    r.pedidos.forEach((p) => {
+      p.cliente = r.clientes.find((c) => c.id === p.cliente_id)
+      p.partidas.forEach((q) => q.piezas.forEach((z) => (z.capa = capaDe(z))))
+    })
+    r.demo = true
+    return r
+  },
+  pasaA: con((i, estado, motivo) => {
+    const p = ped(i)
+    if (estado === 'cancelado') {
+      if (!motivo || motivo.trim().length < 3) no('Falta por qué se cancela')
+      p.motivo_cancelacion = motivo.trim()
+      cambia(p, 'cancelado', motivo)
+      piezasDe(p).forEach((z) => ['en_cola', 'imprimiendo'].includes(z.estado) && (pieza(z.id).z.estado = 'cancelada'))
+      return regresa(p)
+    }
+    const faltan = piezasDe(p).some((z) => ['en_cola', 'imprimiendo'].includes(z.estado))
+    if (['listo', 'acabados'].includes(estado) && faltan) no('Todavía hay piezas sin imprimir')
+    cambia(p, estado)
+    if (estado === 'en_cola' && !faltan) cambia(p, 'listo')
+  }),
+  empieza: con((i, rollo) => {
+    const { p, z } = pieza(i)
+    if (!['en_cola', 'imprimiendo', 'acabados'].includes(p.estado)) no('Ese pedido todavía no está en la cola')
+    const r = B.rollos.find((k) => k.id === rollo)
+    if (r && r.quedan < z.gramos) no(`A ese rollo le quedan ${Math.round(r.quedan)} g y la pieza lleva ${Math.round(z.gramos)}`)
+    Object.assign(z, { estado: 'imprimiendo', empezo_en: ahora(), rollo_id: rollo || null, capa: 0 })
+    if (p.estado !== 'imprimiendo') cambia(p, 'imprimiendo')
+  }),
+  termina: con((i) => {
+    const { p, z } = pieza(i)
+    if (!['imprimiendo', 'en_cola'].includes(z.estado)) no('Esa pieza ya no está imprimiéndose')
+    Object.assign(z, { estado: 'lista', termino_en: ahora(), capa: z.capas })
+    const r = B.rollos.find((k) => k.id === z.rollo_id)
+    if (r) mueveRollo(r, -z.gramos, 'impresion')
+    if (!piezasDe(p).some((k) => ['en_cola', 'imprimiendo'].includes(k.estado)) && ['en_cola', 'imprimiendo'].includes(p.estado)) cambia(p, 'acabados')
+  }),
+  falla: con((i, gramos, nota) => {
+    const { p, q, z } = pieza(i)
+    if (z.estado !== 'imprimiendo') no('Esa pieza no se está imprimiendo')
+    Object.assign(z, { estado: 'fallo', termino_en: ahora(), nota: nota || '' })
+    const r = B.rollos.find((k) => k.id === z.rollo_id)
+    if (r && gramos > 0) mueveRollo(r, -Math.min(gramos, z.gramos), 'falla', nota)
+    q.piezas.push({ ...z, id: id(), estado: 'en_cola', intento: z.intento + 1, empezo_en: null, termino_en: null, capa: 0, nota: '', creado_en: ahora() })
+    p.historial.push({ id: id(), que: 'fallo', detalle: z.nombre, creado_en: ahora() })
+  }),
+  cobra: con((i, centavos, forma, nota) => {
+    const p = ped(i)
+    const falta = p.total_centavos - pagado(p)
+    if (centavos <= 0 || centavos > falta) no(`Faltan $${falta / 100} por cobrar`)
+    p.pagos.push({ id: id(), forma, estado: 'aprobado', centavos, modo: 'real', nota: nota || '', creado_en: ahora(), aprobado_en: ahora() })
+    p.historial.push({ id: id(), que: 'cobrado', detalle: forma, creado_en: ahora() })
+    revisaPagado(p)
+  }),
+  devuelve: con((i, centavos, nota) => {
+    const p = ped(i)
+    if (centavos <= 0 || centavos > pagado(p)) no(`Solo se puede devolver lo que se pagó, $${pagado(p) / 100}`)
+    if (!nota || nota.trim().length < 3) no('Falta por qué se devuelve')
+    p.pagos.push({ id: id(), forma: p.forma, estado: 'aprobado', centavos: -centavos, modo: 'real', nota, creado_en: ahora(), aprobado_en: ahora() })
+    p.historial.push({ id: id(), que: 'devuelto', detalle: nota, creado_en: ahora() })
+  }),
+  revisaComprobante: con((pago, si, nota) => {
+    for (const p of B.pedidos) {
+      const g = p.pagos.find((x) => x.id === pago && x.estado === 'en_revision')
+      if (!g) continue
+      Object.assign(g, { estado: si ? 'aprobado' : 'rechazado', nota: nota || '', aprobado_en: si ? ahora() : null })
+      p.historial.push({ id: id(), que: si ? 'pago_aprobado' : 'pago_rechazado', detalle: nota || '', creado_en: ahora() })
+      return revisaPagado(p)
+    }
+    no('Ese comprobante ya se había revisado')
+  }),
+  comprobanteUrl: async (r) => r,
+  anotaPedido: con((i, x) => void Object.assign(ped(i), x)),
+  pedidoAMano: con((x) => {
+    const p = creaPedido({ ...x, llave: x.llave || uuid() })
+    if (x.cobrado > 0) {
+      p.pagos.push({ id: id(), forma: p.forma, estado: 'aprobado', centavos: x.cobrado, modo: 'real', nota: 'Cobrado en persona', creado_en: ahora(), aprobado_en: ahora() })
+      revisaPagado(p)
+    }
+    if (x.entregado) {
+      if (p.estado === 'nuevo') cambia(p, 'pagado')
+      p.partidas.forEach((q) => q.piezas.forEach((z) => (z.estado = 'cancelada')))
+      cambia(p, 'listo')
+      cambia(p, 'entregado')
+    }
+    return paraQuienPide(p)
+  }),
+  mensaje: con((x) => {
+    const m = { id: id(), creado_en: ahora(), ...x }
+    const p = B.pedidos.find((q) => q.id === x.pedido_id)
+    if (p) p.mensajes.push(m)
+    else B.mensajes.push(m)
+  }),
+  cliente: con((i, x) => void Object.assign(B.clientes.find((c) => c.id === i), x)),
+  ajusta: con((clave, valor) => void (B.ajustes[clave] = valor)),
+  modelo: con((x) => {
+    const m = B.modelos.find((k) => k.id === x.id)
+    if (m) Object.assign(m, x)
+    else B.modelos.push({ existencias: null, fotos: [], colores: [], activo: true, orden: B.modelos.length + 1, dice: '', diseno: null, codigo: null, gramos: null, minutos: null, creado_en: ahora(), ...x })
+  }),
+  sube: async (archivo) => (archivo.type.startsWith('image/') ? chica(archivo) : URL.createObjectURL(archivo)),
+  color: con((x) => {
+    const c = B.colores.find((k) => k.id === x.id)
+    if (c) Object.assign(c, x)
+    else B.colores.push({ activo: true, numero: B.colores.length, ...x })
+  }),
+  rollo: con((x) => {
+    const r = B.rollos.find((k) => k.id === x.id)
+    if (x.ranura) B.rollos.forEach((k) => k.ranura === x.ranura && k.id !== x.id && (k.ranura = null))
+    if (r) Object.assign(r, x)
+    else B.rollos.push({ id: id(), material: 'PETG', marca: '', ranura: null, activo: true, creado_en: ahora(), costo_centavos: 0, ...x, quedan: x.quedan ?? x.gramos })
+  }),
+  ajustaRollo: con((i, quedan, nota) => {
+    const r = B.rollos.find((k) => k.id === i)
+    if (quedan < 0 || quedan > r.gramos) no(`A ese rollo le caben de 0 a ${r.gramos} g`)
+    if (quedan !== r.quedan) mueveRollo(r, +(quedan - r.quedan).toFixed(1), 'ajuste', nota)
+  }),
+  gasto: con((x) => void B.gastos.unshift({ id: id(), fecha: new Date().toISOString().slice(0, 10), categoria: 'otro', ...x })),
+  quitaGasto: con((i) => void (B.gastos = B.gastos.filter((g) => g.id !== i))),
+  modera: con((i, x) => void Object.assign(B.disenos.find((d) => d.id === i), x)),
+  publicaDelEstudio: con((x) => {
+    const p = Math.max(0, ...B.disenos.map((q) => q.puesto || 0)) + 1
+    B.disenos.push({ id: uuid(), autor: 'Skullcat Studio', dedicatoria: '', padre: null, puesto: p, del_estudio: true, visible: true, revisado: true, gustos: 0, reportes: 0, creado_en: ahora(), ...x })
+  }),
+  cobro: con((forma, x) => void Object.assign(B.cobros.find((c) => c.forma === forma), x)),
+  guardaClave: con((forma, clave) => {
+    if (!/^(TEST|APP_USR)-/.test(clave)) no('Esa clave no parece de Mercado Pago, empieza con APP_USR o TEST')
+    Object.assign(B.cobros.find((c) => c.forma === forma), { clave_termina: clave.slice(-4), clave_desde: ahora(), probada_en: null, prueba_dijo: null })
+  }),
+  pruebaClave: con((forma) => {
+    const c = B.cobros.find((k) => k.forma === forma)
+    Object.assign(c, { probada_en: ahora(), prueba_dijo: 'Sí jala. Se creó un cobro de prueba y Mercado Pago contestó bien.' })
+    return { dijo: c.prueba_dijo }
+  }),
+  quitaClave: con((forma) => void Object.assign(B.cobros.find((c) => c.forma === forma), { clave_termina: null, clave_desde: null, activo: false, modo: 'prueba', probada_en: null })),
+  imprime: con((i, rollo) => {
+    const { p, z } = pieza(i)
+    if (B.pedidos.some((q) => piezasDe(q).some((k) => k.estado === 'imprimiendo'))) no('La impresora ya tiene otra pieza')
+    Object.assign(z, { estado: 'imprimiendo', empezo_en: ahora(), rollo_id: rollo || null, capa: 0 })
+    if (p.estado !== 'imprimiendo') cambia(p, 'imprimiendo')
+  }),
+  ordena: con(() => {}),
+  creaPuente: con(() => {
+    B.puentes = [{ id: uuid(), nombre: 'Computadora del estudio', visto_en: null, estado: {}, activo: true }]
+    return 'puente_de_ejemplo_esto_no_conecta_nada'
+  }),
+  invita: con((x) => void B.equipo.push({ id: uuid(), nombre: x.nombre, rol: x.rol })),
+  sacaDelEquipo: con((i) => void (B.equipo = B.equipo.filter((e) => e.id !== i))),
+  reinicia: async () => {
+    B = siembra()
+    guarda()
+  },
+}
+
+// ═══ Un negocio de ejemplo ═══
+function siembra() {
+  B = {
+    ejemplo: true,
+    ultimo: 100,
+    folio: 0,
+    ajustes: Object.fromEntries(Object.entries(copia(AJUSTES)).map(([k, v]) => [k, v.valor])),
+    colores: L.COLORES.map((c, i) => ({ ...c, numero: i, activo: true })),
+    modelos: L.MODELOS.map((m, i) => ({ id: m.id, nombre: m.nombre, dice: m.dice, codigo: L.codifica(m.diseno), diseno: m.diseno, centavos: m.precio, colores: m.colores, existencias: null, fotos: m.fotos, activo: true, orden: i + 1, gramos: null, minutos: null, creado_en: ahora() })),
+    cobros: copia(COBROS).map((c) => ({ ...c, activo: true, modo: 'prueba', clave_termina: c.forma === 'mercadopago' ? '4821' : null, clave_desde: ahora(), probada_en: ahora(), prueba_dijo: null })),
+    disenos: DEL_ESTUDIO.map((x, i) => ({ id: uuid(), codigo: L.codifica(x.diseno), nombre: x.nombre, autor: 'Skullcat Studio', dedicatoria: '', padre: null, puesto: i + 1, del_estudio: true, visible: true, revisado: true, gustos: 0, reportes: 0, creado_en: ahora() })),
+    gustos: [], clientes: [], pedidos: [], mensajes: [], movimientos: [], gastos: [], puentes: [], equipo: [{ id: 'ejemplo', nombre: 'Taller', rol: 'dueno' }], rollos: [],
+  }
+  B.ajustes.capacidad = { por_semana: 12 }
+  B.ajustes.negocio.whatsapp = '3410000000'
+  Object.assign(B.cobros[1].publico, { banco: 'Banco de ejemplo', clabe: '012345678901234567', titular: 'Titular de ejemplo' })
+  const rollo = (color, quedan, ranura, dias) => B.rollos.push({ id: id(), color_id: color, marca: 'De ejemplo', material: 'PETG', gramos: 1000, quedan, costo_centavos: 38000, ranura, activo: true, creado_en: hace(dias) })
+  rollo('naranja', 640, 1, 20)
+  rollo('rosa', 210, 2, 34)
+  rollo('gris', 820, 3, 12)
+  rollo('blanco', 95, 4, 48)
+  rollo('azul', 700, null, 15)
+  rollo('purpura', 480, null, 30)
+  // Personas y pedidos inventados. Los teléfonos no existen.
+  const quien = ['Renata Solís', 'Iván Cárdenas', 'Lupita Marín', 'Óscar Beltrán', 'Fernanda Ríos', 'Tomás Arreola', 'Julieta Campos', 'Rubén Magaña', 'Ximena Lara', 'Beto Santana', 'Carmen Ochoa', 'Diego Virgen']
+  const persona = (i) => ({ nombre: quien[i % quien.length], telefono: '341000' + String(1000 + i), avisos: i % 3 === 0 })
+  const calle = (i) => ({ calle: `Calle de ejemplo ${12 + i}`, colonia: 'Centro', cp: '49000', ciudad: 'Ciudad Guzmán', estado: 'Jalisco', referencias: '' })
+  const mod = (m, color, cantidad = 1) => ({ tipo: 'modelo', modelo_id: m, color, cantidad })
+  const med = (semilla, nombre) => ({ tipo: 'medida', codigo: L.codifica(L.resuelve(L.inventa(semilla))), nombre, cantidad: 1 })
+  const nuevo = (i, dias, partidas, x = {}) => creaPedido({ llave: uuid(), cliente: persona(i), entrega: 'recoger', forma: 'mercadopago', partidas, ejemplo: true, ...x, direccion: x.entrega === 'envio' ? calle(i) : null }, { cuando: hace(dias) })
+  const paga = (p, dias) => {
+    p.pagos.push({ id: id(), forma: p.forma, estado: 'aprobado', centavos: p.total_centavos, modo: 'prueba', nota: '', creado_en: hace(dias), aprobado_en: hace(dias) })
+    cambia(p, 'pagado')
+    p.pagado_en = hace(dias)
+  }
+  const hasta = (p, estado, dias) => {
+    for (const e of ['en_cola', 'imprimiendo', 'acabados', 'listo', 'entregado']) {
+      cambia(p, e)
+      if (e === 'acabados') p.partidas.forEach((q) => q.piezas.forEach((z) => Object.assign(z, { estado: 'lista', capa: z.capas, empezo_en: hace(dias + 0.4), termino_en: hace(dias + 0.1) })))
+      if (e === 'listo') p.listo_en = hace(dias)
+      if (e === 'entregado') p.entregado_en = hace(dias)
+      if (e === estado) break
+    }
+  }
+  // lo que ya pasó, para que Dinero y Clientes tengan qué contar
+  ;[[0, 96, [mod('mod-05', 'naranja')]], [3, 88, [mod('mod-01', 'rosa')]], [1, 71, [mod('mod-04', 'blanco'), mod('mod-02', 'purpura')]], [5, 63, [med(33, 'Abrazo')]], [2, 52, [mod('mod-03', 'azul')]], [6, 44, [med(28, 'Trompo')]], [4, 37, [mod('mod-05', 'blanco')]], [7, 31, [mod('mod-02', 'rosa')]], [0, 24, [med(44, 'Martes')]], [8, 19, [mod('mod-04', 'naranja')]], [9, 15, [med(19, 'Acordeón')]], [10, 7.2, [mod('mod-01', 'gris')]]].forEach(([i, d, l], k) => {
+    const p = nuevo(i, d, l, k % 3 === 1 ? { entrega: 'envio' } : k % 4 === 2 ? { forma: 'efectivo' } : {})
+    paga(p, d - 0.1)
+    hasta(p, 'entregado', d - 4 > 0 ? d - 4 : 7.1)
+  })
+  // y lo de hoy
+  const a = nuevo(2, 2.4, [med(20, 'La de la sala')], { entrega: 'envio', regalo: { para: 'Mi mamá', mensaje: 'Para que ya no leas a oscuras.' } })
+  paga(a, 2.3)
+  hasta(a, 'listo', 0.2)
+  const b = nuevo(4, 1.8, [mod('mod-05', 'naranja')])
+  paga(b, 1.7)
+  cambia(b, 'en_cola')
+  const z = b.partidas[0].piezas[0]
+  Object.assign(z, { estado: 'imprimiendo', empezo_en: new Date(Date.now() - z.minutos * 6e4 * 0.58).toISOString(), rollo_id: B.rollos[0].id })
+  cambia(b, 'imprimiendo')
+  const c = nuevo(6, 1.5, [med(12, 'Mandarina')])
+  paga(c, 1.4)
+  cambia(c, 'en_cola')
+  const e = nuevo(8, 1.1, [mod('mod-04', 'naranja'), mod('mod-02', 'rosa')], { entrega: 'envio' })
+  paga(e, 1)
+  cambia(e, 'en_cola')
+  const f = nuevo(9, 0.5, [med(31, 'Medusa')])
+  paga(f, 0.45)
+  const g = nuevo(11, 0.35, [med(13, 'Vestido largo')], { forma: 'transferencia', entrega: 'envio' })
+  g.pagos.push({ id: id(), forma: 'transferencia', estado: 'en_revision', centavos: g.total_centavos, modo: 'prueba', nota: '', comprobante: null, creado_en: hace(0.2) })
+  nuevo(3, 1.3, [mod('mod-03', 'gris')], { forma: 'transferencia' })
+  nuevo(7, 0.1, [mod('mod-01', 'purpura')])
+  B.pedidos.sort((x, y) => (x.creado_en < y.creado_en ? 1 : -1))
+  ;[['Filamento PETG, 2 rollos', 76000, 'filamento', 26], ['Focos LED, 10 piezas', 45000, 'focos', 22], ['Cajas y papel', 31000, 'empaque', 18], ['Guías de paquetería', 45000, 'envios', 9]].forEach(([concepto, centavos, categoria, d]) => B.gastos.push({ id: id(), concepto, centavos, categoria, fecha: hace(d).slice(0, 10) }))
+  return B
+}
+function hace(dias) {
+  return new Date(Date.now() - dias * 864e5).toISOString()
+}
+export { ABIERTOS }

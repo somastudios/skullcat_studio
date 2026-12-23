@@ -11,6 +11,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         pagina: resolve(import.meta.dirname, 'index.html'),
+        sigue: resolve(import.meta.dirname, 'sigue/index.html'),
+        regalo: resolve(import.meta.dirname, 'l/index.html'),
       },
     },
   },

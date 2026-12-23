@@ -1,0 +1,54 @@
+/* La página habla con Supabase sin librería: unas cuantas llamadas y ya */
+import { NUBE } from '../config.js'
+
+class Fallo extends Error {}
+const espera = (ms) => new Promise((r) => setTimeout(r, ms))
+
+async function pide(ruta, cuerpo, { intentos = 1, ms = 15000 } = {}) {
+  for (let i = 1; ; i++) {
+    const c = new AbortController()
+    const t = setTimeout(() => c.abort(), ms)
+    let r
+    try {
+      r = await fetch(NUBE.url + ruta, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: NUBE.llave }, body: JSON.stringify(cuerpo ?? {}), signal: c.signal })
+    } catch {
+      clearTimeout(t)
+      if (i < intentos) {
+        await espera(500 * i)
+        continue
+      }
+      throw new Fallo('No hay conexión, inténtalo de nuevo en un momento.')
+    }
+    clearTimeout(t)
+    const d = await r.json().catch(() => null)
+    if (r.ok) return d
+    // lo que la base dice con código P0… está escrito para la persona; lo demás, no
+    const texto = d?.code?.startsWith?.('P04') || d?.para_ti ? d.message || d.error : null
+    if (!texto && r.status >= 500 && i < intentos) {
+      await espera(600 * i)
+      continue
+    }
+    throw new Fallo(texto || 'Algo falló de nuestro lado, inténtalo de nuevo en un momento.')
+  }
+}
+const rpc = (f, a, o) => pide('/rest/v1/rpc/' + f, a, o)
+const servidor = (accion, a, o) => pide('/functions/v1/tienda', { accion, ...a }, o)
+
+export const pagina = {
+  tienda: () => rpc('tienda', {}, { intentos: 2 }),
+  gato: () => rpc('gato', { p_desde: 0, p_limite: 1000 }, { intentos: 2 }),
+  lampara: (id) => rpc('lampara', { p_id: id }, { intentos: 2 }),
+  gusta: (id, visitante) => rpc('me_gusta', { p_id: id, p_visitante: visitante }),
+  reporta: (id, visitante, motivo) => rpc('reportar', { p_id: id, p_visitante: visitante, p_motivo: motivo }),
+  sigue: (token) => rpc('seguir', { p_token: token }, { intentos: 2 }),
+  publica: (x) => servidor('publicar', x),
+  // la llave hace que un reintento sea el mismo pedido
+  pide: (x) => servidor('pedir', x, { intentos: 3, ms: 25000 }),
+  paga: (token) => servidor('pagar', { token }, { ms: 25000 }),
+  async comprobante(token, archivo) {
+    const { url, ruta } = await servidor('comprobante', { token, tipo: archivo.type || 'image/jpeg' })
+    const r = await fetch(url, { method: 'PUT', headers: { 'Content-Type': archivo.type || 'image/jpeg' }, body: archivo }).catch(() => null)
+    if (!r?.ok) throw new Fallo('No se pudo subir la foto, inténtalo de nuevo.')
+    return servidor('comprobante_listo', { token, ruta })
+  },
+}

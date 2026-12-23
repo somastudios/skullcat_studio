@@ -28,7 +28,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   gl.outputColorSpace = LinearSRGBColorSpace // el paso a pantalla lo hacen los shaders
   gl.setClearColor(0x050302, 1)
   const escena = new Scene()
-  const camara = new PerspectiveCamera(CAMPO, 1, 0.1, 200)
+  const camara = new PerspectiveCamera(CAMPO, 1, 0.1, 900)
 
   const U = {
     uDia: { value: 1 },
@@ -239,17 +239,34 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     return { alto, k: h / alto, cx: w * (0.5 + v.x), cy: h * (0.5 - v.y) }
   }
   const mira = new Vector3(0, MIRA, 0)
+  let vuelo = null // { p, dist, el, az, mira, cx, cy }: de la lámpara de cerca al gato completo
   function acomoda() {
     let r = receta(vista)
+    let elV = INCLINA
+    let azV = 0
+    mira.set(0, MIRA, 0)
+    if (vuelo && vuelo.p > 0) {
+      const p = vuelo.p
+      const d0 = r.alto
+      const d1 = vuelo.dist
+      const alto = Math.exp(mezcla(Math.log(d0), Math.log(d1), p))
+      const q = (alto - d0) / (d1 - d0) // se corre al paso que se aleja: tu lámpara nunca brinca en la pantalla
+      const c = { cx: mezcla(r.cx, vuelo.cx * W, q), cy: mezcla(r.cy, vuelo.cy * H, q) }
+      r = { alto, k: H / alto, ...c }
+      elV = mezcla(INCLINA, vuelo.el, suave(tope(p * 1.9, 0, 1)))
+      azV = mezcla(0, vuelo.az, p)
+      mira.lerp(vuelo.mira, q)
+    }
     if (cine && cine.p > 0) {
       const c = cineEn(cine)
       const p = cine.p
       r = { alto: mezcla(r.alto, c.alto, p), k: mezcla(r.k, c.k, p), cx: mezcla(r.cx, c.cx, p), cy: mezcla(r.cy, c.cy, p) }
     }
     const dist = r.alto / 2 / Math.tan((CAMPO * Math.PI) / 360)
-    const az = ladea.x * 0.05
-    const el = INCLINA + ladea.y * 0.03
-    camara.position.set(Math.sin(az) * Math.cos(el) * dist, MIRA + Math.sin(el) * dist, Math.cos(az) * Math.cos(el) * dist)
+    const az = azV + ladea.x * 0.05
+    const el = elV + ladea.y * 0.03
+    camara.position.set(mira.x + Math.sin(az) * Math.cos(el) * dist, mira.y + Math.sin(el) * dist, mira.z + Math.cos(az) * Math.cos(el) * dist)
+    camara.near = Math.max(0.1, dist * 0.02)
     camara.lookAt(mira)
     const full = r.k * r.alto
     camara.aspect = W / H
@@ -315,11 +332,12 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     }
     if (suma > 0) tmpC.multiplyScalar(1 / suma)
     halos.forEach((h, i) => {
+      h.visible = U.uCuarto.value > 0.02
       h.position.set(0, altoBase + alto * 0.5, h.userData.z)
       h.scale.setScalar(i ? alto * 2.6 : alto * 3.4 + 1.2)
       h.updateMatrixWorld()
       h.material.uniforms.uColor.value.copy(tmpC)
-      h.material.uniforms.uFuerza.value = h.userData.fuerza * tope(suma / 3, 0, 1.4) * an.impreso
+      h.material.uniforms.uFuerza.value = h.userData.fuerza * tope(suma / 3, 0, 1.4) * an.impreso * U.uCuarto.value
     })
     const cortes = p >= 1 ? B.cortes : []
     for (let i = 0; i < 7; i++) PU.uCortes.value[i] = cortes[i] ?? 2
@@ -477,14 +495,15 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     U.uSombra.value.w = -giro
     acomoda()
     polvo.visible = an.dia < 0.6 && an.luz > 0.05 && !quieto
-    if (capa) capa.pinta(gl, escena, camara, { W, H, dpr })
-    else gl.render(escena, camara)
+    capa?.antes(camara, { W, H, dpr })
+    gl.render(escena, camara)
     alPintar(api)
   }
 
   const tmp = new Vector3()
   const api = {
     gl, camara, escena, U, PU, lampara, L,
+    get papel() { return uPapel.value },
     texturas,
     pon,
     entre,
@@ -634,14 +653,27 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     async listo() {
       while (an.impreso !== meta.impreso) await new Promise((r) => setTimeout(r, 30))
     },
+    /** Otra cosa que vive en la misma escena y se mueve sola (el gato de luz). */
     capa(c) {
       capa = c
+      pide()
+    },
+    vuelo(v) {
+      vuelo = v
       pide()
     },
     /** Cambia el papel por una foto (el cuarto de alguien) o lo regresa. */
     esconde(si) {
       hoja.visible = !si
       cable.visible = !si
+      pide()
+    },
+    /** 1: el cuarto de papel. 0: se fue la pared y queda la noche. */
+    cuarto(k) {
+      U.uCuarto.value = k
+      hoja.visible = k > 0.004
+      cable.visible = k > 0.5
+      ponMeta()
       pide()
     },
     pausa(si) {

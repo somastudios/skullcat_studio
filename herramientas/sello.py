@@ -98,7 +98,7 @@ def zona(x, y):
     if x < 80: return 'nuca'
     return 'cachete'
 # el orden en que se van prendiendo: del ojo hacia afuera, con algo de azar para que siempre se vea vivo
-P.sort(key=lambda p: math.hypot(p[0]-146, p[1]-164) + rng.uniform(0, 260))
+P.sort(key=lambda p: math.hypot(p[0]-146, p[1]-164) + rng.uniform(0, 34))
 json.dump([[round(x, 1), round(y, 1), zona(x, y)] for x, y in P], open('datos/gato.json', 'w'), separators=(',', ':'))
 from collections import Counter
 print('svg', len(fino), 'lugares', len(P), Counter(zona(x, y) for x, y in P))
