@@ -17,6 +17,7 @@ import { trazaDibujo } from './lamina.js'
 import { alumbra, buscaLetras } from './letras.js'
 import { recibe } from './manda.js'
 import './modelos.js'
+import { cuidaElDia, modeloDeHoy } from './hoy.js'
 import { ponNotas } from './notas.js'
 import { suena } from './sonido.js'
 import { armaTaller } from './taller.js'
@@ -50,7 +51,8 @@ function ponTienda(t) {
   L.ponTopes(t.topes)
   const activos = new Set(t.colores.filter((c) => c.activo).map((c) => c.id))
   app.modelos = t.modelos.map((m) => ({ ...m, diseno: m.codigo ? L.descifra(m.codigo) : null, colores: m.colores.filter((c) => activos.has(c)) }))
-  for (const m of app.modelos) if (!m.colores.includes(app.elegido[m.id])) app.elegido[m.id] = m.diseno && m.colores.includes(m.diseno.colores[0]) ? m.diseno.colores[0] : m.colores[0]
+  app.modelos.push(modeloDeHoy(t))
+  for (const m of app.modelos) if (!m.hoy && !m.colores.includes(app.elegido[m.id])) app.elegido[m.id] = m.diseno && m.colores.includes(m.diseno.colores[0]) ? m.diseno.colores[0] : m.colores[0]
   $('#dudas').innerHTML = (t.textos.dudas || []).map((q) => `<dt>${escapa(q.p)}</dt><dd>${escapa(q.r)}</dd>`).join('')
   const w = $('#wa')
   w.hidden = !t.negocio.whatsapp
@@ -254,6 +256,11 @@ datos.tienda().then((t) => {
     if (!app.ocupada && app.modo === 'normal') repon({ ya: true })
   }
 }, () => {})
+// A la medianoche, la de hoy se vuelve otra
+cuidaElDia(() => {
+  ponTienda(app.tienda)
+  if (!app.ocupada && app.modo === 'normal') repon()
+})
 // El gato se carga cuando ya casi llegas, o en un rato libre
 {
   let ya = false

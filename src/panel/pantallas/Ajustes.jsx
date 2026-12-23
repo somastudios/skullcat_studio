@@ -30,6 +30,7 @@ export default function Ajustes() {
   const pon = (clave, q, t = 'Guardado.') => haz(() => datos.ajusta(clave, { ...A[clave], ...q }), t)
   const num = (v, min = 0, max = 1e9) => Math.min(max, Math.max(min, parseFloat(String(v).replace(',', '.')) || 0))
   const [clave, setClave] = useState(null)
+  useEffect(() => document.querySelector('.indice [aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' }), [s])
   const [nuevo, setNuevo] = useState(null)
   const C = (p) => <Campo disabled={!dueno} {...p} />
   return (

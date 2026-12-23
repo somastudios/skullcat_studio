@@ -78,9 +78,20 @@ console.log('Dibujar y pedir, en un celular')
   await p.waitForSelector('.camino .aqui')
   bien((await p.textContent('.camino .aqui')) === 'Pagado', 'el pago de prueba pasó y la liga lo dice')
   await foto(p, '5-sigue')
-  const e = await p.evaluate(() => JSON.parse(localStorage.getItem('skullcat-ejemplo-3')).pedidos.find((x) => x.partidas.some((q) => q.nombre === 'La de la prueba')))
+  const e = await p.evaluate(() => JSON.parse(localStorage.getItem('skullcat-ejemplo-4')).pedidos.find((x) => x.partidas.some((q) => q.nombre === 'La de la prueba')))
   bien(e.estado === 'pagado' && e.partidas[0].piezas.length >= 2 && e.partidas[0].diseno.planta, 'en el panel está pagado, con sus piezas y su dibujo')
   bien(!p.fallas.length, 'sin errores en la consola' + (p.fallas.length ? ': ' + p.fallas.slice(0, 3).join(' | ') : ''))
+  await p.context().close()
+}
+
+console.log('La de hoy')
+{
+  const p = await abre('/?ejemplo')
+  const m = await p.evaluate(() => { const x = demo.app.modelos.find((q) => q.hoy); return { precio: x.centavos, dia: demo.L.diaDe(demo.L.fechaDe()), reloj: document.querySelector('#reloj').textContent, piezas: demo.L.planea(x.diseno).piezas.length } })
+  await p.evaluate(() => document.querySelector('[data-hoy]').click())
+  await p.waitForSelector('#pedido[open] form')
+  const t = await p.textContent('#pedido')
+  bien(t.includes(`La del ${m.dia}`) && t.includes(`$${m.precio / 100}`), `se pide como «La del ${m.dia}», a $${m.precio / 100}. ${m.reloj}`)
   await p.context().close()
 }
 

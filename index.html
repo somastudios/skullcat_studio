@@ -32,6 +32,20 @@
   <video muted playsinline preload="auto" tabindex="-1" aria-hidden="true"></video>
   <button type="button" id="saltar">Saltar</button>
 </div>
+<script>
+  // La película arranca antes que todo lo demás: mientras corre, abajo se arma la página.
+  if (document.documentElement.classList.contains('intro')) (function (c, h) {
+    var v = c.querySelector('video'), n = innerWidth / innerHeight > 0.86 ? 'horizontal' : 'vertical', w = v.canPlayType('video/webm; codecs="av01.0.05M.10"')
+    c.hidden = false
+    c.className = n
+    v.onplaying = function () { h.add('intro-corre') }
+    v.onerror = function () { if (w) { w = ''; v.src = './intro/' + n + '.mp4'; v.play().catch(function () {}) } else c.dataset.mal = 1 }
+    v.src = './intro/' + n + (w ? '.webm' : '.mp4')
+    v.play().catch(function () {})
+    // Si la saltan antes de que llegue lo demás, no hay nada que esperar
+    c.onclick = function () { h.remove('intro', 'intro-corre'); c.hidden = true; v.pause(); try { localStorage.setItem('sk-intro', '1') } catch (e) {} }
+  })(document.getElementById('intro'), document.documentElement.classList)
+</script>
 
 <a class="salta" href="#contenido">Ir al contenido</a>
 <header>

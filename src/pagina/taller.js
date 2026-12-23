@@ -32,7 +32,7 @@ export function armaTaller() {
   oye('mio', () => refleja())
 }
 function pintaTienda() {
-  const con = app.modelos.filter((m) => m.diseno).slice(0, 5)
+  const con = app.modelos.filter((m) => m.diseno && !m.hoy).slice(0, 5)
   $('#miniaturas').innerHTML = con.map((m) => `<button type="button" data-parte="${m.id}" aria-pressed="false"><canvas width="140" height="154"></canvas>${m.nombre.replace(/^MOD /, '')}<span hidden>${m.nombre}</span></button>`).join('')
   $$('#miniaturas canvas').forEach((c, i) => mini(c, disenoDe(con[i].id)))
   $('#colores').innerHTML = app.tienda.colores.filter((c) => c.activo).map((c) => botonTinta(c.id, false)).join('')

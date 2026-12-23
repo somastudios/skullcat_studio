@@ -132,6 +132,12 @@ d.addEventListener('close', () => {
   lee()
   repon()
 })
+// en cuanto corriges, deja de regañarte
+d.addEventListener('input', (e) => {
+  if (!e.target.matches('[aria-invalid]')) return
+  e.target.removeAttribute('aria-invalid')
+  $('#error-pedido').textContent = error = ''
+})
 d.addEventListener('change', (e) => {
   if (['entrega', 'forma', 'regalo'].includes(e.target.name)) {
     suena.tope()

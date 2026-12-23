@@ -1,5 +1,5 @@
 #escena, #notas { position: fixed; inset: 0; width: 100%; height: 100lvh; }
-#escena { background: #cdb27c; }
+#escena { background: #cdb27c url(/img/papel.webp) 50% 30% / max(1100px, 100%); } /* el papel ya está ahí antes que el 3D */
 #notas { pointer-events: none; color: var(--letra); opacity: 1; }
 #notas > :not(#fantasma) { transition: color 0.5s, opacity 0.35s; opacity: 0; }
 #notas.ver > :not(#fantasma) { opacity: 0.86; }
@@ -39,7 +39,7 @@ header nav :is(a, button) { white-space: nowrap; display: flex; align-items: cen
 header.sobre-papel { opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; }
 
 /* ── Las letras que alumbra la lámpara ── */
-:root[data-luz='noche'] .alumbrada { color: transparent; background: radial-gradient(circle at var(--fx, 80%) var(--fy, 50%), var(--l0) 0, var(--l1) calc(var(--alcance) * 0.55), var(--l2) calc(var(--alcance) * 1.5)); -webkit-background-clip: text; background-clip: text; }
+:root[data-luz='noche'] .alumbrada { color: transparent; background: radial-gradient(circle at var(--fx, 80%) var(--fy, 50%), var(--l0) 0, var(--l1) calc(var(--alcance) * 0.55), var(--l2) calc(var(--alcance) * 1.5)); -webkit-background-clip: text; background-clip: text; /* el 3 y la j se salen de su caja: sin este aire, la luz no los alcanza */ padding-inline: 0.06em 0.12em; margin-inline: -0.06em -0.12em; }
 .alumbrada { padding-block: 0.06em 0.12em; margin-block: -0.06em -0.12em; }
 @media (forced-colors: active) { .alumbrada { color: CanvasText !important; background: none !important; } }
 
@@ -49,6 +49,7 @@ main { position: relative; z-index: 1; overflow-x: clip; }
 h1 { position: relative; font-size: clamp(38px, 10.6vw, 92px); line-height: 0.98; letter-spacing: -0.012em; max-width: 10.5em; color: var(--letra); pointer-events: none; }
 #titulo { display: block; transition: opacity 0.22s; }
 #titulo.sale { opacity: 0; }
+#zona:not([style]) { visibility: hidden; } /* hasta saber dónde queda la base */
 #zona { position: absolute; inset: 0; margin: auto; touch-action: none; cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M3 29l3-9L22 4l6 6L12 26z' fill='%23f3dca8' stroke='%232a160b' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M3 29l1.5-4.5L7.500 27.500z' fill='%232a160b'/%3E%3C/svg%3E") 3 29, crosshair; }
 #zona.hecha { touch-action: pan-y; cursor: grab; }
 #tinta { position: fixed; pointer-events: none; }
@@ -80,6 +81,18 @@ h1 { position: relative; font-size: clamp(38px, 10.6vw, 92px); line-height: 0.98
 .polaroid img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; }
 .polaroid span { display: block; padding: 3px 0 1px; font: 400 20px/0.85 Mano, cursive; }
 
+/* ── La de hoy ── */
+.reloj { font: 400 34px/0.95 Mano, cursive; color: #ffcf8f; }
+:root[data-luz='dia'] .reloj { color: var(--sello-hondo); }
+.idas { display: flex; align-items: flex-end; gap: 16px; margin-top: 26px; }
+.idas p { flex: none; width: 74px; font: 400 25px/0.86 Mano, cursive; opacity: 0.8; }
+.idas div { display: flex; gap: 4px; }
+.idas span { display: grid; justify-items: center; font: 400 23px/1 Mano, cursive; opacity: calc(0.86 - var(--v, 0) * 0.15); }
+.idas i { display: block; width: 46px; height: 54px; background: currentColor; mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat; }
+.idas span:nth-child(2) { --v: 1; } .idas span:nth-child(3) { --v: 2; } .idas span:nth-child(4) { --v: 3; } .idas span:nth-child(5) { --v: 4; }
+
+@media (max-height: 699px) and (max-width: 599px) { .idas { display: none; } }
+
 /* ── Taller ── */
 #taller { min-height: 118svh; display: flex; flex-direction: column; justify-content: flex-end; }
 #taller .hueco { flex: 1 0 40svh; touch-action: pan-y; cursor: grab; }
@@ -95,7 +108,7 @@ h1 { position: relative; font-size: clamp(38px, 10.6vw, 92px); line-height: 0.98
 #panel label:not(.nombre, .interruptor) { display: flex; justify-content: space-between; font-weight: 700; line-height: 1.2; }
 .hoja output { font-weight: 400; font-variant-numeric: tabular-nums; }
 .etiqueta { margin: 14px 0 6px; font-weight: 700; line-height: 1.2; }
-input[type='range'] { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 40px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; }
+input[type='range'] { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: -2px 0; background: none; cursor: pointer; touch-action: pan-y; }
 input[type='range']::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--tinta) 0 62%, rgb(42 22 11 / 0.75)); }
 input[type='range']::-moz-range-track { height: 3px; border-radius: 3px; background: var(--tinta); }
 input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -12.5px; border: 0; border-radius: 49% 51% 52% 48% / 53% 47% 52% 48%; background: radial-gradient(circle at 35% 30%, #e0505a, var(--sello) 45%, var(--sello-hondo)); box-shadow: 0 2px 5px rgb(60 20 5 / 0.45); transition: transform 0.14s var(--salida); }
@@ -278,6 +291,8 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; font-wei
   .cuarto-pide { left: auto; right: 5vw; bottom: 8vh; width: 460px; }
 }
 @media (max-height: 799px) and (max-width: 899px) { #pista { right: -6px; width: 92px; font-size: 26px; } #pista svg { width: 40px; } }
+@media (min-width: 600px) and (max-width: 899px) { .polaroid { top: 132px; width: 116px; padding: 7px 7px 3px; } }
+@media (max-height: 699px) and (max-width: 599px) { .polaroid { top: 82px; width: 70px; } .polaroid span { font-size: 17px; } }
 @media (max-width: 400px) { .pie .raya, .pie .sello { padding-inline: 16px; } header nav { gap: 12px; font-size: 16.5px; } }
 @media (max-width: 374px) { .pie { gap: 8px 10px; } .pie .raya, .pie .sello { padding-inline: 13px; font-size: 17px; } header nav { gap: 10px; font-size: 16px; } .marca img { width: 44px; } .campos { grid-template-columns: minmax(0, 1fr); } }
 @media (hover: hover) and (pointer: fine) {

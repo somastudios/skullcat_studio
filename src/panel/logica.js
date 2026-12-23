@@ -123,7 +123,7 @@ export function mensaje(b, tipo, p, sitio) {
 const yaSeDijo = (p, tipo) => p.mensajes.some((m) => m.tipo === tipo)
 
 /** Qué hacer hoy, de lo que más urge a lo que puede esperar. Cada cosa trae su botón. */
-export function hoy(b, ahora = new Date()) {
+export function hoy(b, ahora = new Date(), { historia = null } = {}) {
   const H = []
   const pon = (peso, tipo, x) => H.push({ peso, tipo, id: `${tipo}-${x.pedido?.id ?? x.id ?? ''}`, ...x })
   const F = filamento(b)
@@ -159,6 +159,7 @@ export function hoy(b, ahora = new Date()) {
   // quien no ha vuelto en meses y aceptó que le escriban: una por día, no una lista
   const vuelve = b.pedidos.filter((p) => p.estado === 'entregado' && p.cliente.avisos && dias(p.entregado_en, ahora) > 80 && !yaSeDijo(p, 'regreso') && !b.pedidos.some((q) => q.cliente_id === p.cliente_id && new Date(q.creado_en) > new Date(p.entregado_en)))[0]
   if (vuelve) pon(20, 'avisa', { pedido: vuelve, manda: 'regreso' })
+  if (historia !== L.fechaDe(ahora)) pon(24, 'historia', { id: 'hoy' })
   return H.sort((x, y) => y.peso - x.peso)
 }
 

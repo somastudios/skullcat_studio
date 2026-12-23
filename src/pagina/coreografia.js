@@ -2,7 +2,7 @@
    Entre una lámpara y otra, lo que avanzas es lo que lleva impreso la siguiente. La escena sigue al dedo con un
    poco de peso, y si te detienes a la mitad, se queda a la mitad. */
 import { PRIMERA, suave } from '../../motor/index.js'
-import { app, di, disenoDe } from './app.js'
+import { app, di, disenoDe, modeloDe } from './app.js'
 import { ENCUADRE, VELO } from './encuadres.js'
 import { alumbra } from './letras.js'
 import { $, $$, calma, raiz, tope } from './util.js'
@@ -47,7 +47,7 @@ export function luz(noche, op) {
   $('meta[name=theme-color]').content = noche ? '#1a0b05' : '#cdb27c'
 }
 
-const disenoEn = (id) => (id === 'portada' ? (app.dibujada ? app.mio : null) : tipo(id) === 'modelo' ? disenoDe(id) : app.mio)
+const disenoEn = (id) => (id === 'portada' ? (app.dibujada ? app.mio : null) : modeloDe(id) ? disenoDe(id) : app.mio)
 
 /** Pone la escena que toca para ese punto de la página. */
 export function aplica(y = s, { fuerza = false, ya = false } = {}) {

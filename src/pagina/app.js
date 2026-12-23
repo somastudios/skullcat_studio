@@ -36,6 +36,7 @@ const disenos = new Map()
 export function disenoDe(id, color = app.elegido[id]) {
   const m = modeloDe(id)
   if (!m?.diseno) return null
+  if (m.hoy) return m.diseno // esa ya trae sus colores
   const k = `${id}|${color}|${m.codigo}`
   if (!disenos.has(k)) disenos.set(k, L.sanea({ ...m.diseno, colores: [color], cortes: [], mezcla: false }))
   return disenos.get(k)

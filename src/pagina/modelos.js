@@ -8,6 +8,7 @@ import { mideSecciones } from './coreografia.js'
 import { trazaDibujo } from './lamina.js'
 import { $, $$, escapa, pesos, vibra } from './util.js'
 import { suena } from './sonido.js'
+import { hojaDeHoy, pintaIdas } from './hoy.js'
 
 export const nombreColor = (id) => app.tienda.colores.find((c) => c.id === id)?.nombre || COLORES.find((c) => c.id === id)?.nombre || id
 const plastico = (id) => app.tienda.colores.find((c) => c.id === id)?.plastico || '#999'
@@ -15,10 +16,12 @@ export const botonTinta = (id, si) => `<button type="button" role="radio" aria-c
 
 export function pintaModelos() {
   const M = app.modelos
+  const n = M.filter((m) => !m.hoy).length
   $('#modelos').innerHTML = M.map((m, i) => {
+    if (m.hoy) return hojaDeHoy(m)
     const agotada = m.existencias === 0
     return `<section class="lamina${m.diseno ? '' : ' de-foto'}" id="${m.id}" data-escena="${m.id}" aria-labelledby="t-${m.id}"><div class="texto">
-      ${i ? '' : `<p class="apunte">${M.length === 5 ? 'las cinco del estudio' : 'las del estudio'}</p>`}
+      ${i ? '' : `<p class="apunte">${n === 5 ? 'las cinco del estudio' : 'las del estudio'}</p>`}
       <div class="linea"><h2 id="t-${m.id}" class="alumbrada">${escapa(m.nombre)}</h2><p class="precio alumbrada">${pesos(m.centavos)}</p></div>
       <p class="dice">${escapa(m.dice)}</p>
       ${m.colores.length ? `<div class="tintas" role="radiogroup" aria-label="Color de la ${escapa(m.nombre)}">${m.colores.map((c) => botonTinta(c, c === app.elegido[m.id])).join('')}</div>
@@ -34,6 +37,7 @@ export function pintaModelos() {
       $('#' + m.id).insertBefore(c, $('#' + m.id).firstElementChild)
       trazaDibujo(c.getContext('2d'), disenoDe(m.id), 360, 735, 640, { fina: 0.6, gruesa: 1.6 })
     }
+  pintaIdas()
   buscaLetras()
   mideSecciones()
 }

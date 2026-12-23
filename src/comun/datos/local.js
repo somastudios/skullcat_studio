@@ -6,7 +6,7 @@ import * as L from '../../../motor/index.js'
 import { AJUSTES, COBROS, DEL_ESTUDIO } from './de-fabrica.js'
 import { ABIERTOS, inicioSemana, pagado, piezasDe, puede } from '../reglas.js'
 
-const LLAVE = 'skullcat-ejemplo-3'
+const LLAVE = 'skullcat-ejemplo-4'
 const uuid = () => crypto.randomUUID?.() || Math.random().toString(16).slice(2).padEnd(32, '0')
 const ahora = () => new Date().toISOString()
 const copia = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)))
@@ -326,7 +326,7 @@ export const panel = {
     }
     no('Ese comprobante ya se había revisado')
   }),
-  comprobanteUrl: async (r) => r,
+  comprobanteUrl: async (r) => (r?.startsWith?.('ejemplo:') ? 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 440" font-family="Georgia, serif"><path fill="#f4ead2" d="M0 0h360v428l-12 10-12-10-12 10-12-10-12 10-12-10-12 10-12-10-12 10-12-10-12 10-12-10-12 10-12-10-12 10-12-10-12 10-12-10-12 10-12-10-12 10-12-10-12 10-12-10-12 10-12-10-12 10-12-10-12 10-12-10z"/><g fill="#2a160b" text-anchor="middle"><text x="180" y="58" font-size="17">Transferencia enviada</text><text x="180" y="116" font-size="44" font-weight="700">${r.split(':')[1]}</text><text x="180" y="166" font-size="15">A Titular de ejemplo</text><text x="180" y="190" font-size="15">Banco de ejemplo</text><path d="M40 222h280" stroke="#2a160b" stroke-dasharray="5 5"/><text x="180" y="262" font-size="15">Concepto ${r.split(':')[2]}</text></g><g transform="rotate(-11 180 340)"><rect x="52" y="308" width="256" height="62" rx="12" fill="none" stroke="#bf2630" stroke-width="4"/><text x="180" y="348" font-size="25" font-weight="700" fill="#bf2630" text-anchor="middle">Es de ejemplo</text></g></svg>`) : r),
   anotaPedido: con((i, x) => void Object.assign(ped(i), x)),
   pedidoAMano: con((x) => {
     const p = creaPedido({ ...x, llave: x.llave || uuid() })
@@ -478,7 +478,7 @@ function siembra() {
   const f = nuevo(9, 0.5, [med(31, 'Medusa')])
   paga(f, 0.45)
   const g = nuevo(11, 0.35, [med(13, 'Vestido largo')], { forma: 'transferencia', entrega: 'envio' })
-  g.pagos.push({ id: id(), forma: 'transferencia', estado: 'en_revision', centavos: g.total_centavos, modo: 'prueba', nota: '', comprobante: null, creado_en: hace(0.2) })
+  g.pagos.push({ id: id(), forma: 'transferencia', estado: 'en_revision', centavos: g.total_centavos, modo: 'prueba', nota: '', comprobante: `ejemplo:$${g.total_centavos / 100}:${g.folio}`, creado_en: hace(0.2) })
   nuevo(3, 1.3, [mod('mod-03', 'gris')], { forma: 'transferencia' })
   nuevo(7, 0.1, [mod('mod-01', 'purpura')])
   B.pedidos.sort((x, y) => (x.creado_en < y.creado_en ? 1 : -1))

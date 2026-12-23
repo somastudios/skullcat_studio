@@ -1,5 +1,5 @@
 /* Hoy: una lista de lo que toca, en orden, cada cosa con su botón */
-import { datos } from '../../comun/datos/panel.js'
+import * as L from '../../../motor/index.js'
 import { piezasDe } from '../../comun/reglas.js'
 import { lectura, mensaje, cuentas, semana } from '../logica.js'
 import { sitio, useMesa } from '../App.jsx'
@@ -74,12 +74,13 @@ function Tarea({ x, i }) {
     atrasado: () => ({ t: `${que} va tarde`, s: `Se la prometiste a ${primero} para ${dia(p.prometido + 'T12:00:00')}.`, b: ['Ver pedido', () => ve('pedidos', p.id)] }),
     filamento: () => ({ t: x.falta ? `No alcanza el ${x.color.nombre.toLowerCase()}` : `Queda poco ${x.color.nombre.toLowerCase()}`, s: x.falta ? `Hay ${x.queda} g y lo pedido lleva ${x.apartado}.` : `Quedan ${x.queda} g${x.apartado ? ` y ${x.apartado} ya están apartados` : ''}.`, b: ['Ver rollos', () => ve('filamento')], c: x.color.plastico }),
     gato: () => ({ t: x.reporte ? `${x.cuantas === 1 ? 'Alguien reportó una lámpara' : `Hay ${x.cuantas} lámparas reportadas`}` : `${x.cuantas === 1 ? 'Hay una lámpara nueva' : `Hay ${x.cuantas} lámparas nuevas`} en el gato`, s: 'Dales una mirada antes de que las vea más gente.', b: ['Verlas', () => ve('gato')], g: true }),
+    historia: () => ({ t: 'Sube la de hoy a tu historia', s: 'El taller ya inventó la de hoy y la página la está vendiendo. Mañana ya es otra.', b: ['Hacer historia', () => ve('contenido')], d: L.laDe(undefined, b.colores.filter((c) => c.activo).map((c) => c.id)) }),
     estante: () => ({ t: x.modelo.existencias ? `Queda una ${x.modelo.nombre} en el estante` : `Ya no hay ${x.modelo.nombre} en el estante`, s: x.modelo.existencias ? 'Si imprimes otra ahorita, no te quedas sin nada.' : 'La página ya no la vende.', b: ['Ver lámparas', () => ve('lamparas')] }),
   }[x.tipo]()
   const codigo = x.pieza?.partida.codigo || p?.partidas[0]?.codigo
   return (
     <article className={`tarea ${x.peso >= 90 ? 'urge' : ''}`} style={{ '--i': i }}>
-      <button type="button" className="cual" onClick={() => p && ve('pedidos', p.id)} aria-label={p ? `Abrir el pedido ${p.folio}` : undefined} tabIndex={p ? 0 : -1}>{F.c ? <Punto c={F.c} /> : F.g ? <Icono n="gato" t={46} /> : <Mini codigo={codigo} d={x.modelo?.diseno} w={56} h={66} />}</button>
+      <button type="button" className="cual" onClick={() => p && ve('pedidos', p.id)} aria-label={p ? `Abrir el pedido ${p.folio}` : undefined} tabIndex={p ? 0 : -1}>{F.c ? <Punto c={F.c} /> : F.g ? <Icono n="gato" t={46} /> : <Mini codigo={codigo} d={F.d || x.modelo?.diseno} w={56} h={66} />}</button>
       <div><h2>{F.t}</h2><p>{F.s}</p></div>
       <Boton tipo={i === 0 ? 'pri' : ''} icono={F.wa ? 'wa' : undefined} onClick={F.b[1]}>{F.b[0]}</Boton>
     </article>

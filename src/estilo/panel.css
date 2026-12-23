@@ -368,7 +368,7 @@ blockquote { margin: 0; padding: 14px 18px; border-radius: 18px; background: rgb
 .forma > div:not(.cab):not(.fila):not(.dos) { display: grid; gap: 14px; }
 .ajustes { display: grid; grid-template-columns: 190px minmax(0, 640px); gap: 36px; align-items: start; }
 .indice { position: sticky; top: 24px; display: grid; }
-.indice a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 14px; color: var(--c2); text-decoration: none; font-weight: 700; white-space: nowrap; }
+.indice a { flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 14px; color: var(--c2); text-decoration: none; font-weight: 700; white-space: nowrap; }
 .indice [aria-current] { background: linear-gradient(180deg, #3b2a1f, #2f2118); color: var(--crema); }
 .hoja-a { display: grid; gap: 18px; justify-items: stretch; }
 .hoja-a > .b { justify-self: start; }

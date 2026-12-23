@@ -17,7 +17,7 @@ export const INCLINA = 0.155
 export const MIRA = 1.28
 
 /** `ruta`: dónde viven las imágenes. `quieto`: sin animaciones. `manual`: solo dibuja cuando se le pide. */
-export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false, manual = false, detalle = 1 } = {}) {
+export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false, manual = false, detalle = 1, fijo = null } = {}) {
   let gl
   try {
     gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: manual })
@@ -226,6 +226,10 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     W = canvas.clientWidth || innerWidth
     H = canvas.clientHeight || innerHeight
     dpr = Math.min(globalThis.devicePixelRatio || 1, W < 800 ? 2 : 1.6) * calidad
+    if (fijo) { // para un video: siempre los mismos pixeles, sin importar la pantalla
+      ;[W, H] = fijo.map((v) => v / 2)
+      dpr = 2
+    }
     gl.setPixelRatio(dpr)
     gl.setSize(W, H, false)
     U.uPantalla.value.set(W * dpr, H * dpr)

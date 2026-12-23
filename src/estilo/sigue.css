@@ -18,7 +18,7 @@ main > * { pointer-events: auto; }
 :root[data-luz='dia'] .cuales button[aria-pressed='true'] { color: var(--crema); }
 .hoja { margin-top: 48svh; }
 .hoja h2 { font-size: clamp(30px, 8vw, 40px); }
-.camino { list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); margin: 16px 0 0; padding: 0; font-size: 14px; line-height: 1.1; }
+.camino { list-style: none; hyphens: auto; display: grid; grid-template-columns: repeat(6, 1fr); margin: 16px 0 0; padding: 0; font-size: 14px; line-height: 1.1; }
 .camino li { position: relative; padding: 22px 4px 0 0; hyphens: auto; }
 .camino li::before { content: ''; position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: repeating-linear-gradient(90deg, var(--tinta) 0 5px, transparent 5px 9px); opacity: 0.6; }
 .camino li:last-child::before { display: none; }
@@ -46,8 +46,9 @@ main > * { pointer-events: auto; }
 @keyframes aviso { from { opacity: 0; transform: translate(-50%, 14px); } }
 @media (min-width: 900px) {
   .marca img { width: 74px; }
-  main { flex-direction: row; align-items: center; gap: 4vw; padding: 0 var(--margen) 40px; }
-  .dice { align-self: flex-end; padding: 0; flex: 1; }
-  .hoja { flex: 0 0 440px; margin: 0; padding: 38px 32px 28px; }
+  main { justify-content: center; align-items: flex-end; gap: 26px; padding: 0 var(--margen) 40px; }
+  .dice { width: 440px; padding: 0; }
+  .dice h1 { font-size: 62px; }
+  .hoja { width: 440px; margin: 0; padding: 38px 32px 28px; }
   .prueba { margin: auto; }
 }

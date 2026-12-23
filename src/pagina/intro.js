@@ -9,37 +9,41 @@ import { $, espera, memoria, raiz } from './util.js'
 
 export async function intro() {
   const caja = $('#intro')
+  const v = $('video', caja)
   const e = app.escena
   const termina = () => {
     raiz.classList.remove('intro', 'intro-corre')
     caja.hidden = true
-    caja.querySelector('video').removeAttribute('src')
+    v.removeAttribute('src')
     memoria.pon('intro', 1)
     document.body.style.overflow = ''
     app.ocupada = false
   }
   if (!raiz.classList.contains('intro')) return false
-  if (!e) return termina(), false
-  app.ocupada = true
-  document.body.style.overflow = 'hidden'
-  scrollTo(0, 0)
-  const cual = innerWidth / innerHeight > 0.86 ? 'horizontal' : 'vertical'
-  const T = TOMAS[cual]
-  const v = $('video', caja)
-  caja.hidden = false
-  caja.className = cual
+  // La película ya está corriendo: la echó a andar index.html, antes de que esto cargara
+  const acabo = v.ended ? Promise.resolve() : new Promise((r) => v.addEventListener('ended', r, { once: true }))
   let salto = false
   const saltar = new Promise((r) => {
     const f = () => {
       salto = true
       r()
     }
-    $('#saltar').onclick = f
-    caja.addEventListener('click', f, { once: true })
+    caja.onclick = f
     addEventListener('keydown', f, { once: true })
     addEventListener('wheel', f, { once: true, passive: true })
     addEventListener('touchmove', f, { once: true, passive: true })
   })
+  if (!e) {
+    await Promise.race([acabo, saltar, espera(6500)])
+    caja.classList.add('sale')
+    await espera(200)
+    return termina(), false
+  }
+  app.ocupada = true
+  document.body.style.overflow = 'hidden'
+  scrollTo(0, 0)
+  const cual = caja.classList.contains('horizontal') ? 'horizontal' : 'vertical'
+  const T = TOMAS[cual]
   // El último cuadro de la película, ya en vivo, esperando abajo
   e.pon(PRIMERA, { ms: 0 })
   e.imprime(1, { ya: true })
@@ -49,24 +53,9 @@ export async function intro() {
   e.gato({ ...T.gato, fuerza: 0.86, suave: 0.075, ya: true })
   await e.texturas
   e.ya()
-  const puede = v.canPlayType('video/webm; codecs="av01.0.05M.10"') ? 'webm' : 'mp4'
-  v.src = `./intro/${cual}.${puede}`
-  const empezo = new Promise((r) => {
-    v.addEventListener('playing', () => r(true), { once: true })
-    v.addEventListener('error', () => {
-      if (puede === 'webm' && !v.dataset.otra) {
-        v.dataset.otra = '1'
-        v.src = `./intro/${cual}.mp4`
-        v.play().catch(() => r(false))
-      } else r(false)
-    })
-  })
-  v.play().catch(() => {})
-  const va = await Promise.race([empezo, saltar.then(() => false), espera(3500).then(() => false)])
-  if (va) {
-    raiz.classList.add('intro-corre')
-    await Promise.race([saltar, new Promise((r) => v.addEventListener('ended', r, { once: true })), espera(9000)])
-  }
+  const corre = () => raiz.classList.contains('intro-corre')
+  const va = corre() || (await Promise.race([new Promise((r) => v.addEventListener('playing', () => r(true), { once: true })), saltar.then(() => false), espera(3500).then(() => false)]))
+  if (va) await Promise.race([saltar, acabo, espera(9000)])
   // El corte. Un bajón de luz lo tapa.
   e.parpadea()
   caja.classList.add('sale')

@@ -89,8 +89,9 @@ function ponLampara() {
   const d = L.descifra(q.codigo)
   if (!d) return
   const k = orden[p.estado] ?? 0
-  const avance = p.estado === 'cancelado' ? 0.0 : k >= 3 || (q.piezas && q.listas === q.piezas) || !q.capas ? 1 : k < 2 && !q.capa ? 0 : Math.max(0.02, q.capa / q.capas)
-  escena.encuadra(ancha() ? { x: -0.16, y: 0, zoom: 1.02 } : { x: 0.02, y: innerHeight < 760 ? 0.1 : 0.075, zoom: innerHeight < 760 ? 0.72 : 0.86 }, !dibujada)
+  // antes de imprimirse se ve completa, en tinta: es lo que pidieron. Al empezar, se ve por dónde va
+  const avance = p.estado === 'cancelado' ? 0 : p.estado === 'imprimiendo' && q.capas && q.listas < q.piezas ? Math.max(0.02, q.capa / q.capas) : 1
+  escena.encuadra(ancha() ? { x: -0.16, y: 0, zoom: 1.02 } : { x: 0.02, y: (innerHeight < 760 ? 0.1 : 0.075) - (p.partidas.length > 1 ? 0.035 : 0), zoom: (innerHeight < 760 ? 0.72 : 0.86) - (p.partidas.length > 1 ? 0.08 : 0) }, !dibujada)
   escena.velo(ancha() ? { izquierda: 0.001, fuerza: 0 } : { arriba: 0.3, fuerza: 0.7 })
   if (dibujada !== q.codigo) escena.pon(L.resuelve(d), { ms: dibujada ? 900 : 0 })
   // Mientras no está lista es un dibujo sobre papel; cuando ya se puede prender, se prende
@@ -174,12 +175,14 @@ async function pagoDePrueba() {
 ;(async () => {
   if (EJEMPLO && pide.get('pago') === 'prueba') await pagoDePrueba()
   await trae()
-  if (pide.get('pago') === 'pendiente') avisa('Tu pago todavía no cae, aquí lo vas a ver en cuanto pase.', 6000)
+  // Al regresar de pagar. Lo que diga la liga solo sirve para platicar: el pedido cambia cuando avisa el banco.
+  const dijo = pide.get('collection_status') || pide.get('status')
+  if (pide.get('pago') === '1' && p?.estado === 'nuevo') avisa(dijo === 'approved' ? 'Tu pago pasó, en un momento se ve aquí.' : /pending|in_process/.test(dijo || '') ? 'Tu pago todavía no cae, aquí lo vas a ver en cuanto pase.' : 'Tu pago no pasó, puedes intentarlo otra vez.', 6000)
   // Mientras se imprime, pregunta cada rato; con la pestaña escondida, no.
   const cada = () => setTimeout(async () => {
     if (!document.hidden) await trae()
     if (!['entregado', 'cancelado'].includes(p?.estado)) cada()
-  }, p?.estado === 'imprimiendo' ? 15000 : p?.estado === 'nuevo' ? 8000 : 45000)
+  }, p?.estado === 'imprimiendo' ? 15000 : p?.estado === 'nuevo' ? (performance.now() < 90000 && pide.get('pago') ? 2500 : 8000) : 45000)
   cada()
   window.listo = true
 })()

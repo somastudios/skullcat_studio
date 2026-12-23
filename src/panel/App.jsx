@@ -140,7 +140,7 @@ function Taller({ yo, alSalir }) {
     }
   }, [trae, di])
   const ve = useCallback((p, id) => (location.hash = `/${p}${id ? '/' + id : ''}`), [])
-  const mesa = useMemo(() => b && { b, yo, haz, di, ve, trae, pregunta: setPregunta, id: r.id, pendientes: hoy(b), cola: cola(b), dueno: yo.rol === 'dueno' }, [b, yo, haz, di, ve, trae, r])
+  const mesa = useMemo(() => b && { b, yo, haz, di, ve, trae, pregunta: setPregunta, id: r.id, pendientes: hoy(b, new Date(), { historia: localStorage.getItem('sk-historia') }), cola: cola(b), dueno: yo.rol === 'dueno' }, [b, yo, haz, di, ve, trae, r])
   if (mal && !b) return <div className="espera"><Vacio accion={<Boton tipo="pri" onClick={trae}>Intentar otra vez</Boton>}>{mal}</Vacio></div>
   if (!b) return <div className="espera"><Icono n="gato" t={72} /></div>
   const P = PANTALLAS[r.p]
