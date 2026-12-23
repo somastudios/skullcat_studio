@@ -12,6 +12,7 @@ import { irA, luz, mideSecciones, repon, sigue, sigueLaOnda } from './coreografi
 import { pintaCuarto } from './cuarto.js'
 import { acomodaZona, ensaya } from './dibujo.js'
 import { cargaGato } from './gato.js'
+import { guardate } from './guardate.js'
 import { intro } from './intro.js'
 import { trazaDibujo } from './lamina.js'
 import { cuenta } from './llego.js'
@@ -312,6 +313,7 @@ cuidaElDia(() => {
 const entra = () => (document.hidden ? document.addEventListener('visibilitychange', entra, { once: true }) : cuenta('entra'))
 setTimeout(entra, 2500)
 oye('nacio', () => cuenta('dibuja'))
+guardate()
 void suena
 window.demo = { app, L, repon, luz, irA, ya: () => app.escena?.ya() }
 window.listo = true

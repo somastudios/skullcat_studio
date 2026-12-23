@@ -50,6 +50,14 @@ bien(r.cps >= 20 && !r.brincos, `sin tarjeta de video: ${dice(r)}`)
   for (let t = 0; t < 40000; t += 16.7) c.cuida(16.7)
   bien(abajo < 0.7 && c.escala > 0.95, `si el estorbo se va, regresa: de ${Math.round(abajo * 100)} a ${Math.round(c.escala * 100)} %`)
 }
+console.log('El letrero de la pared')
+{
+  const { mitades } = await import('../src/escena/rotulo.js')
+  for (const [n, a, b] of [['MOD 01', '0', '1'], ['MOD 12', '1', '2'], ['MOD 7', '0', '7'], ['hoy', 'H', 'Y'], ['La Luna', 'LU', 'NA'], ['', '', '']]) {
+    const m = mitades(n)
+    bien(m[0] === a && m[1] === b, `«${n}» → ${m[0] || '·'} | ${m[1] || '·'}`)
+  }
+}
 if (mal) console.log(`\n${mal} fallas`)
 else console.log('Todo pasó.')
 process.exit(mal ? 1 : 0)
