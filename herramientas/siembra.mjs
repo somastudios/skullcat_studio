@@ -1,5 +1,6 @@
 /* Escribe la migración con lo que ya trae puesto el negocio: catálogo, colores, ajustes y los diseños del estudio.
-   Los códigos salen del motor, así nunca se despegan de la forma. Uso: node herramientas/siembra.mjs */
+   Los códigos salen del motor, así nunca se despegan de la forma. La primera ya se aplicó y no se toca: esto
+   escribe otra, para revisarla antes. Uso: node herramientas/siembra.mjs nueva.sql */
 import { writeFileSync } from 'node:fs'
 import * as L from '../motor/index.js'
 import { AJUSTES, COBROS, DEL_ESTUDIO } from '../src/comun/datos/de-fabrica.js'
@@ -23,5 +24,6 @@ S.push(COBROS.map((c) => `  (${t(c.forma)}, ${c.activo}, ${j(c.publico)})`).join
 S.push('-- Las primeras luces del gato son del estudio y así se dicen')
 S.push('insert into public.disenos (codigo, diseno, nombre, autor, puesto, del_estudio, revisado) values')
 S.push(DEL_ESTUDIO.map((x, i) => `  (${t(L.codifica(x.diseno))}, ${j(x.diseno)}, ${t(x.nombre)}, 'Skullcat Studio', ${i + 1}, true, true)`).join(',\n') + ';\n')
-writeFileSync('supabase/migrations/20261223000003_siembra.sql', S.join('\n'))
+if (!process.argv[2]) (console.error('Falta el nombre del archivo: node herramientas/siembra.mjs nueva.sql'), process.exit(2))
+writeFileSync(process.argv[2], S.join('\n'), { flag: 'wx' }) // nunca encima de otro
 console.log(DEL_ESTUDIO.length, 'luces del estudio')
