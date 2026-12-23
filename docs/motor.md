@@ -40,6 +40,10 @@
 4. Soporte por dentro, donde no se ve.
 5. Contrapeso en la base si se ladea.
 
+## Cuánto pesa y cuánto tarda
+
+Las pantallas van en florero: una sola pared de 0.8 mm que sube sin levantar la boquilla, a 55 mm por segundo. `GASTO`, en `plan.js`, dice cuánto más plástico se lleva cada textura que una pared lisa. Se midió laminando de verdad, no con la fórmula del volumen: antes de eso la MOD 05 decía 196 g y pesa 97.
+
 ## Los topes
 
 Viven en `TOPES` y se cambian desde el panel, en Ajustes, Impresora: ancho de cama, alto máximo y qué tanto de una línea puede quedar en el aire. Ese último lo dice la pieza de prueba, que se descarga ahí mismo.
@@ -60,4 +64,5 @@ Desde el panel, en Filamento. El código guarda el número del color, no su nomb
 |---|---|
 | `node pruebas/motor.mjs` | 330 trazos raros, códigos, piezas cerradas, precios y la de hoy. 5 segundos |
 | `node pruebas/laminar.mjs 30 0 96` | 30 lámparas por PrusaSlicer. Cambia el 0 para seguir con otras |
+| `node pruebas/centauri.mjs` | Lo que se le manda a la Centauri 2, con los perfiles oficiales de Elegoo: gramos, minutos y cambios de rollo |
 | `node herramientas/muestrario.mjs dias.png 1 32 dias` | Las lámparas de los próximos 32 días |

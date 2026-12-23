@@ -12,7 +12,7 @@ Investigado el 22 de diciembre de 2026. Confirma en el equipo real lo que dice �
 | Estructura | Abierta, sin gabinete | PLA, PETG y TPU sí. ABS, ASA, nailon y policarbonato, no |
 | Cámara | Las reseñas dicen que no trae; la página de Elegoo menciona una | Trátala como opcional |
 | Red | WiFi y USB | Se puede mandar por la red local |
-| Laminador | ElegooSlicer, basado en OrcaSlicer, con perfil listo | Se usa por línea de comandos |
+| Laminador | ElegooSlicer, basado en OrcaSlicer, con perfil listo | El puente toma de ahí los perfiles oficiales y los usa solo |
 
 ## Cuánto aguanta sin soportes
 
@@ -49,7 +49,17 @@ El protocolo está documentado para la **Centauri Carbon 2**. Hay proyectos que 
 
 **Plan B:** el CRM entrega el archivo ya laminado para USB, y el 3MF para abrirlo en ElegooSlicer.
 
-**Laminar:** ElegooSlicer acepta `--load-settings`, `--load-filaments`, `--slice` y `--export-3mf`, igual que OrcaSlicer.
+**Laminar:** ElegooSlicer acepta `--load-settings`, `--load-filaments`, `--slice` y `--export-3mf`, igual que OrcaSlicer. `puente/perfiles.mjs` toma estos tres de su carpeta de instalación y los junta en un archivo cada uno:
+
+| Qué | Perfil oficial | Lo que se le cambia |
+|---|---|---|
+| Máquina | Elegoo Centauri 2 0.4 nozzle | Nada |
+| Proceso | 0.20mm Standard @Elegoo C2 0.4 nozzle | Para la pantalla: florero, línea de 0.8 mm y 55 mm/s. La base va con el normal |
+| Filamento | Elegoo PETG Translucent @EC2 | Su color, uno por rollo |
+
+Comprobado con la versión 01.05.03.05 de esos perfiles y el laminador de verdad: las cinco lámparas y sus bases salen sin errores. La MOD 02 pesa 91.5 g y tarda 185 minutos, y el panel dice 91 y 185.
+
+**Dos colores:** el cambio de rollo se mete por altura con `--load-custom-gcodes`. Cada color va en su propio archivo de filamento; si los dos fueran iguales, el laminador imprime nomás la mitad.
 
 **Seguridad:** al ser abierta, con partes calientes y a la vista, nunca arranca sin que alguien confirme en ese momento que la cama está limpia y que hay una persona ahí. El código de acceso se queda en la computadora del estudio y no sube a ningún lado. Revisa si activar el modo local apaga la app Matrix y avísalo en pantalla antes de hacerlo.
 

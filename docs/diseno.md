@@ -1,59 +1,77 @@
 # Diseño
 
-**Una hoja de papel, una lámpara y una sola luz.** De día la lámpara es un dibujo a tinta que se puede girar. De noche es la de verdad y el papel solo existe donde ella lo alumbra. Todo lo demás se quita.
+**Es el cuaderno del estudio, abierto de noche en la mesa del taller.** Cada hoja es un lugar de papel que se arma al voltearla, y la lámpara es su sol. Bajar voltea la hoja: la que era el piso se levanta y se vuelve la pared de la que sigue, y la lámpara anterior la alumbra por detrás.
 
-## Color
+De ahí sale todo lo demás. El guion, los pósters y lo que se descartó están en `NOTAS.md`.
+
+## Las ocho hojas
+
+| Hoja | Qué hay | Lámpara |
+|---|---|---|
+| `portada` | El valle, con SKULLCAT calado en papel | MOD 05 |
+| `faro` | Un mar de papel, y el gato pescando | MOD 01 |
+| `globos` | Globos de cantoya sobre el pueblo | MOD 02 |
+| `fondo` | El fondo del agua | MOD 03 |
+| `volcan` | El volcán, y el gato asando un bombón | MOD 04 |
+| `azotea` | Azoteas, tinacos y ropa tendida | MOD 05 |
+| `blanca` | Una hoja en blanco con su foco. Al dibujar, un pueblo se para alrededor de tu lámpara | La tuya |
+| `caja` | La caja en que llega, con el sello calado | MOD 05 |
+
+En todas está el mismo gato de cartulina. Su cabeza es el sello del estudio y solo se ve a contraluz.
+
+Las lámparas que el estudio agregue después salen en la hoja del pueblo, con el motor en vivo. No hay que rendir nada.
+
+## La luz
+
+Blender no rinde colores: rinde **tres luces por separado**. La lámpara que se va en rojo, la que llega en verde y la luna en azul, sobre papel gris. En la página cada una toma la rampa de su plástico (`src/cuaderno/tinte.js`), y por eso:
+
+- al cambiar de color cambia el lugar entero, no nomás la lámpara, y el color nuevo sale del foco hacia afuera;
+- se puede apagar, y queda la luna entrando por la ventana;
+- un color que el estudio dé de alta en el panel ya sabe alumbrar.
+
+La misma cuenta está en `blender/revelado.py`. Si se cambia una, se cambian las dos.
+
+## Color y letra
 
 | Token | Valor | Uso |
 |---|---|---|
-| `--papel` | `#e2c78f` | El fondo de día. En pantalla va con la textura `papel.jpg` |
+| `--crema` | `#f8e9ca` | Lo que se lee sobre la mesa |
 | `--tinta` | `#2a160b` | Texto y dibujo sobre papel. Café casi negro, nunca negro puro |
-| `--crema` | `#f8e9ca` | Texto de noche |
-| `--sello` | `#bf2630` | El rojo de su tinta. Botón principal, foco del teclado y marcas a mano. Nada más |
-| `--sello-hondo` | `#8f1820` | El canto del sello y la letra a mano |
-
-Los colores de las lámparas vienen de `COLORES` en `lampara.js`: `plastico` apagada, `luz` y `orilla` prendida. Se midieron en sus fotos.
-
-## Letra
+| `--sello` | `#bf2630` | El rojo de su tinta: el botón principal, el foco del teclado y las marcas a mano. Nada más |
+| `--t1` a `--t4` | Cambian solos | Cuatro tonos de la luz que estás viendo. Tiñen las pestañas, la etiqueta del precio y las notas |
 
 | Familia | Dónde | Por qué |
 |---|---|---|
-| Stardos Stencil | Títulos, precios, nombres de modelo | Es la letra de su tarjeta y de las cajas de taller |
+| Stardos Stencil | Títulos, precios, nombres | Es la letra de su tarjeta y de las cajas de taller |
 | Alegreya Sans | Todo lo que se lee | Tiene mano de calígrafo y se lee bien en chico |
-| Reenie Beanie | Medidas y notas al margen | Lo que el estudio escribiría a lápiz sobre el plano. Nunca para información necesaria |
+| Reenie Beanie | Medidas y notas al margen | Lo que el estudio escribiría a lápiz. Nunca para información necesaria |
 
-Las tres están en `public/fuentes`, sin pedirle nada a otro servidor.
+## La interfaz es del mismo cuaderno
 
-## Forma
-
-- Nada es recto del todo: los botones tienen esquinas disparejas, como cortados a mano, y las hojas la orilla rota. Los radios disparejos ya están en `.sello` y `.raya`.
-- Hay un solo botón rojo por pantalla. Los demás son una raya de tinta.
-- El fondo es la textura de papel o la escena. Sin tarjetas flotantes, sin vidrio borroso, sin degradados de colores.
-- El sello del gato se usa como sello: girado unos grados, una vez por hoja.
+- **Las pestañas** salen de la orilla de arriba de la hoja. Con ellas se brinca a cualquiera.
+- **El precio** es una etiqueta, **los colores** son carretes de filamento y **la foto de verdad** es una polaroid.
+- **Un botón rojo por pantalla.** Comprar son dos toques: «La quiero» y «Pedir».
+- **Los textos van abajo** y se quedan quietos mientras la hoja se voltea. Ninguno toca la lámpara. Lo cuida `pruebas/escenario.mjs` en ocho pantallas.
+- El taller, el pedido y las dudas son hojas de papel que suben encima.
 
 ## Movimiento
 
-- **La línea gira y se vuelve cuerpo** es el momento de la página. Dura poco más de 2 segundos y no se interrumpe con nada.
-- La tinta tiembla a 8 cuadros por segundo, como animación dibujada. La lámpara de noche se mueve a 60.
-- Entre modelos la malla se transforma de abajo hacia arriba, con un anillo al rojo por donde va, como si se volviera a imprimir. El número de la pared se repinta al mismo tiempo. Nunca se cambia una por otra con un desvanecido.
-- **Los textos no viajan.** Se apagan y se prenden en su lugar. Los botones, que son los mismos en todas, ni parpadean.
-- Al deslizar, la lámpara gira y la cámara se acerca un poco. Con el dedo gira lo que quieras y se frena sola.
-- El día y la noche salen del foco como una onda. De noche el papel se quema; de día entra la tinta. Se prende con la cadena de arriba o tocando la lámpara. Suena el apagador.
-- Una polilla llega con la luz, da unas vueltas y se posa. Con el dedo cerca, se va.
-- Con «reducir movimiento» todo aparece en su estado final.
+- El gesto es **levantar papel**: las hojas, las fichas y el taller se paran desde su orilla de abajo.
+- La hoja persigue al dedo con tantita inercia. Si la sueltas a medias, se acaba de voltear hacia donde iba.
+- Una lámpara que llega se imprime conforme se abre su hoja. La que se va se despinta.
+- En reposo se mueven cosas chicas: la cola del gato, las olas, la ropa. Con el mouse o inclinando el celular, la hoja se asoma.
+- Con «reducir movimiento» no hay apertura ni vueltas: cada hoja aparece puesta.
 
-## El escenario
+## Cómo llega al celular
 
-La portada y las lámparas comparten un cuarto que se queda quieto (`#teatro` en `index.html`). Cada zona tiene dueño y no se la presta a nadie:
+| Qué | Cómo |
+|---|---|
+| Los cambios de hoja | MP4 en gris, un cuadro por cada grado y medio. El chip de video los lee de corrido, se guardan en la tarjeta y al bajar nomás se escoge cuál enseñar |
+| Una hoja quieta | Una foto más fina que el video, con su mapa de qué tan lejos está cada cosa |
+| Mientras llega lo bueno | Una tira de doce cuadros chicos en una sola imagen |
+| Sin tarjeta de video | Cada hoja es una foto y se baja como cualquier página. Se diseña y se compra igual |
 
-| Zona | En celular | En pantalla ancha |
-|---|---|---|
-| La lámpara | Todo lo que queda entre el menú y la ficha. Se mide sola, en `src/pagina/encuadres.js` | A la derecha del centro |
-| El número | En la pared, atrás de la lámpara, a los dos lados | Igual |
-| La ficha | Abajo, siempre a la misma altura | A la izquierda, abajo |
-| La repisa | Hasta abajo: todas a su tamaño, prendida la que estás viendo | Igual |
-
-`pruebas/escenario.mjs` revisa en ocho pantallas que ningún texto toque una lámpara y que ninguno se mueva al bajar. En la portada de un celular la cámara se acomoda sola en lo que queda libre entre el título y los botones (`enHueco()` en `src/pagina/encuadres.js`).
+El camino es `blender/rinde_cuaderno.py`, `herramientas/empaca.py`, `public/cuaderno/` y `src/cuaderno/`.
 
 ## Textos
 
@@ -61,18 +79,14 @@ Voz de quien hace las cosas con las manos: corta, literal y sin presumir. Pasan 
 
 | Bien | Mal |
 |---|---|
-| «Dibuja una línea, se vuelve lámpara.» | «Ilumina tu espacio con diseño único» |
-| «Tres anillos apilados, prendida parece atardecer.» | «Una pieza que transforma ambientes» |
-| «hasta ahí aguanta sin caerse» | «Error: valor fuera de rango» |
-
-## Tamaños que ya se revisaron
-
-320, 360, 375, 390, 412, 768, 1024 y 1440 px. La lámpara crece o se achica con lo que dejan libre los textos. Con menos de 520 px de alto se va la descripción.
+| «Redonda y de gajos. Avienta rayas de luz a la mesa.» | «Una pieza que transforma ambientes» |
+| «Se imprime raro.» | «Nos adaptamos a tu creatividad» |
+| «te quedó muy corta, súbele más» | «Error: valor fuera de rango» |
 
 ## Las piezas
 
-La base está en `src/estilo/base.css`: `.sello` es el botón principal, `.raya` los demás, `.liga` un enlace suelto, `.hoja` el papel de orilla rota. El panel tiene las suyas en `panel.css`, porque ahí se trabaja de noche y con prisa.
+La base está en `src/estilo/base.css`: `.sello` es el botón principal, `.raya` los demás, `.liga` un enlace suelto, `.hoja` el papel de orilla rota. El panel tiene las suyas en `panel.css`, porque ahí se trabaja con prisa.
 
 ## Licencias
 
-Al construir se arma `licencias.txt` con la de cada programa que terminó en el sitio. Las letras son SIL Open Font License y su texto está en `public/fuentes/OFL.txt`. La textura del papel y el trazo del sello se hicieron para este proyecto. El diseño del gato es del estudio.
+Al construir se arma `licencias.txt` con la de cada programa que terminó en el sitio. Las letras son SIL Open Font License y su texto está en `public/fuentes/OFL.txt`. Todo lo del cuaderno se modeló para este proyecto. El diseño del gato es del estudio.

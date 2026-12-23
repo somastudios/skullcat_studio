@@ -70,7 +70,7 @@ function pinta() {
   const formas = T.cobros.filter((k) => k.forma !== 'efectivo' || forma.entrega === 'recoger')
   if (!formas.some((k) => k.forma === forma.forma)) forma.forma = formas[0]?.forma || null
   if (!V.length)
-    return (d.innerHTML = `<button class="cierra" type="button" aria-label="Cerrar" data-cierra>×</button><div class="orden vacia"><h2 id="t-pedido" tabindex="-1" autofocus>No llevas nada todavía.</h2><p>Escoge una de las nuestras o dibuja la tuya.</p><div class="fila"><a class="sello" href="#portada" data-cierra>Dibujar la mía</a><a class="raya" href="#mod-01" data-cierra>Ver las cinco</a></div></div>`)
+    return (d.innerHTML = `<button class="cierra" type="button" aria-label="Cerrar" data-cierra>×</button><div class="orden vacia"><h2 id="t-pedido" tabindex="-1" autofocus>No llevas nada todavía.</h2><p>Escoge una de las nuestras o dibuja la tuya.</p><div class="fila"><a class="sello" href="#portada" data-cierra>Dibujar la mía</a><a class="raya" href="#mod-01" data-cierra>Ver las lámparas</a></div></div>`)
   d.innerHTML = `<button class="cierra" type="button" aria-label="Cerrar" data-cierra>×</button>
   <form class="orden" novalidate>
     <h2 id="t-pedido" tabindex="-1" autofocus>Tu pedido</h2>
