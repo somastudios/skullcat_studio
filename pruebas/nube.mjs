@@ -4,7 +4,7 @@
    Uso: node --no-warnings pruebas/nube.mjs [carpeta para las capturas] */
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { levanta } from '../herramientas/nube_de_prueba.mjs'
 const { chromium } = createRequire(import.meta.url)('playwright')
 const carpeta = process.argv[2]
@@ -49,8 +49,8 @@ async function ventana(tam) {
 const foto = (p, n) => carpeta && p.screenshot({ path: `${carpeta}/${n}.png` })
 const T = { timeout: 20000 }
 
-async function pide(p, forma, nombre, tel) {
-  await p.goto(BASE + '/')
+async function pide(p, forma, nombre, tel, liga = '') {
+  await p.goto(BASE + '/' + liga)
   await p.waitForFunction(() => window.listo && demo.app.tienda.cobros.length, null, T)
   await p.evaluate(() => document.querySelector('[data-hoy]').click())
   await p.waitForSelector('#pedido[open] form', T)
@@ -63,7 +63,7 @@ async function pide(p, forma, nombre, tel) {
 const P = await ventana({ width: 900, height: 700 })
 const E = await ventana({ width: 1180, height: 760 })
 console.log('La página, con la nube')
-await pide(P, 'efectivo', 'Ana Prueba', '341 111 2233')
+await pide(P, 'efectivo', 'Ana Prueba', '341 111 2233', '?de=instagram')
 await P.waitForSelector('.orden.hecha .folio', T)
 bien((await P.textContent('.orden.hecha .folio')) === 'SK-0001', 'el primer pedido de verdad es el SK-0001')
 
@@ -114,6 +114,26 @@ await E.waitForFunction(() => /Beto Prueba ya pagó/.test(document.body.textCont
 bien(true, 'en el panel: «Beto Prueba ya pagó»')
 const v = (await N.db.query(`select estado, (select sum(centavos) from public.pagos where pedido_id = p.id and estado = 'aprobado')::int as pagado, total_centavos as total from public.pedidos p order by id desc limit 1`)).rows[0]
 bien(v.estado === 'pagado' && v.pagado === v.total, `y en la base también: $${v.pagado / 100} de $${v.total / 100}`)
+console.log('De dónde llegó y la copia de todo')
+await P.goto(BASE + '/')
+await P.waitForTimeout(3200)
+await E.goto(BASE + '/panel/#/dinero')
+await E.waitForFunction(() => /Instagram/.test(document.querySelector('.llegan table')?.textContent || ''), null, T)
+const ig = await E.evaluate(() => [...document.querySelectorAll('.llegan tbody tr')].find((x) => x.textContent.includes('Instagram')).innerText.replace(/\s+/g, ' '))
+bien((await N.db.query(`select llego from public.pedidos order by id`)).rows.every((x) => x.llego === 'instagram'), 'los dos pedidos cuentan para Instagram, aunque el segundo entró sin la liga')
+bien(/Instagram 1 0 2/.test(ig), `en el panel: ${ig}`)
+await E.click('.llegan .b:has-text("Otra liga")')
+await E.getByLabel('¿Dónde la vas a poner?').fill('Café de la Plaza')
+await E.click('.pregunta .b.pri')
+await E.waitForSelector('.liga-qr svg', T)
+bien((await N.db.query(`select nombre from public.ligas where clave = 'cafe-de-la-plaza'`)).rows[0]?.nombre === 'Café de la Plaza', 'una liga para un café, con su código QR')
+await foto(E, '4-liga')
+await E.goto(BASE + '/panel/#/ajustes/respaldo')
+await E.reload()
+await E.waitForSelector('.hoja-a .b.pri', T)
+const [baja] = await Promise.all([E.waitForEvent('download', T), E.click('.hoja-a .b.pri')])
+const copia = JSON.parse(readFileSync(await baja.path(), 'utf8'))
+bien(copia.tablas.pedidos.length === 2 && copia.tablas.clientes.length === 2 && !JSON.stringify(copia).includes(N.mp.clave), `baja la copia completa: ${baja.suggestedFilename()}`)
 const todo = [...new Set([...fallas, ...N.registro()])]
 bien(!todo.length, 'nada tronó' + (todo.length ? ': ' + todo.slice(0, 4).join(' | ') : ''))
 await b.close()

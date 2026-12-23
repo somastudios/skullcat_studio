@@ -348,3 +348,56 @@ select nombre || '|' || avisos from public.clientes where telefono = '3417770001
 -- falla: solo quien administra
 -- error: 42501
 select public.trae_clientes('[]');
+
+-- ═══ De dónde llegan ═══
+-- como: anonimo
+-- prueba: la página cuenta pasos, y lo que no conoce no lo apunta
+do $$ begin perform public.pasa('entra', 'instagram'); perform public.pasa('entra', 'instagram'); perform public.pasa('dibuja', 'instagram'); perform public.pasa('entra', 'cafe-central'); perform public.pasa('brinca', 'instagram'); perform public.pasa(null, null); end $$;
+-- falla: pero no puede leer las cuentas
+-- error: 42501
+select * from public.visitas;
+-- falla: ni las ligas del estudio
+-- error: 42501
+select * from public.ligas;
+-- como: vecino
+-- prueba: alguien de fuera del equipo ve la cuenta vacía
+-- espera: {}
+select public.afluencia(date '2020-01-01');
+-- como: taller
+-- prueba: el equipo la ve sumada, y un nombre inventado cae en «otro»
+-- espera: 2|1|1
+select (a -> 'instagram' ->> 'entra') || '|' || (a -> 'instagram' ->> 'dibuja') || '|' || (a -> 'otro' ->> 'entra') from public.afluencia(date '2020-01-01') a;
+-- prueba: en cuanto la liga existe, se reconoce
+insert into public.ligas (clave, nombre) values ('cafe-central', 'Café Central');
+-- falla: no se puede usar el nombre de un lugar que ya se cuenta solo
+-- error: 42501
+insert into public.ligas (clave, nombre) values ('instagram', 'Otro');
+-- falla: ni uno con espacios
+-- error: 23514
+insert into public.ligas (clave, nombre) values ('Café Central', 'Café');
+-- falla: ni inflar las cuentas a mano
+-- error: 42501
+insert into public.visitas (dia, de, paso, n) values (current_date, 'instagram', 'entra', 999);
+-- como: service
+-- prueba: el pedido guarda de dónde llegó, y repetirlo no lo cambia
+-- espera: cafe-central
+do $$ begin perform public.pasa('entra', 'cafe-central'); perform public.crea_pedido(soma.pedido(71, '{"llego":"cafe-central"}')); perform public.crea_pedido(soma.pedido(71, '{"llego":"instagram"}')); end $$;
+select llego from public.pedidos where llave = '00000000-0000-0000-0000-000000000071';
+-- prueba: sin decir nada, llegó directo; con basura, de otro lado
+-- espera: directo|otro
+do $$ begin perform public.crea_pedido(soma.pedido(72)); perform public.crea_pedido(soma.pedido(73, '{"llego":"<script>"}')); end $$;
+select string_agg(llego, '|' order by llave) from public.pedidos where llave in ('00000000-0000-0000-0000-000000000072', '00000000-0000-0000-0000-000000000073');
+
+-- ═══ El respaldo ═══
+-- como: taller
+-- falla: el taller no se lleva la lista de clientes
+-- error: 42501
+select public.respaldo();
+-- como: anonimo
+-- falla: el público menos
+-- error: 42501
+select public.respaldo();
+-- como: duena
+-- prueba: quien administra baja todo, sin claves ni códigos
+-- espera: 16|true|false
+select (select count(*) from jsonb_object_keys(r -> 'tablas')) || '|' || (jsonb_array_length(r -> 'tablas' -> 'pedidos') = (select count(*) from public.pedidos)) || '|' || (r::text ~* 'clave_hash|arranque|secreto|access') from public.respaldo() r;

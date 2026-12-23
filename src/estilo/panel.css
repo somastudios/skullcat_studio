@@ -328,13 +328,48 @@ blockquote { margin: 0; padding: 14px 18px; border-radius: 18px; background: rgb
 .barras > div { display: grid; grid-template-rows: 24px 1fr 24px; justify-items: center; }
 .barras > div > b { font-size: 15px; font-weight: 400; color: var(--c2); white-space: nowrap; }
 .barras .act > b { color: var(--crema); font-weight: 700; }
-.barras span { position: relative; align-self: end; width: min(100%, 62px); min-height: 3px; border-radius: 12px 12px 4px 4px; background: #5c4636; overflow: hidden; }
+.barras > div { position: relative; }
+.barras [data-dice]::after { content: attr(data-dice); position: absolute; z-index: 1; bottom: 30px; padding: 5px 11px 6px; border-radius: 11px; background: var(--crema); color: #2a160b; font-size: 15px; white-space: nowrap; opacity: 0; transform: translateY(4px); transition: opacity 0.15s, transform 0.15s; pointer-events: none; }
+.barras [data-dice]:hover::after { opacity: 1; transform: none; }
+.barras span { position: relative; align-self: end; width: min(100%, 34px); min-height: 3px; border-radius: 12px 12px 4px 4px; background: #5c4636; overflow: hidden; }
 .barras i { position: absolute; inset: auto 0 0; background: linear-gradient(180deg, #d9832f, #b9661b); border-top: 2px solid var(--bajo); }
 .barras .act i { background: linear-gradient(180deg, #ffc472, #ef8d31); }
-.leyenda { display: flex; align-items: center; gap: 8px; color: var(--c2); font-size: 15px; }
-.leyenda i { width: 13px; height: 13px; border-radius: 5px; background: #5c4636; margin-left: 10px; }
+.leyenda { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--c2); font-size: 15px; }
+.leyenda i { flex: none; width: 13px; height: 13px; border-radius: 5px; background: #5c4636; margin-left: 10px; }
 .leyenda i.gana { background: #ef8d31; margin-left: 0; }
 .dos-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 18px; }
+/* De dónde llegan: los que piden adentro de los que dibujan, adentro de los que entran. Un solo color, de menos a más luz */
+.llegan table { width: 100%; border-collapse: collapse; }
+.llegan :is(th, td) { padding: 9px 0; border-bottom: 1px solid var(--raya); text-align: right; font-weight: 400; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.llegan thead th { color: var(--c2); font-size: 15px; }
+.llegan tr:last-child :is(th, td) { border-bottom: 0; }
+.llegan :is(th, td) + :is(th, td) { padding-left: 20px; }
+.llegan tbody th { width: 30%; font-weight: 700; white-space: normal; }
+.llegan tr > :first-child { text-align: left; }
+.llegan th button { min-height: 44px; margin: -9px 0; padding: 0; border: 0; background: none; font: inherit; text-align: left; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.22em; }
+.llegan .tramos { width: 34%; }
+.tramos span { display: flex; gap: 2px; min-width: 6px; height: 14px; }
+.tramos i { flex: 1 1 0; min-width: 3px; }
+.tramos i:last-child { border-radius: 0 4px 4px 0; }
+.llegan .p1 { background: #7a5231; }
+.llegan .p2 { background: #c77a33; }
+.llegan .p3 { background: #ffc985; }
+.llegan .leyenda i:first-child { margin-left: 0; }
+.llegan .leyenda { max-width: 340px; }
+.liga-qr { display: grid; gap: 16px; padding: 26px; }
+.liga-qr > svg { width: min(100%, 260px); border-radius: 16px; background: #fff; }
+.liga-qr code { padding: 12px 14px; border-radius: 14px; background: var(--hundido); overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .llegan table, .llegan tbody { display: block; }
+  .llegan thead { position: absolute; clip-path: inset(50%); }
+  .llegan tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 14px; padding: 12px 0; border-bottom: 1px solid var(--raya); }
+  .llegan tr > :is(th, td, .tramos) { width: auto; padding: 0; border: 0; }
+  .llegan tr > th { flex: 1 1 55%; }
+  .llegan tr > td:last-child { order: 1; }
+  .llegan tr > .tramos { order: 2; flex: 1 0 100%; padding: 5px 0; }
+  .llegan tr > [data-que] { order: 3; }
+  .llegan td[data-que]:not(:empty)::after { content: ' ' attr(data-que); color: var(--c2); }
+}
 .cual-deja { display: grid; gap: 12px; }
 .cual-deja li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(60px, 1fr) 78px; gap: 14px; align-items: center; }
 .cual-deja li > span:first-child { display: grid; line-height: 1.2; }

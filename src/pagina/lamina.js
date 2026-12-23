@@ -39,11 +39,21 @@ export function trazaDibujo(c, d, x, piso, alto, { fina = 0.8, gruesa = 2.6, mer
   if (cuello) c.rect(x - 8 * k, Y(cuello), 16 * k, cuello * k)
   c.fill()
   const lineas = L.dibujo(d, { meridianos })
-  // la mancha de acuarela, con sus franjas de color
+  // la mancha de acuarela, con sus franjas de color. Arriba sigue la orilla de la boca: por ahí se ve el lado de adentro, más claro
+  const boca = lineas.at(-2).pts.slice(1)
+  const ex = (f) => boca.reduce((m, q, i) => (f(q[0], boca[m][0]) ? i : m), 0)
+  const [der, izq] = [ex((p, q) => p > q), ex((p, q) => p < q)]
+  const va = (de, a, paso) => {
+    const l = []
+    for (let i = de; i !== a; i = (i + paso + boca.length) % boca.length) l.push(boca[i])
+    return [...l, boca[a]]
+  }
+  const media = (l) => l.reduce((t, q) => t + q[1], 0) / l.length
+  const [frente] = [va(der, izq, 1), va(der, izq, -1)].sort((p, q) => media(p) - media(q))
+  const camino = (l) => l.forEach(([a, b], i) => (i ? c.lineTo(X(a), Y(b)) : c.moveTo(X(a), Y(b))))
   c.save()
   c.beginPath()
-  lineas[0].pts.forEach(([a, b], i) => (i ? c.lineTo(X(a), Y(b)) : c.moveTo(X(a), Y(b))))
-  ;[...lineas[1].pts].reverse().forEach(([a, b]) => c.lineTo(X(a), Y(b)))
+  camino([...lineas[0].pts, ...frente, ...[...lineas[1].pts].reverse()])
   c.clip()
   c.globalAlpha = 0.42
   const H = L.altoDe(d)
@@ -52,6 +62,12 @@ export function trazaDibujo(c, d, x, piso, alto, { fina = 0.8, gruesa = 2.6, mer
     c.fillRect(X(-130), Y(f.hasta * H) - (f.hasta === 1 ? 40 * k : 0), 260 * k, (f.hasta - f.desde) * H * k + 0.5 + (f.hasta === 1 ? 40 * k : 0) + (f.desde === 0 ? 40 * k : 0))
   }
   c.restore()
+  c.beginPath()
+  camino(boca)
+  c.closePath()
+  c.fillStyle = L.colorDe(L.franjas(d).at(-1).color).plastico
+  c.globalAlpha = 0.17
+  c.fill()
   c.strokeStyle = color
   for (const l of lineas) {
     c.lineWidth = (l.tipo === 'orilla' ? gruesa : fina) * Math.max(0.6, k)

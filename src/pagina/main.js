@@ -14,6 +14,7 @@ import { acomodaZona, ensaya } from './dibujo.js'
 import { cargaGato } from './gato.js'
 import { intro } from './intro.js'
 import { trazaDibujo } from './lamina.js'
+import { cuenta } from './llego.js'
 import { alumbra, buscaLetras } from './letras.js'
 import { recibe } from './manda.js'
 import './modelos.js'
@@ -190,12 +191,12 @@ new IntersectionObserver(([e]) => $('header').classList.toggle('sobre-papel', e.
     }
     requestAnimationFrame(paso)
   }
-  const cuenta = () => {
+  const otra = () => {
     clearTimeout(t)
     t = setTimeout(cruza, 20000)
   }
-  for (const q of ['pointerdown', 'pointermove', 'keydown', 'scroll']) addEventListener(q, cuenta, { passive: true })
-  cuenta()
+  for (const q of ['pointerdown', 'pointermove', 'keydown', 'scroll']) addEventListener(q, otra, { passive: true })
+  otra()
 }
 
 // ── Tamaños ──
@@ -272,6 +273,9 @@ cuidaElDia(() => {
   new IntersectionObserver(([e], o) => e.isIntersecting && (o.disconnect(), va()), { rootMargin: '250% 0px' }).observe($('#gato'))
   setTimeout(va, 6000)
 }
+// ── Cuántos entran y cuántos dibujan ──
+setTimeout(() => !document.hidden && cuenta('entra'), 2500)
+oye('nacio', () => cuenta('dibuja'))
 void suena
 window.demo = { app, L, repon, luz, ya: () => app.escena?.ya() }
 window.listo = true

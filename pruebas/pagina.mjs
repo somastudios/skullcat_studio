@@ -116,6 +116,34 @@ console.log('Recibir una lámpara apagada')
   await p.context().close()
 }
 
+console.log('Las letras chicas y de dónde llegó')
+{
+  const p = await abre('/?ejemplo&de=cafe-de-ejemplo')
+  await p.waitForFunction(() => window.listo)
+  bien(!p.url().includes('de=') && p.url().includes('ejemplo'), 'la marca no se queda en la dirección')
+  await p.evaluate(() => document.querySelector('[data-hoy]').click())
+  await p.waitForSelector('#pedido[open] form')
+  bien(!(await p.isChecked('[name=avisos]')), 'avisar de lámparas nuevas viene apagado')
+  await p.locator('[name=avisos]').check({ force: true })
+  await p.fill('#f-nombre', 'Persona del café')
+  await p.fill('#f-telefono', '341 555 0101')
+  await p.locator('input[name=forma][value=efectivo]').check({ force: true })
+  await p.click('#pedido button[type=submit]')
+  await p.waitForSelector('.orden.hecha')
+  const g = await p.evaluate(() => {
+    const B = JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('skullcat-ejemplo'))))
+    const x = B.pedidos[0]
+    return { llego: x.llego, avisos: B.clientes.find((c) => c.id === x.cliente_id).avisos, dir: B.visitas.filter((v) => v.de === 'cafe-de-ejemplo' && v.paso === 'abre').length }
+  })
+  bien(g.llego === 'cafe-de-ejemplo' && g.avisos && g.dir > 0, 'el pedido dice de qué lugar llegó, y que sí quiere avisos')
+  await p.goto(`${BASE}/letras/${process.env.INDICE || ''}?ejemplo#cambios`)
+  await p.waitForFunction(() => document.querySelector('[data-contacto]').textContent.includes('WhatsApp'))
+  const t = await p.textContent('main')
+  bien(['Aviso de privacidad', 'derechos ARCO', 'tú escoges', 'Mercado Pago', '$150'].every((x) => t.includes(x)), 'la hoja trae privacidad, cambios y lo que cuesta el envío hoy')
+  bien(!p.fallas.length, 'sin errores en la consola' + (p.fallas.length ? ': ' + p.fallas.slice(0, 3).join(' | ') : ''))
+  await p.context().close()
+}
+
 console.log('Entre dos')
 {
   const p = await abre('/?ejemplo')

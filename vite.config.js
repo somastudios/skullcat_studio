@@ -10,8 +10,16 @@ const ligasEnteras = () => {
   return {
     name: 'ligas-enteras',
     transformIndexHtml(h) {
-      if (ind) h = h.replaceAll('href="../"', `href="../${ind}"`)
-      return sitio ? h.replace(/(property="og:image" content=")(?:\.\.?\/)+/g, `$1${sitio}`) : h
+      if (ind) h = h.replaceAll('href="../"', `href="../${ind}"`).replaceAll('href="letras/"', `href="letras/${ind}"`)
+      if (!sitio) return h
+      h = h.replace(/(property="og:image" content=")(?:\.\.?\/)+/g, `$1${sitio}`).replace('"image":"./', `"url":"${sitio}","image":"${sitio}`)
+      return h.includes('ld+json') ? h.replace('</head>', `<link rel="canonical" href="${sitio}">\n</head>`) : h
+    },
+    // lo que leen los buscadores: qué hay, y a qué no entrar
+    generateBundle() {
+      const no = ['panel/', 'sigue/', 'l/', 'presenta/'].map((c) => `Disallow: ${new URL(c, sitio || 'https://x/').pathname}`).join('\n')
+      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `User-agent: *\n${no}\n${sitio ? `\nSitemap: ${sitio}sitemap.xml\n` : ''}` })
+      if (sitio) this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', 'letras/'].map((r) => `  <url><loc>${sitio}${r}</loc></url>`).join('\n')}\n</urlset>\n` })
     },
   }
 }
@@ -28,6 +36,7 @@ export default defineConfig({
         regalo: resolve(import.meta.dirname, 'l/index.html'),
         panel: resolve(import.meta.dirname, 'panel/index.html'),
         presenta: resolve(import.meta.dirname, 'presenta/index.html'),
+        letras: resolve(import.meta.dirname, 'letras/index.html'),
       },
     },
   },

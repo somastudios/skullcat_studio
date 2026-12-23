@@ -53,7 +53,7 @@ async function pedir(x: any, req: Request) {
       llave, entrega: x.entrega === 'envio' ? 'envio' : 'recoger', forma: ['mercadopago', 'transferencia', 'efectivo'].includes(x.forma) ? x.forma : null,
       cliente: { nombre: corto(x.cliente?.nombre, 80), telefono: corto(x.cliente?.telefono, 24), correo: corto(x.cliente?.correo, 120), avisos: x.cliente?.avisos === true },
       direccion: { calle: corto(D.calle, 160), colonia: corto(D.colonia, 80), cp: corto(D.cp, 5), ciudad: corto(D.ciudad, 80), estado: corto(D.estado, 40), referencias: corto(D.referencias, 200) },
-      regalo: r, nota: corto(x.nota, 500), partidas,
+      regalo: r, nota: corto(x.nota, 500), llego: corto(x.llego, 40), partidas,
     },
   })
   // se avisa cuando hay algo que hacer: en efectivo ya se puede empezar; lo demás avisa cuando cae el pago

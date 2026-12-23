@@ -5,7 +5,7 @@ import { mini } from '../pagina/lamina.js'
 import { ligaSigue } from '../comun/ligas.js'
 
 export function etiqueta(p, x, sitio) {
-  const liga = ligaSigue(p.token, { raiz: sitio })
+  const liga = ligaSigue(p.token, { raiz: sitio, mas: '&qr' })
   const qr = qrcode(0, 'M')
   qr.addData(liga)
   qr.make()

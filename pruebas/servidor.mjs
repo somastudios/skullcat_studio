@@ -89,6 +89,7 @@ caso('Un pedido')
 const mia = L.resuelve(L.desdeLinea ? L.sanea({ linea: [[52, 0], [74, 60], [40, 130], [60, 190]], textura: 'costilla', colores: ['azul'] }) : null)
 const costo = L.precio(mia, T.tarifas).centavos
 const p1 = await pide({ entrega: 'envio', direccion: { calle: 'Calle 1', colonia: 'Centro', cp: '49000', ciudad: 'Ciudad Guzmán', estado: 'Jalisco' }, partidas: [{ tipo: 'medida', codigo: L.codifica(mia), nombre: 'La mía', cantidad: 2, precio: 1, costo: 1 }, { tipo: 'modelo', modelo_id: 'mod-04', color: 'naranja', cantidad: 1, precio: 1 }] })
+bien((await q('select llego from pedidos where id = $1', p1.id))[0].llego === 'directo', 'cada pedido apunta de dónde llegó')
 bien(p1.subtotal === costo * 2 + 40000, `el precio lo pone el servidor aunque la página mande $0.01: $${p1.subtotal / 100}`)
 const pref = N.mp.cobros.at(-1)
 bien(p1.cobro.url === 'https://mp.ejemplo/prueba' && pref.items[0].unit_price * 100 === p1.total && pref.items[0].currency_id === 'MXN', 'manda a pagar el total, en modo de prueba')

@@ -74,7 +74,7 @@ function pinta() {
       ${pagable && p.forma === 'mercadopago' ? `<button class="sello grande" type="button" id="pagar">Pagar ${pesos(falta)}</button>` : ''}
       ${pagable && p.forma === 'transferencia' ? `<p>Transfiere <b>${pesos(falta)}</b> y mándanos la foto del comprobante.</p>${bancos(p)}<label class="sello grande boton" for="comprobante">Subir el comprobante<input type="file" id="comprobante" accept="image/*,application/pdf"></label>` : ''}
       <dl class="cuenta"><dt>${p.pagado >= p.total ? 'Pagaste' : 'Total'}</dt><dd>${pesos(p.total)}</dd>${p.pagado && p.pagado < p.total ? `<dt>Falta</dt><dd>${pesos(falta)}</dd>` : ''}${p.prometido && !['entregado', 'cancelado', 'en_camino'].includes(p.estado) ? `<dt>A más tardar</dt><dd>${fecha(p.prometido)}</dd>` : ''}</dl>
-      <div class="fila"><button class="raya" type="button" id="compartir">Compartir cómo va</button><a class="liga" href="${ligaInicio()}">Hacer otra</a></div>
+      <div class="fila"><button class="raya" type="button" id="compartir">Compartir cómo va</button><a class="liga" href="${ligaInicio(`?de=${pide.has('qr') ? 'etiqueta' : 'seguimiento'}${EJEMPLO ? '&ejemplo' : ''}`)}">Hacer otra</a></div>
       ${EJEMPLO ? '<p class="chico">Esto es un ejemplo: no se cobra ni se imprime nada.</p>' : ''}</div>`
   if (html === puesto) return
   puesto = html

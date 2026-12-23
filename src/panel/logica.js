@@ -112,6 +112,39 @@ export function porMes(b, n = 6, ahora = new Date()) {
   })
 }
 
+const LUGAR = { directo: 'Escribieron la dirección', instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', whatsapp: 'WhatsApp', buscador: 'Un buscador', historia: 'Tus historias', etiqueta: 'El código de una lámpara', seguimiento: 'Su pedido anterior', regalo: 'Una lámpara que les mandaron', duo: 'Una hecha entre dos', soma: 'SOMA', otro: 'Otra página', bazar: 'Un bazar', mensaje: 'Pidieron por mensaje' }
+/** De dónde llega la gente y cuántos se quedan. `V` trae lo que contó la página; los pedidos ya dicen de dónde son. */
+export function deDonde(b, desde, V = {}) {
+  const F = new Map()
+  const fila = (k) => {
+    const l = b.ligas?.find((x) => x.clave === k)
+    if (!F.has(k)) F.set(k, { clave: k, nombre: l?.nombre || LUGAR[k] || k, liga: !!l, web: !['bazar', 'mensaje'].includes(k), entra: 0, dibuja: 0, pide: 0, centavos: 0 })
+    return F.get(k)
+  }
+  for (const l of b.ligas || []) fila(l.clave)
+  for (const [k, v] of Object.entries(V)) Object.assign(fila(k), { entra: v.entra || 0, dibuja: v.dibuja || 0 })
+  for (const p of b.pedidos) {
+    if (p.estado === 'cancelado' || new Date(p.creado_en) < desde) continue
+    const f = fila(p.origen === 'bazar' ? 'bazar' : p.origen === 'panel' ? 'mensaje' : p.llego || 'directo')
+    f.pide++
+    if (p.estado !== 'nuevo') f.centavos += p.total_centavos
+  }
+  const filas = [...F.values()].sort((x, y) => y.centavos - x.centavos || y.pide - x.pide || y.entra - x.entra)
+  const total = filas.filter((f) => f.web).reduce((s, f) => ({ entra: s.entra + f.entra, dibuja: s.dibuja + f.dibuja, pide: s.pide + f.pide }), { entra: 0, dibuja: 0, pide: 0 })
+  return { filas, total, mayor: Math.max(1, ...filas.map((f) => f.entra)) }
+}
+/** Lo que dicen esos números, si ya son suficientes para decir algo. */
+export function lecturaDeLlegada(filas, t) {
+  const n = (x) => x.toLocaleString('es-MX')
+  if (!t.entra) return 'Todavía no hay visitas en estas fechas. Haz una liga para el primer lugar donde vayas a poner una lámpara.'
+  const van = `${t.entra === 1 ? 'Entró una persona' : `Entraron ${n(t.entra)}`}, ${t.dibuja === 1 ? 'una dibujó' : `${n(t.dibuja)} dibujaron`} y ${t.pide === 1 ? 'una pidió' : `${n(t.pide)} pidieron`}.`
+  if (t.entra < 30) return `${van} Es poca gente para decidir algo.`
+  const [mas] = filas.filter((f) => f.web && f.centavos > 0)
+  // el que mejor convence, si no es el mismo que más vende
+  const [mejor] = filas.filter((f) => f.web && f.pide > 1 && f.entra >= 20).sort((x, y) => y.pide / y.entra - x.pide / x.entra)
+  return `${van}${mas ? ` Lo que más vende es ${mas.nombre}.` : ''}${mejor && mejor !== mas ? ` El que mejor convence es ${mejor.nombre}: pide 1 de cada ${n(Math.round(mejor.entra / mejor.pide))}.` : ''}`
+}
+
 const llena = (t, x) => t.replace(/\{(\w+)\}/g, (_, k) => x[k] ?? '')
 /** El mensaje ya escrito, y la liga que abre WhatsApp con él. */
 export function mensaje(b, tipo, p, sitio) {
@@ -161,6 +194,9 @@ export function hoy(b, ahora = new Date(), { historia = null } = {}) {
   const vuelve = b.pedidos.filter((p) => p.estado === 'entregado' && p.cliente.avisos && dias(p.entregado_en, ahora) > 80 && !yaSeDijo(p, 'regreso') && !b.pedidos.some((q) => q.cliente_id === p.cliente_id && new Date(q.creado_en) > new Date(p.entregado_en)))[0]
   if (vuelve) pon(20, 'avisa', { pedido: vuelve, manda: 'regreso' })
   if (historia !== L.fechaDe(ahora)) pon(24, 'historia', { id: 'hoy' })
+  // la base no guarda copias sola: una al mes, fuera de aquí
+  const copia = b.ajustes.respaldo?.hecho || b.pedidos.at(-1)?.creado_en
+  if (b.yo?.rol === 'dueno' && copia && dias(copia, ahora) > 30) pon(26, 'respaldo', { id: 'mes' })
   return H.sort((x, y) => y.peso - x.peso)
 }
 

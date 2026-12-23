@@ -44,6 +44,7 @@ export const pagina = {
   gusta: (id, visitante) => rpc('me_gusta', { p_id: id, p_visitante: visitante }),
   reporta: (id, visitante, motivo) => rpc('reportar', { p_id: id, p_visitante: visitante, p_motivo: motivo }),
   sigue: (token) => rpc('seguir', { p_token: token }, { intentos: 2 }),
+  pasa: (paso, de) => rpc('pasa', { p_paso: paso, p_de: de }),
   publica: (x) => servidor('publicar', x),
   // la llave hace que un reintento sea el mismo pedido
   pide: (x) => servidor('pedir', { ...x, sitio: sitio() }, { intentos: 3, ms: 25000 }),

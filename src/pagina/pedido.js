@@ -2,7 +2,7 @@
 import * as L from '../../motor/index.js'
 import { SELLO } from '../comun/sello.js'
 import { datos } from '../comun/datos/index.js'
-import { app, modeloDe } from './app.js'
+import { app, modeloDe, oye } from './app.js'
 import { bancos } from './banco.js'
 import { repon } from './coreografia.js'
 import { ENCUADRE } from './encuadres.js'
@@ -10,7 +10,8 @@ import { mini } from './lamina.js'
 import { fotoDe, nombreColor } from './modelos.js'
 import { suena } from './sonido.js'
 import { $, $$, ancha, avisa, calma, escapa, espera, memoria, pesos, uuid, vibra } from './util.js'
-import { ligaSigue } from '../comun/ligas.js'
+import { ligaLetras, ligaSigue } from '../comun/ligas.js'
+import { cuenta, llego } from './llego.js'
 
 const d = $('#pedido')
 let caja = (memoria.lee('caja', []) || []).filter((x) => x && (x.modelo || x.codigo))
@@ -83,6 +84,7 @@ function pinta() {
       ${opcion('entrega', 'envio', 'Envíenmela', c.sub >= T.envio.gratis_desde ? 'Gratis, a todo México' : `${pesos(T.envio.centavos)}, a todo México. Te faltan ${pesos(c.falta)} para que sea gratis.`)}
     </div></fieldset>
     <div class="campos">${campo('nombre', 'Tu nombre', { auto: 'name' })}${campo('telefono', 'Tu WhatsApp', { tipo: 'tel', auto: 'tel-national', modo: 'numeric', max: 16, ayuda: 'Por aquí te avisamos cuando esté lista.' })}</div>
+    <label class="interruptor"><input type="checkbox" role="switch" name="avisos"${forma.avisos ? ' checked' : ''}><span>Avísenme cuando haya lámparas nuevas</span></label>
     <div class="campos"${forma.entrega === 'envio' ? '' : ' hidden'} id="direccion">${campo('calle', 'Calle y número', { auto: 'street-address', ancho: 'entero' })}${campo('colonia', 'Colonia', { auto: 'address-level3' })}${campo('cp', 'Código postal', { auto: 'postal-code', modo: 'numeric', max: 5 })}${campo('ciudad', 'Ciudad', { auto: 'address-level2' })}<label class="campo" for="f-estado"><span>Estado</span><select id="f-estado" name="estado" autocomplete="address-level1">${ESTADOS.map((e) => `<option${e === forma.estado ? ' selected' : ''}>${e}</option>`).join('')}</select></label>${campo('referencias', 'Cómo reconocer la casa', { ancho: 'entero', max: 120 })}</div>
     <label class="interruptor"><input type="checkbox" role="switch" name="regalo"${forma.regalo ? ' checked' : ''}><span>Es un regalo</span></label>
     <div class="campos" id="regalo"${forma.regalo ? '' : ' hidden'}>${campo('para', '¿Para quién es?', { max: 40 })}<label class="campo entero" for="f-mensaje"><span>Qué le ponemos en la lámina</span><textarea id="f-mensaje" name="mensaje" maxlength="140" rows="2">${escapa(forma.mensaje)}</textarea><small>La caja va sin precio.</small></label></div>
@@ -91,6 +93,7 @@ function pinta() {
     <p class="error" role="alert" id="error-pedido">${escapa(error)}</p>
     <button class="sello grande" type="submit"${formas.length ? '' : ' disabled'}>${enviando ? 'Mandándolo…' : forma.forma === 'mercadopago' ? 'Pedir y pagar' : 'Hacer el pedido'}</button>
     <p class="chico">Prepararla toma de ${T.tiempos.min} a ${T.tiempos.max} días hábiles${forma.entrega === 'envio' ? ', después sigue la paquetería' : ''}.${T.demo ? ' Esto es un ejemplo: no se cobra ni se imprime nada.' : ''}</p>
+    <p class="chico">Skullcat Studio guarda tus datos para hacer, cobrar y entregar tu pedido. Lo demás está en <a href="${ligaLetras()}" target="_blank">las letras chicas</a>.</p>
   </form>`
   V.forEach(({ i, r }) => {
     const lienzo = $(`[data-mini="${i}"]`, d)
@@ -107,6 +110,7 @@ function lee() {
   if (!f) return
   for (const [k, v] of new FormData(f)) if (k in forma) forma[k] = v
   forma.regalo = !!f.regalo?.checked
+  forma.avisos = !!f.avisos?.checked
   const { nombre, telefono, correo, calle, colonia, cp, ciudad, estado, referencias, entrega } = forma
   memoria.pon('datos', { nombre, telefono, correo, calle, colonia, cp, ciudad, estado, referencias, entrega })
 }
@@ -125,10 +129,13 @@ export function abrePedido() {
   pinta()
   if (!d.open) d.showModal()
   d.scrollTop = 0
+  if (caja.length) cuenta('abre')
   if (app.escena && ancha()) app.escena.encuadra({ ...ENCUADRE.pedido() })
   suena.papel()
 }
 $('#abre-caja').onclick = abrePedido
+// si la hoja se abrió antes de que llegaran los datos, se corrige sola: precios, formas de pago y lo que queda
+oye('tienda', () => d.open && $('form', d) && !enviando && repinta())
 d.addEventListener('close', () => {
   lee()
   repon()
@@ -194,6 +201,7 @@ d.addEventListener('submit', async (e) => {
   try {
     const r = await datos.pide({
       llave,
+      llego,
       cliente: { nombre: forma.nombre.trim(), telefono: forma.telefono, avisos: forma.avisos },
       entrega: forma.entrega,
       direccion: forma.entrega === 'envio' ? { calle: forma.calle.trim(), colonia: forma.colonia.trim(), cp: forma.cp.trim(), ciudad: forma.ciudad.trim(), estado: forma.estado, referencias: forma.referencias.trim() } : null,

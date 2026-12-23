@@ -1,0 +1,33 @@
+/* Las letras chicas: una hoja larga, para leer sin entrecerrar los ojos */
+body.chicas { min-height: 100svh; background: none; font-size: 20px; }
+/* una sola hoja, quieta, y más clara donde se lee */
+body.chicas::before { content: ''; position: fixed; inset: 0; z-index: -1; background: radial-gradient(120% 90% at 55% 45%, rgb(230 206 154 / 0.74) 30%, rgb(226 199 143 / 0.2)), url(/img/papel.webp) 50% 30% / cover; box-shadow: inset 0 0 120px rgb(110 62 18 / 0.5); pointer-events: none; }
+header { max-width: 1120px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top, 0px)) var(--margen) 0; }
+.marca { display: inline-flex; align-items: center; min-height: 48px; }
+.marca img { display: block; width: 54px; height: auto; transform: rotate(-5deg); }
+main { max-width: 1120px; margin: 0 auto; padding: 26px var(--margen) calc(60px + env(safe-area-inset-bottom, 0px)); }
+.portada { max-width: 820px; }
+h1 { font-size: clamp(46px, 12.5vw, 104px); line-height: 0.94; letter-spacing: -0.015em; }
+.portada p { margin-top: 16px; font-size: clamp(20px, 5vw, 25px); line-height: 1.35; max-width: 26em; }
+nav { display: grid; margin: 26px 0 0; border-top: 2px solid var(--tinta); }
+nav a { display: flex; align-items: center; min-height: 52px; border-bottom: 1px solid rgb(42 22 11 / 0.3); font-weight: 700; text-decoration: none; }
+nav a::after { content: ''; width: 9px; height: 9px; margin-left: auto; border: solid var(--sello-hondo); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+section { padding-top: 46px; scroll-margin-top: 10px; }
+h2 { font-size: clamp(33px, 8.6vw, 50px); line-height: 1; }
+h3 { margin: 28px 0 4px; font: 700 21px/1.25 Texto, sans-serif; }
+section p, section ul { max-width: 32em; line-height: 1.5; }
+section h2 + *, section p + p { margin-top: 12px; }
+ul { margin: 6px 0 0; padding: 0; list-style: none; }
+li { position: relative; padding: 5px 0 5px 24px; }
+li::before { content: ''; position: absolute; left: 2px; top: 16px; width: 9px; height: 9px; border-radius: 48% 52% 47% 53% / 53% 47% 52% 48%; background: var(--sello); }
+section li + p, ul + p { margin-top: 14px; }
+footer { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 34px; margin-top: 60px; padding-top: 28px; border-top: 2px solid var(--tinta); }
+footer img { width: 128px; height: auto; transform: rotate(-9deg); mix-blend-mode: multiply; opacity: 0.88; }
+@media (min-width: 900px) {
+  .marca img { width: 74px; }
+  main { display: grid; grid-template-columns: 250px minmax(0, 1fr); column-gap: 80px; padding-top: 34px; }
+  .portada, footer { grid-column: 1 / -1; }
+  nav { position: sticky; top: 30px; align-self: start; grid-row: 2 / span 3; margin-top: 62px; }
+  section { grid-column: 2; padding-top: 62px; }
+}
+@media print { header, nav, footer { display: none; } body.chicas { background: none; font-size: 12pt; } }

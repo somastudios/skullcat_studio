@@ -7,7 +7,7 @@ import { AJUSTES, COBROS, DEL_ESTUDIO } from './de-fabrica.js'
 import { ABIERTOS, inicioSemana, pagado, piezasDe, puede } from '../reglas.js'
 import { ligaSigue } from '../ligas.js'
 
-const LLAVE = 'skullcat-ejemplo-4'
+const LLAVE = 'skullcat-ejemplo-6'
 const uuid = () => crypto.randomUUID?.() || Math.random().toString(16).slice(2).padEnd(32, '0')
 const ahora = () => new Date().toISOString()
 const copia = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)))
@@ -88,7 +88,7 @@ function creaPedido(x, { cuando = ahora() } = {}) {
   const num = (B.folio = (B.folio || 0) + 1)
   const descuento = x.origen && x.origen !== 'pagina' ? Math.min(sub, x.descuento || 0) : 0
   const p = {
-    id: num, folio: 'SK-' + String(num).padStart(4, '0'), llave: x.llave || uuid(), token: uuid(), cliente_id: c.id, estado: 'nuevo', origen: x.origen || 'pagina', entrega: x.entrega, direccion: x.direccion || null, forma: x.forma,
+    id: num, folio: 'SK-' + String(num).padStart(4, '0'), llave: x.llave || uuid(), token: uuid(), cliente_id: c.id, estado: 'nuevo', origen: x.origen || 'pagina', llego: x.origen && x.origen !== 'pagina' ? null : puerta(x.llego), entrega: x.entrega, direccion: x.direccion || null, forma: x.forma,
     subtotal_centavos: sub, envio_centavos: envio, descuento_centavos: descuento, total_centavos: sub + envio - descuento, regalo: x.regalo || null, nota: x.nota || '', nota_taller: '', prometido: new Date(new Date(cuando).getTime() + 14 * 864e5).toISOString().slice(0, 10),
     paqueteria: null, guia: null, motivo_cancelacion: null, creado_en: cuando, cambiado_en: cuando, pagado_en: null, listo_en: null, entregado_en: null, cancelado_en: null,
     partidas, pagos: [], historial: [{ id: id(), que: 'nuevo', detalle: '', creado_en: cuando }], mensajes: [], ejemplo: x.ejemplo,
@@ -204,6 +204,11 @@ export const pagina = {
       }),
     })
   },
+  async pasa(paso, de) {
+    abre()
+    suma(new Date().toISOString().slice(0, 10), puerta(de), paso)
+    guarda()
+  },
   async comprobante(token, archivo) {
     abre()
     const p = B.pedidos.find((q) => q.token === token) || no('Ese pedido no espera un comprobante')
@@ -211,6 +216,13 @@ export const pagina = {
     p.historial.push({ id: id(), que: 'comprobante', detalle: '', creado_en: ahora() })
     guarda()
   },
+}
+const PUERTAS = ['directo', 'instagram', 'facebook', 'tiktok', 'whatsapp', 'buscador', 'historia', 'etiqueta', 'seguimiento', 'regalo', 'duo', 'soma', 'otro']
+const puerta = (p) => (!p ? 'directo' : PUERTAS.includes(p) || B.ligas.some((l) => l.clave === p) ? p : 'otro')
+function suma(dia, de, paso, n = 1) {
+  const v = B.visitas.find((x) => x.dia === dia && x.de === de && x.paso === paso)
+  if (v) v.n += n
+  else B.visitas.push({ dia, de, paso, n })
 }
 /** En el ejemplo la impresora va con el reloj: la capa sale de cuánto lleva. */
 const capaDe = (z) => (z.estado === 'lista' ? z.capas : z.estado === 'imprimiendo' && z.empezo_en ? Math.min(z.capas - 1, Math.max(z.capa, Math.floor((z.capas * (Date.now() - new Date(z.empezo_en))) / (z.minutos * 6e4 || 1)))) : z.capa || 0)
@@ -386,6 +398,22 @@ export const panel = {
     if (quedan < 0 || quedan > r.gramos) no(`A ese rollo le caben de 0 a ${r.gramos} g`)
     if (quedan !== r.quedan) mueveRollo(r, +(quedan - r.quedan).toFixed(1), 'ajuste', nota)
   }),
+  async afluencia(desde) {
+    abre()
+    const r = {}
+    for (const v of B.visitas) if (v.dia >= desde) ((r[v.de] ||= {}), (r[v.de][v.paso] = (r[v.de][v.paso] || 0) + v.n))
+    return r
+  },
+  liga: con((x) => {
+    if (PUERTAS.includes(x.clave) || B.ligas.some((l) => l.clave === x.clave)) no('Eso ya existe.')
+    B.ligas.push({ creada_en: ahora(), ...x })
+  }),
+  quitaLiga: con((clave) => void (B.ligas = B.ligas.filter((l) => l.clave !== clave))),
+  async respaldo() {
+    abre()
+    const { ajustes, colores, modelos, rollos, disenos, clientes, pedidos, gastos, ligas, visitas } = copia(B)
+    return { de: 'Skullcat Studio, un ejemplo', version: 1, hecho_en: ahora(), tablas: { ajustes, colores, modelos, rollos, disenos, clientes, pedidos, gastos, ligas, visitas } }
+  },
   gasto: con((x) => void B.gastos.unshift({ id: id(), fecha: new Date().toISOString().slice(0, 10), categoria: 'otro', ...x })),
   quitaGasto: con((i) => void (B.gastos = B.gastos.filter((g) => g.id !== i))),
   modera: con((i, x) => void Object.assign(B.disenos.find((d) => d.id === i), x)),
@@ -434,10 +462,12 @@ function siembra() {
     modelos: L.MODELOS.map((m, i) => ({ id: m.id, nombre: m.nombre, dice: m.dice, codigo: L.codifica(m.diseno), diseno: m.diseno, centavos: m.precio, colores: m.colores, existencias: null, fotos: m.fotos, activo: true, orden: i + 1, gramos: null, minutos: null, creado_en: ahora() })),
     cobros: copia(COBROS).map((c) => ({ ...c, activo: true, modo: 'prueba', clave_termina: c.forma === 'mercadopago' ? '4821' : null, clave_desde: ahora(), probada_en: ahora(), prueba_dijo: null })),
     disenos: DEL_ESTUDIO.map((x, i) => ({ id: uuid(), codigo: L.codifica(x.diseno), nombre: x.nombre, autor: 'Skullcat Studio', dedicatoria: '', padre: null, puesto: i + 1, del_estudio: true, visible: true, revisado: true, gustos: 0, reportes: 0, creado_en: ahora() })),
-    gustos: [], clientes: [], pedidos: [], mensajes: [], movimientos: [], gastos: [], puentes: [], equipo: [{ id: 'ejemplo', nombre: 'Taller', rol: 'dueno' }], rollos: [],
+    gustos: [], clientes: [], pedidos: [], mensajes: [], movimientos: [], gastos: [], puentes: [], equipo: [{ id: 'ejemplo', nombre: 'Taller', rol: 'dueno' }], rollos: [], ligas: [], visitas: [],
   }
   B.ajustes.capacidad = { por_semana: 12 }
   B.ajustes.negocio.whatsapp = '3410000000'
+  B.ajustes.respaldo = { hecho: hace(12) }
+  B.ligas.push({ clave: 'cafe-de-ejemplo', nombre: 'Café de ejemplo', creada_en: hace(40) })
   Object.assign(B.cobros[1].publico, { banco: 'Banco de ejemplo', clabe: '012345678901234567', titular: 'Titular de ejemplo' })
   const rollo = (color, quedan, ranura, dias) => B.rollos.push({ id: id(), color_id: color, marca: 'De ejemplo', material: 'PETG', gramos: 1000, quedan, costo_centavos: 38000, ranura, activo: true, creado_en: hace(dias) })
   rollo('naranja', 640, 1, 20)
@@ -496,6 +526,28 @@ function siembra() {
   nuevo(3, 1.3, [mod('mod-03', 'gris')], { forma: 'transferencia' })
   nuevo(7, 0.1, [mod('mod-01', 'purpura')])
   B.pedidos.sort((x, y) => (x.creado_en < y.creado_en ? 1 : -1))
+  // de dónde llegaron, también inventado: cada lugar con su tamaño y cuántos se quedan a dibujar
+  const LUGARES = [['instagram', 9.4, 0.52], ['historia', 4.1, 0.63], ['cafe-de-ejemplo', 2.3, 0.71], ['regalo', 1.9, 0.44], ['directo', 1.6, 0.38], ['etiqueta', 0.7, 0.66], ['buscador', 0.9, 0.3]]
+  let azar = 11
+  const r = () => ((azar = (azar * 16807) % 2147483647) / 2147483647)
+  const sobra = {} // lo que no completa una persona pasa al día siguiente
+  const enteros = (k, x) => {
+    const t = (sobra[k] || 0) + x
+    sobra[k] = t - Math.floor(t)
+    return Math.floor(t)
+  }
+  for (let d = 95; d >= 0; d--) for (const [de, tantos, queda] of LUGARES) {
+    const van = tantos * (0.45 + r()) * (1.25 - d / 160)
+    const entra = enteros(de, van)
+    const dibuja = Math.min(entra, enteros(de + 'd', van * queda))
+    const abre_ = Math.min(dibuja, enteros(de + 'a', van * queda * 0.2))
+    const dia = hace(d).slice(0, 10)
+    if (entra) suma(dia, de, 'entra', entra)
+    if (dibuja) suma(dia, de, 'dibuja', dibuja)
+    if (abre_) suma(dia, de, 'abre', abre_)
+  }
+  const tocan = ['instagram', 'cafe-de-ejemplo', 'instagram', 'regalo', 'historia', 'instagram', 'cafe-de-ejemplo', 'directo']
+  B.pedidos.forEach((p, i) => (p.llego = tocan[i % tocan.length]))
   ;[['Filamento PETG, 2 rollos', 76000, 'filamento', 26], ['Focos LED, 10 piezas', 45000, 'focos', 22], ['Cajas y papel', 31000, 'empaque', 18], ['Guías de paquetería', 45000, 'envios', 9]].forEach(([concepto, centavos, categoria, d]) => B.gastos.push({ id: id(), concepto, centavos, categoria, fecha: hace(d).slice(0, 10) }))
   return B
 }

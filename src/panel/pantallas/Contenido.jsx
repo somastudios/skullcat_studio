@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react'
 import * as L from '../../../motor/index.js'
 import { datos } from '../../comun/datos/panel.js'
+import { ligaDesde } from '../../comun/ligas.js'
 import { sitio, useMesa } from '../App.jsx'
 import { Lampara3D } from '../Lampara3D.jsx'
 import { propuestas } from '../logica.js'
@@ -62,7 +63,7 @@ export default function Contenido() {
           {x && <><p>{plan.piezas.length === 1 ? 'Sale en una pieza' : `Se arma en ${plan.piezas.length} piezas`}, {dura(plan.segundos / 60)}, {Math.round(plan.gramos)} g. A la medida costaría {pesos(p.centavos)}.</p>
             <Campo etiqueta="Lo grande" valor={titulo} onEscribe={(v) => setT((q) => ({ ...q, titulo: v }))} maxLength={40} /><Campo etiqueta="Lo chico" valor={abajo} onEscribe={(v) => setT((q) => ({ ...q, abajo: v }))} maxLength={70} />
             {va ? <div className="grabando"><p>{va.que === 'foto' ? 'Tomando la foto…' : 'Haciendo el video, tarda unos segundos. No cierres esta pestaña.'}</p><Medidor de={va.p} total={1} tono="luz" /></div> : <div className="fila"><Boton tipo="pri" icono="baja" onClick={() => hace('video')}>Video para historia</Boton><Boton icono="baja" onClick={() => hace('foto')}>Foto</Boton></div>}
-            <Campo etiqueta="El texto de la publicación" filas={6} valor={pie} readOnly /><div className="fila"><Boton tipo="chico" icono="copia" onClick={() => navigator.clipboard.writeText(pie).then(() => di('Texto copiado.'))}>Copiar texto</Boton>
+            <Campo etiqueta="El texto de la publicación" filas={6} valor={pie} readOnly /><div className="fila"><Boton tipo="chico" icono="copia" onClick={() => navigator.clipboard.writeText(pie).then(() => di('Texto copiado.'))}>Copiar texto</Boton><Boton tipo="chico" icono="copia" onClick={() => navigator.clipboard.writeText(ligaDesde('historia', sitio)).then(() => di('Pégala en el sticker de enlace, y en Dinero vas a ver cuántos llegaron.'))}>Liga para el sticker</Boton>
               {de === 'propuestas' && <><Boton tipo="chico" onClick={() => haz(() => datos.modelo({ nuevo: true, id: `semana-${Date.now().toString(36)}`, nombre: titulo, dice: 'La lámpara de la semana.', codigo: L.codifica(x.d), diseno: x.d, centavos: p.centavos, colores: [...new Set(x.d.colores)].slice(0, 1), fotos: [], existencias: null, activo: false, orden: b.modelos.length + 1 }), 'Quedó en Lámparas, apagada hasta que la prendas.').then((r) => r !== false && ve('lamparas'))}>Venderla</Boton><Boton tipo="chico" onClick={() => haz(() => datos.publicaDelEstudio({ codigo: L.codifica(x.d), diseno: x.d, nombre: titulo.slice(0, 24) }), 'Ya prende una luz del gato.')}>Ponerla en el gato</Boton><Boton tipo="chico" onClick={() => (setVuelta(vuelta + 1), setCual(0), setT({}))}>Otras diez</Boton></>}</div></>}
         </div>
       </div>

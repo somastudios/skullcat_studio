@@ -52,7 +52,7 @@ export const panel = {
   async carga() {
     await rpc('pone_al_dia').catch(() => {})
     const hace = new Date(Date.now() - 400 * 864e5).toISOString()
-    const [yo, ajustes, colores, rollos, movimientos, modelos, cobros, pedidos, clientes, disenos, gastos, equipo, puentes, ordenes, mensajes] = await Promise.all([
+    const [yo, ajustes, colores, rollos, movimientos, modelos, cobros, pedidos, clientes, disenos, gastos, equipo, puentes, ordenes, mensajes, ligas] = await Promise.all([
       this.sesion(),
       q(sb.from('ajustes').select('clave,valor')),
       q(sb.from('colores').select('*').order('numero')),
@@ -68,6 +68,7 @@ export const panel = {
       q(sb.from('puentes').select('id,nombre,visto_en,estado,activo').eq('activo', true)),
       q(sb.from('ordenes').select('*').in('estado', ['pedida', 'tomada', 'imprimiendo', 'error']).order('id', { ascending: false }).limit(20)),
       q(sb.from('mensajes').select('*').is('pedido_id', null).limit(500)),
+      q(sb.from('ligas').select('*').order('creada_en')),
     ])
     for (const p of pedidos) {
       p.partidas.sort((a, b) => a.id - b.id)
@@ -79,7 +80,7 @@ export const panel = {
       }
     }
     for (const r of rollos) (r.quedan = +r.quedan), (r.gramos = +r.gramos)
-    return { yo, ajustes: Object.fromEntries(ajustes.map((a) => [a.clave, a.valor])), colores, rollos, movimientos, modelos, cobros, pedidos, clientes, disenos, gastos, equipo, puentes, ordenes, mensajes }
+    return { yo, ajustes: Object.fromEntries(ajustes.map((a) => [a.clave, a.valor])), colores, rollos, movimientos, modelos, cobros, pedidos, clientes, disenos, gastos, equipo, puentes, ordenes, mensajes, ligas }
   },
   pasaA: (id, estado, motivo) => rpc('pasa_a', { p_pedido: id, p_estado: estado, p_motivo: motivo || null }),
   empieza: (id, rollo) => rpc('empieza_pieza', { p_pieza: id, p_rollo: rollo || null }),
@@ -123,6 +124,10 @@ export const panel = {
     return id ? q(sb.from('rollos').update(resto).eq('id', id)) : q(sb.from('rollos').insert({ ...resto, gramos, quedan: quedan ?? gramos }))
   },
   ajustaRollo: (id, quedan, nota) => rpc('ajusta_rollo', { p_rollo: id, p_quedan: quedan, p_nota: nota || '' }),
+  afluencia: (desde) => rpc('afluencia', { p_desde: desde }),
+  liga: (x) => q(sb.from('ligas').insert(x)),
+  quitaLiga: (clave) => q(sb.from('ligas').delete().eq('clave', clave)),
+  respaldo: () => rpc('respaldo'),
   gasto: (x) => q(sb.from('gastos').insert(x)),
   quitaGasto: (id) => q(sb.from('gastos').delete().eq('id', id)),
   modera: (id, x) => q(sb.from('disenos').update(x).eq('id', id)),
