@@ -1,0 +1,7 @@
+{
+  "nube": "https://utvcssgvtsnmmzepdbgj.supabase.co",
+  "clave": "puente_…  la que te dio el panel en Ajustes, Impresora",
+  "impresora": { "ip": "192.168.1.50", "codigo": "el que sale en la pantalla de la impresora, en Red" },
+  "laminador": "",
+  "perfiles": { "maquina": "", "proceso": "", "filamento": "" }
+}
