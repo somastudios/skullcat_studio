@@ -5,7 +5,7 @@ import { app, cambiaMia, disenoDe, modeloDe, oye } from './app.js'
 import { abrePedido, alaCaja } from './pedido.js'
 import { abreFotos } from './fotos.js'
 import { buscaLetras } from './letras.js'
-import { irA, mideSecciones } from './coreografia.js'
+import { irA, marca, mideSecciones } from './coreografia.js'
 import { trazaDibujo } from './lamina.js'
 import { $, $$, cm, escapa, pesos, vibra } from './util.js'
 import { suena } from './sonido.js'
@@ -43,11 +43,11 @@ export function pintaModelos() {
       <p class="cual"><span data-cual>${escapa(nombreColor(app.elegido[m.id]))}</span>${m.existencias > 0 ? `<span class="quedan">${m.existencias === 1 ? 'Queda una' : `Quedan ${m.existencias}`}</span>` : ''}</p>` : ''}</div>
       <div class="fila"><button class="sello" type="button" data-compra="${m.id}"${agotada ? ' disabled' : ''}>${agotada ? 'Se acabó' : 'Comprar'}</button>${m.diseno ? `<button class="raya" type="button" data-parte="${m.id}">Partir de esta</button>` : ''}</div>
     </div>
-    ${m.fotos.length ? `<button class="polaroid" type="button" data-fotos="${m.id}" style="--g:${[4, -3.5, 5, -4, 3][i % 5]}deg"><img src="${fotoDe(m.fotos[0])}" alt="" width="120" height="160" loading="lazy"><span>foto de verdad</span></button>` : ''}
+    ${m.fotos.length ? `<button class="polaroid" type="button" data-fotos="${m.id}" style="--g:${[4, -3.5, 5, -4, 3][i % 5]}deg"><img src="${m.diseno ? chicaDe(m.fotos[0]) : fotoDe(m.fotos[0])}" alt="" width="120" height="160" loading="lazy"><span>foto de verdad</span></button>` : ''}
     </article>`
   }).join('')
   $('#teatro').style.setProperty('--pasos', M.length)
-  $$('.repisa a', caja).forEach((a) => a.toggleAttribute('aria-current', a.hash === '#' + app.aqui))
+  marca(app.aqui)
   if (!app.escena)
     for (const m of M) if (m.diseno) {
       const c = Object.assign(document.createElement('canvas'), { className: 'quieta', width: 720, height: 760 })
@@ -61,7 +61,7 @@ export function pintaModelos() {
   document.fonts.load('700 100px Esténcil').finally(() => app.escena?.calienta(M.map((m) => disenoDe(m.id)), M.flatMap((m) => mitades(m.hoy ? 'hoy' : m.nombre))))
 }
 export { fotoDe } from '../comun/fotos.js'
-import { fotoDe } from '../comun/fotos.js'
+import { chicaDe, fotoDe } from '../comun/fotos.js'
 
 /** Parte de una lámpara que ya existe y la lleva al taller. */
 export function parteDe(d, { nombre = '', padre = null, mueve = true } = {}) {

@@ -107,7 +107,11 @@ function telon(id) {
   if (!t) return
   t.dataset.va = id === 'portada' ? 'portada' : esLampara(id) ? 'lamparas' : 'fuera'
   for (const f of $$('.ficha', t)) f.classList.toggle('va', f.id === id)
-  for (const a of $$('.repisa a', t)) a.toggleAttribute('aria-current', a.hash === '#' + id)
+  marca(id)
+}
+/** En la repisa, cuál está prendida. */
+export function marca(id) {
+  for (const a of $$('.repisa a')) a.hash === '#' + id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')
 }
 /** Una parada nueva: primero los textos, y si la escena está libre, también ella. */
 function entra(id) {
