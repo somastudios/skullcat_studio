@@ -225,6 +225,7 @@ create table public.piezas (
   creado_en timestamptz not null default now()
 );
 create index piezas_partida on public.piezas (partida_id);
+create unique index una_pieza_a_la_vez on public.piezas ((true)) where estado = 'imprimiendo'; -- hay una impresora
 create index piezas_rollo on public.piezas (rollo_id);
 create index piezas_vivas on public.piezas (creado_en) where estado in ('en_cola', 'imprimiendo');
 

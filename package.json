@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "pruebas": "node pruebas/motor.mjs && node herramientas/sql_lab.mjs supabase/migrations --pruebas pruebas/base.sql"
+    "pruebas": "node pruebas/motor.mjs && node pruebas/panel.mjs && node herramientas/sql_lab.mjs supabase/migrations --pruebas pruebas/base.sql && node --no-warnings pruebas/servidor.mjs",
+    "pruebas:pagina": "node pruebas/pagina.mjs",
+    "pruebas:laminador": "node pruebas/laminar.mjs",
+    "siembra": "node herramientas/siembra.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
@@ -19,6 +22,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
     "@vitejs/plugin-react": "^6.4.0",
+    "mercadopago": "^3.7.0",
     "vite": "^8.4.5"
   }
 }

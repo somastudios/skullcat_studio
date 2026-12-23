@@ -40,7 +40,7 @@ export const panel = {
     return yo || { fuera: true, correo: session.user.email }
   },
   async entra(correo, clave) {
-    const { error } = await sb.auth.signInWithPassword({ email: correo.trim(), password: clave })
+    const { error } = await sb.auth.signInWithPassword({ email: correo.trim().toLowerCase(), password: clave })
     if (error) throw new Error(error.status === 400 ? 'Ese correo y esa contraseña no van juntos.' : traduce(error).message)
     return this.sesion()
   },
@@ -97,7 +97,7 @@ export const panel = {
   mensaje: (x) => q(sb.from('mensajes').insert(x)),
   cliente: (id, x) => q(sb.from('clientes').update(x).eq('id', id)),
   ajusta: (clave, valor) => q(sb.from('ajustes').upsert({ clave, valor, publico: ['negocio', 'tarifas', 'envio', 'tiempos', 'capacidad', 'gato', 'textos'].includes(clave) })),
-  modelo: (x) => q(sb.from('modelos').upsert(x)),
+  modelo: ({ nuevo, ...x }) => q(nuevo ? sb.from('modelos').insert(x) : sb.from('modelos').update(x).eq('id', x.id)),
   async sube(archivo) {
     const ruta = `${crypto.randomUUID()}.${(archivo.name.split('.').pop() || 'bin').toLowerCase()}`
     await q(sb.storage.from('modelos').upload(ruta, archivo, { contentType: archivo.type || 'application/octet-stream' }))
@@ -113,7 +113,7 @@ export const panel = {
   gasto: (x) => q(sb.from('gastos').insert(x)),
   quitaGasto: (id) => q(sb.from('gastos').delete().eq('id', id)),
   modera: (id, x) => q(sb.from('disenos').update(x).eq('id', id)),
-  publicaDelEstudio: (x) => servidor('del_estudio', x),
+  publicaDelEstudio: (x) => rpc('publica_del_estudio', { p: x }),
   cobro: (forma, x) => q(sb.from('cobros').update(x).eq('forma', forma)),
   guardaClave: (forma, clave, firma) => servidor('guarda_clave', { forma, clave, firma }),
   pruebaClave: (forma) => servidor('prueba_clave', { forma }),

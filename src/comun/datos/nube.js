@@ -33,6 +33,8 @@ async function pide(ruta, cuerpo, { intentos = 1, ms = 15000 } = {}) {
 }
 const rpc = (f, a, o) => pide('/rest/v1/rpc/' + f, a, o)
 const servidor = (accion, a, o) => pide('/functions/v1/tienda', { accion, ...a }, o)
+/** La raíz del sitio, para que Mercado Pago sepa a dónde regresar. */
+const sitio = () => location.href.split(/[?#]/)[0].replace(/(?:(?:sigue|l|panel)\/)?(?:index\.html)?$/, '')
 
 export const pagina = {
   tienda: () => rpc('tienda', {}, { intentos: 2 }),
@@ -43,8 +45,8 @@ export const pagina = {
   sigue: (token) => rpc('seguir', { p_token: token }, { intentos: 2 }),
   publica: (x) => servidor('publicar', x),
   // la llave hace que un reintento sea el mismo pedido
-  pide: (x) => servidor('pedir', x, { intentos: 3, ms: 25000 }),
-  paga: (token) => servidor('pagar', { token }, { ms: 25000 }),
+  pide: (x) => servidor('pedir', { ...x, sitio: sitio() }, { intentos: 3, ms: 25000 }),
+  paga: (token) => servidor('pagar', { token, sitio: sitio() }, { ms: 25000 }),
   async comprobante(token, archivo) {
     const { url, ruta } = await servidor('comprobante', { token, tipo: archivo.type || 'image/jpeg' })
     const r = await fetch(url, { method: 'PUT', headers: { 'Content-Type': archivo.type || 'image/jpeg' }, body: archivo }).catch(() => null)

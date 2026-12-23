@@ -52,6 +52,10 @@ export const COLORES = [
   { id: 'naranja', nombre: 'Naranja', plastico: '#ea6a2c', luz: '#ff6414', orilla: '#a51a02' },
   { id: 'blanco', nombre: 'Blanco', plastico: '#ece4d2', luz: '#f6cf8c', orilla: '#a06a2e' },
 ]
+/** Los colores que agregó el estudio, con su número: el código de una lámpara los guarda por número. */
+export function agregaColores(lista) {
+  for (const c of [...lista].sort((x, y) => x.numero - y.numero)) if (c.numero === COLORES.length && !COLORES.some((k) => k.id === c.id)) COLORES.push({ id: c.id, nombre: c.nombre, plastico: c.plastico, luz: c.luz, orilla: c.orilla })
+}
 export const colorDe = (id) => COLORES.find((c) => c.id === id) || COLORES[4]
 
 // ── La silueta ──────────────────────────────────────────────────────────────────────────────

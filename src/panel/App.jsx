@@ -92,8 +92,7 @@ function Taller({ yo, alSalir }) {
   const trae = useCallback(async () => {
     try {
       const x = await datos.carga()
-      // los colores que agregó el estudio entran al motor con su número
-      for (const c of x.colores) if (!L.COLORES.some((k) => k.id === c.id) && c.numero === L.COLORES.length) L.COLORES.push(c)
+      L.agregaColores(x.colores)
       const nuevos = antes.current && x.pedidos.filter((p) => p.origen === 'pagina' && !antes.current.has(p.id))
       antes.current = new Set(x.pedidos.map((p) => p.id))
       setB(x)

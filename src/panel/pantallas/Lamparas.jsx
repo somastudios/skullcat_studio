@@ -58,7 +58,7 @@ function Editor({ x, setX, b, haz }) {
     if (!x.colores.length) return setMal('Escoge en qué colores se vende.')
     const id = x.id || x.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
     const { nuevo, creado_en, ...m } = x
-    if ((await haz(() => datos.modelo({ ...m, id, orden: m.orden ?? b.modelos.length + 1 }), nuevo ? `${x.nombre} ya está en la página.` : 'Guardado, la página ya lo trae.')) !== false) setX(null)
+    if ((await haz(() => datos.modelo({ ...m, nuevo, id, orden: m.orden ?? b.modelos.length + 1 }), nuevo ? `${x.nombre} ya está en la página.` : 'Guardado, la página ya lo trae.')) !== false) setX(null)
   }
   const costo = plan && L.cuesta(plan, b.ajustes.costos)
   return (

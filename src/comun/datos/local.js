@@ -1,6 +1,7 @@
 /* El modo de ejemplo: el negocio completo adentro de este navegador
    Sirve para enseñarlo: pides una lámpara en la página y te cae en el panel, con las mismas reglas que la base.
    Los clientes y pedidos que trae son inventados y así se dicen. Nada sale de aquí. */
+import { reparo } from '../palabras.js'
 import * as L from '../../../motor/index.js'
 import { AJUSTES, COBROS, DEL_ESTUDIO } from './de-fabrica.js'
 import { ABIERTOS, inicioSemana, pagado, piezasDe, puede } from '../reglas.js'
@@ -51,20 +52,7 @@ function guarda(avisa = true) {
 export const oye = (f) => (oyentes.add(f), () => oyentes.delete(f))
 
 // ── Cómo se calcula una lámpara, igual que en el servidor ──
-export function calcula(d) {
-  const p = L.planea(d)
-  const letra = (k) => (p.piezas.length > 1 ? `Pieza ${'ABCDEFGH'[k]}` : 'Pantalla')
-  const c = L.cuesta(p, abre?.call ? (B?.ajustes?.costos ?? L.COSTOS) : L.COSTOS)
-  return {
-    gramos: +(p.gramos + p.base.gramos).toFixed(1),
-    minutos: Math.round((p.segundos + p.base.segundos) / 60),
-    costo: c.total,
-    piezas: [
-      ...p.piezas.map((z, k) => ({ nombre: letra(k), colores: z.colores, gramos: +z.gramos.toFixed(1), minutos: Math.round(z.segundos / 60), capas: z.capas })),
-      { nombre: 'Base', colores: ['base'], gramos: +p.base.gramos.toFixed(1), minutos: Math.round(p.base.segundos / 60), capas: Math.round(p.base.alto / 0.2) },
-    ],
-  }
-}
+export const calcula = (d) => L.partida(d, B?.ajustes?.costos)
 
 let n = 0
 const id = () => (B.ultimo = (B.ultimo || 100) + 1)
@@ -173,6 +161,7 @@ export const pagina = {
     guarda()
   },
   async publica(x) {
+    for (const t of [x.nombre, x.autor, x.dedicatoria]) if (reparo(t)) no(reparo(t))
     abre()
     if (!L.descifra(x.codigo)) no('Esa lámpara no se pudo leer')
     const d = { id: uuid(), codigo: x.codigo, nombre: (x.nombre || '').slice(0, 24), autor: (x.autor || '').slice(0, 20), dedicatoria: (x.dedicatoria || '').slice(0, 140), padre: x.padre || null, puesto: x.al_gato === false ? null : Math.max(0, ...B.disenos.map((q) => q.puesto || 0)) + 1, del_estudio: false, visible: true, revisado: false, gustos: 0, reportes: 0, creado_en: ahora() }
@@ -289,6 +278,7 @@ export const panel = {
   empieza: con((i, rollo) => {
     const { p, z } = pieza(i)
     if (!['en_cola', 'imprimiendo', 'acabados'].includes(p.estado)) no('Ese pedido todavía no está en la cola')
+    if (B.pedidos.some((q) => q.partidas.some((k) => k.piezas.some((w) => w.estado === 'imprimiendo')))) no('La impresora todavía tiene otra pieza, dinos primero cómo salió')
     const r = B.rollos.find((k) => k.id === rollo)
     if (r && r.quedan < z.gramos) no(`A ese rollo le quedan ${Math.round(r.quedan)} g y la pieza lleva ${Math.round(z.gramos)}`)
     Object.assign(z, { estado: 'imprimiendo', empezo_en: ahora(), rollo_id: rollo || null, capa: 0 })
@@ -360,7 +350,7 @@ export const panel = {
   }),
   cliente: con((i, x) => void Object.assign(B.clientes.find((c) => c.id === i), x)),
   ajusta: con((clave, valor) => void (B.ajustes[clave] = valor)),
-  modelo: con((x) => {
+  modelo: con(({ nuevo, ...x }) => {
     const m = B.modelos.find((k) => k.id === x.id)
     if (m) Object.assign(m, x)
     else B.modelos.push({ existencias: null, fotos: [], colores: [], activo: true, orden: B.modelos.length + 1, dice: '', diseno: null, codigo: null, gramos: null, minutos: null, creado_en: ahora(), ...x })

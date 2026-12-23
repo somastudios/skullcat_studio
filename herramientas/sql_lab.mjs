@@ -53,7 +53,7 @@ function buscarPaquete() {
   return null;
 }
 
-async function cargarPGlite() {
+export async function cargarPGlite() {
   const dir = buscarPaquete();
   if (!dir) {
     console.error('No encontré PGlite. Instálalo una vez con:\n  npm i --prefix ~/.soma/lab @electric-sql/pglite\n' +
@@ -76,7 +76,7 @@ async function cargarPGlite() {
 const ROLES = ['anon', 'authenticated', 'service_role', 'authenticator', 'supabase_admin',
   'supabase_auth_admin', 'supabase_storage_admin', 'dashboard_user'];
 
-const ENTORNO = `
+export const ENTORNO = `
 create schema if not exists auth;
 create schema if not exists extensions;
 create schema if not exists soma;
@@ -106,7 +106,7 @@ set search_path = public, extensions;
 `;
 
 // Extensiones de Supabase que el lab no tiene: se omiten con aviso en vez de tronar.
-function prepararMigracion(sql, avisos, archivo) {
+export function prepararMigracion(sql, avisos, archivo) {
   return sql.replace(/create\s+extension\s+(if\s+not\s+exists\s+)?"?([\w-]+)"?[^;]*;/gi, (texto, _si, nombre) => {
     const n = NOMBRE_EXT[nombre.toLowerCase()] || nombre.toLowerCase();
     if (EXTENSIONES.includes(n) || n === 'plpgsql') return texto;
@@ -341,4 +341,4 @@ async function main() {
   process.exit(roto || fallidas ? 1 : 0);
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) main().catch((e) => { console.error(e); process.exit(1); });

@@ -21,11 +21,15 @@ begin
   if v_n > p_tope then raise exception 'Muchos intentos seguidos, espera un poco' using errcode = 'P0429'; end if;
 end $$;
 
-/* De dónde viene la llamada, para los límites. No se guarda en ningún otro lado. */
+/* De dónde viene la llamada, para los límites. Se guarda revuelta: sirve para contar, no para saber quién es. */
 create function privado.origen() returns text
 language sql stable set search_path = '' as $$
-  select coalesce(split_part(nullif(current_setting('request.headers', true), '')::json ->> 'x-forwarded-for', ',', 1), 'sin-ip')
+  select left(encode(sha256(convert_to(coalesce(h ->> 'cf-connecting-ip', split_part(h ->> 'x-forwarded-for', ',', 1), 'sin-ip'), 'UTF8')), 'hex'), 20)
+  from (select nullif(current_setting('request.headers', true), '')::json as h) x
 $$;
+/* El mismo freno, para el servidor. */
+create function public.frena(p_clave text, p_tope int, p_segundos int) returns void
+language sql security definer set search_path = '' as $$ select privado.limita(p_clave, p_tope, p_segundos) $$;
 
 create function privado.semana() returns timestamptz
 language sql stable set search_path = '' as $$
@@ -170,7 +174,7 @@ begin
   select * into v from public.pedidos where llave = (p ->> 'llave')::uuid;
   if found then return v; end if;
   perform privado.vence();
-  if v_tel !~ '^[0-9]{10}$' then raise exception 'El teléfono debe tener 10 dígitos' using errcode = 'P0422'; end if;
+  if v_tel !~ '^[0-9]{10}$' or (v_origen = 'pagina' and v_tel ~ '^(.)\1{9}$') then raise exception 'El teléfono debe tener 10 dígitos' using errcode = 'P0422'; end if;
   if p ->> 'forma' = 'efectivo' and v_entrega = 'envio' then raise exception 'En efectivo solo si pasas por ella' using errcode = 'P0422'; end if;
   if length(btrim(coalesce(p #>> '{cliente,nombre}', ''))) < 2 then raise exception 'Falta tu nombre' using errcode = 'P0422'; end if;
   if jsonb_typeof(p -> 'partidas') is distinct from 'array' or jsonb_array_length(p -> 'partidas') not between 1 and 12 then raise exception 'Un pedido lleva de 1 a 12 lámparas distintas' using errcode = 'P0422'; end if;
@@ -286,19 +290,19 @@ begin
     update public.avisos_pago set resultado = 'sin pedido' where forma = p_forma and evento = p_evento;
     return 'sin pedido';
   end if;
-  if p_estado = 'aprobado' and p_centavos < ceil(v_total * coalesce((privado.ajuste('cobro') ->> 'anticipo_pct')::int, 100) / 100.0) then
+  select id, estado into v_id, v_antes from public.pagos where forma = p_forma and proveedor_id = p_proveedor_id for update;
+  if v_antes is distinct from 'aprobado' and p_estado = 'aprobado' and p_centavos < ceil(v_total * coalesce((privado.ajuste('cobro') ->> 'anticipo_pct')::int, 100) / 100.0) then
     update public.avisos_pago set resultado = 'el monto no cuadra' where forma = p_forma and evento = p_evento;
     insert into public.historial (pedido_id, que, detalle, quien) values (p_pedido, 'pago_raro', 'Llegó un pago de ' || privado.pesos(p_centavos) || ' y se esperaban ' || privado.pesos(v_total), null);
     return 'el monto no cuadra';
   end if;
-  select id, estado into v_id, v_antes from public.pagos where forma = p_forma and proveedor_id = p_proveedor_id for update;
   if v_id is null then
     insert into public.pagos (pedido_id, forma, estado, centavos, proveedor_id, modo, aprobado_en) values (p_pedido, p_forma, p_estado, p_centavos, p_proveedor_id, p_modo, case when p_estado = 'aprobado' then now() end) returning id into v_id;
   elsif v_antes = 'aprobado' and p_estado in ('pendiente', 'en_revision', 'rechazado') then
     update public.avisos_pago set resultado = 'llegó tarde' where forma = p_forma and evento = p_evento;
     return 'llegó tarde';
-  else
-    update public.pagos set estado = p_estado, aprobado_en = case when p_estado = 'aprobado' then coalesce(aprobado_en, now()) else aprobado_en end where id = v_id;
+  else -- si devolvieron una parte, el pago vale lo que quedó
+    update public.pagos set estado = p_estado, centavos = case when p_estado = 'aprobado' then p_centavos else centavos end, aprobado_en = case when p_estado = 'aprobado' then coalesce(aprobado_en, now()) else aprobado_en end where id = v_id;
   end if;
   if p_estado is distinct from v_antes then insert into public.historial (pedido_id, que, detalle, quien) values (p_pedido, 'pago_' || p_estado, '', null); end if;
   perform privado.revisa_pagado(p_pedido);
@@ -394,6 +398,7 @@ begin
   select x.pedido_id into v_pedido from public.piezas q join public.partidas x on x.id = q.partida_id where q.id = p_pieza;
   select estado into v_estado from public.pedidos where id = v_pedido for update;
   if v_estado not in ('en_cola', 'imprimiendo', 'acabados') then raise exception 'Ese pedido todavía no está en la cola' using errcode = 'P0409'; end if;
+  if exists (select 1 from public.piezas where estado = 'imprimiendo') then raise exception 'La impresora todavía tiene otra pieza, dinos primero cómo salió' using errcode = 'P0409'; end if;
   select * into z from public.piezas where id = p_pieza for update;
   if p_rollo is not null then
     select * into r from public.rollos where id = p_rollo and activo;
@@ -467,18 +472,30 @@ begin
 end $$;
 
 -- ═══ El gato: publicar ══════════════════════════════════════════════════════════════════════
-/* El servidor ya revisó que el código sea de una lámpara y que el texto se pueda leer en voz alta. */
-create function public.publica(p jsonb, p_origen text default 'sin-ip') returns jsonb
+create function privado.prende_luz(p jsonb, p_estudio boolean) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare v public.disenos;
 begin
-  perform privado.limita('publica:' || p_origen, 8, 3600);
   perform pg_advisory_xact_lock(7291); -- los lugares se reparten de uno en uno
-  insert into public.disenos (codigo, diseno, nombre, autor, dedicatoria, padre, puesto)
-  values (p ->> 'codigo', p -> 'diseno', left(btrim(coalesce(p ->> 'nombre', '')), 24), left(btrim(coalesce(p ->> 'autor', '')), 20), left(btrim(coalesce(p ->> 'dedicatoria', '')), 140),
-    (select id from public.disenos where id = (p ->> 'padre')::uuid), case when coalesce((p ->> 'al_gato')::boolean, true) then (select coalesce(max(puesto), 0) + 1 from public.disenos) end)
+  insert into public.disenos (codigo, diseno, nombre, autor, dedicatoria, padre, del_estudio, revisado, puesto)
+  values (p ->> 'codigo', p -> 'diseno', left(btrim(coalesce(p ->> 'nombre', '')), 24), case when p_estudio then 'Skullcat Studio' else left(btrim(coalesce(p ->> 'autor', '')), 20) end, left(btrim(coalesce(p ->> 'dedicatoria', '')), 140),
+    (select id from public.disenos where id = (p ->> 'padre')::uuid), p_estudio, p_estudio, case when coalesce((p ->> 'al_gato')::boolean, true) then (select coalesce(max(puesto), 0) + 1 from public.disenos) end)
   returning * into v;
   return jsonb_build_object('id', v.id, 'puesto', v.puesto);
+end $$;
+/* Desde la página: el servidor ya revisó que el código sea de una lámpara y que el texto se pueda leer en voz alta. */
+create function public.publica(p jsonb, p_origen text default 'sin-ip') returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform privado.limita('publica:' || p_origen, 8, 3600);
+  return privado.prende_luz(p, false);
+end $$;
+/* Desde el panel, la lámpara de la semana. */
+create function public.publica_del_estudio(p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform privado.exige_equipo();
+  return privado.prende_luz(p, true);
 end $$;
 
 -- ═══ Claves de cobro ════════════════════════════════════════════════════════════════════════
@@ -608,11 +625,11 @@ begin
   end loop;
 end $$;
 grant execute on function public.tienda(), public.gato(int, int), public.lampara(uuid), public.me_gusta(uuid, text), public.reportar(uuid, text, text), public.seguir(uuid) to anon, authenticated;
-grant execute on function public.crea_pedido(jsonb, text), public.registra_pago(bigint, public.forma_pago, text, public.estado_pago, int, text, text, jsonb), public.deja_comprobante(uuid, text), public.publica(jsonb, text),
+grant execute on function public.frena(text, int, int), public.crea_pedido(jsonb, text), public.registra_pago(bigint, public.forma_pago, text, public.estado_pago, int, text, text, jsonb), public.deja_comprobante(uuid, text), public.publica(jsonb, text),
   public.guarda_clave(public.forma_pago, text, text), public.lee_clave(public.forma_pago), public.quita_clave(public.forma_pago), public.apunta_prueba(public.forma_pago, text),
   public.arranca(uuid, text, text), public.mete_al_equipo(uuid, text, public.rol_equipo), public.puente_late(text, jsonb), public.puente_cuenta(text, bigint, text, int, int, text) to service_role;
 grant execute on function public.pedido_a_mano(jsonb), public.revisa_comprobante(bigint, boolean, text), public.cobra(bigint, int, public.forma_pago, text), public.devuelve(bigint, int, text), public.pasa_a(bigint, public.estado_pedido, text),
   public.empieza_pieza(bigint, bigint), public.termina_pieza(bigint), public.falla_pieza(bigint, numeric, text), public.ajusta_rollo(bigint, numeric, text), public.pone_existencias(text, int), public.pone_al_dia(),
-  public.manda_imprimir(bigint, bigint, boolean), public.ordena(bigint, text), public.crea_puente(text) to authenticated;
+  public.manda_imprimir(bigint, bigint, boolean), public.ordena(bigint, text), public.crea_puente(text), public.publica_del_estudio(jsonb) to authenticated;
 grant execute on function privado.es_equipo(), privado.es_dueno() to authenticated, anon;
 grant select, insert, update, delete on all tables in schema public to service_role;

@@ -29,10 +29,8 @@ export default function Venta() {
     const tel = f.telefono.replace(/\D/g, '').slice(-10)
     const partidas = x.map((q) => {
       const d = q.diseno && L.sanea({ ...q.diseno, colores: q.medida ? q.diseno.colores : [q.color] })
-      const p = d && L.planea(d)
-      const c = p ? L.cuesta(p, b.ajustes.costos).total : 0
-      const piezas = p ? [...p.piezas.map((z, i) => ({ nombre: p.piezas.length > 1 ? `Pieza ${'ABCDEFGH'[i]}` : 'Pantalla', colores: z.colores, gramos: z.gramos, minutos: Math.round(z.segundos / 60), capas: z.capas })), { nombre: 'Base', colores: ['base'], gramos: p.base.gramos, minutos: Math.round(p.base.segundos / 60), capas: Math.round(p.base.alto / 0.2) }] : []
-      return { tipo: q.medida ? 'medida' : 'modelo', modelo_id: q.medida ? undefined : q.id, codigo: q.medida ? q.codigo : d ? L.codifica(d) : undefined, nombre: q.nombre, color: q.color, colores: q.medida ? q.colores : [q.color], cantidad: q.n, precio: q.centavos, costo: c, gramos: p ? p.gramos + p.base.gramos : 0, minutos: p ? Math.round((p.segundos + p.base.segundos) / 60) : 0, diseno: d, piezas }
+      const c = d ? L.partida(d, b.ajustes.costos) : { gramos: 0, minutos: 0, costo: 0, piezas: [] }
+      return { tipo: q.medida ? 'medida' : 'modelo', modelo_id: q.medida ? undefined : q.id, codigo: q.medida ? q.codigo : d ? L.codifica(d) : undefined, nombre: q.nombre, color: q.color, colores: q.medida ? q.colores : [q.color], cantidad: q.n, precio: q.centavos, diseno: d, ...c }
     })
     const r = await haz(() => datos.pedidoAMano({ llave: crypto.randomUUID(), origen: f.modo === 'mano' ? 'bazar' : 'panel', cliente: { nombre: f.nombre.trim() || 'Venta de mostrador', telefono: tel.length === 10 ? tel : '0000000000' }, entrega: f.modo === 'mano' ? 'mano' : 'recoger', forma: f.forma, descuento: desc, partidas, cobrado: cobrar, entregado: f.modo === 'mano' }), f.modo === 'mano' ? `Vendida, ${pesos(cobrar)}.` : 'Ya está en los pedidos.')
     if (r === false) return
