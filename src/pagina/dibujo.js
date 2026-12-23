@@ -1,102 +1,74 @@
-/* Dibujar: la línea se acomoda, da la vuelta, se imprime en tinta, se va la luz del cuarto y se prende la suya */
+/* Dibujar: la línea se acomoda en la hoja, da la vuelta, se imprime y se prende. Y alrededor se para un pueblo */
 import * as L from '../../motor/index.js'
 import { app, cambiaMia, di, oye } from './app.js'
-import { irA, luz, mideSecciones, repon } from './coreografia.js'
-import { ENCUADRE } from './encuadres.js'
+import { irA, luz } from './coreografia.js'
+import { aMundo, proyecta } from './encuadres.js'
 import { corre, pluma, trazador } from './pluma.js'
 import { suena } from './sonido.js'
 import { $, anima, calma, espera, manual, tope, vibra } from './util.js'
+import { muestra, quita, traeMotor } from './vivo.js'
 
 const zona = $('#zona')
 const tinta = $('#tinta')
 const cx = tinta.getContext('2d')
 const PIEL = { textura: 'tejida', densidad: 90, relieve: 1.2, pliegue: 1, base: 'cilindro' }
+const DICE = { titulo: 'Dibuja la tuya', abajo: 'Una línea con el dedo, de abajo hacia arriba. De ahí sale tu lámpara.' }
 let tocada = false
-let eje = null // de dónde a dónde va la raya punteada
 
+/** El papel para dibujar queda justo donde cabe la lámpara más grande. */
 export function acomodaZona() {
-  const e = app.escena
-  if (!e) return
-  // Donde cabe la lámpara más grande, con aire para el dedo. Se calcula con la cámara de la portada aunque ahorita esté en otro lado
-  const [[x0], [x1, y1], [, yA], [, py], [vidrio], g0, g1] = e.supone(ENCUADRE.portada(), [[-125, 0], [125, 30], [0, 298], [66, L.ALTO_BASE.cilindro + 4], [30, 90], [0, 172], [0, 292]])
-  eje = [g0, g1]
-  const caja = { left: x0 + 'px', width: x1 - x0 + 'px', top: yA + 'px', height: y1 - yA + 'px', right: 'auto', bottom: 'auto' }
+  if (!app.cuaderno) return
+  const [x0] = proyecta(-122, 0)
+  const [x1, y1] = proyecta(122, 20)
+  const [, yA] = proyecta(0, 296)
+  const [, py] = proyecta(66, L.ALTO_BASE.cilindro + 6)
+  const [vidrio] = proyecta(36, 90)
+  const caja = { left: x0 + 'px', width: x1 - x0 + 'px', top: yA + 'px', height: y1 - yA + 'px' }
   Object.assign(zona.style, caja)
-  Object.assign(tinta.style, caja)
   const k = Math.min(2, devicePixelRatio || 1)
   tinta.width = (x1 - x0) * k
   tinta.height = (y1 - yA) * k
   cx.setTransform(k, 0, 0, k, -x0 * k, -yA * k) // se dibuja en coordenadas de la ventana
   const p = $('#pista')
   p.style.bottom = y1 - py + 2 + 'px'
-  p.style.right = 'auto'
-  p.style.left = Math.max(vidrio + 9, x1 - p.offsetWidth) - x0 + 'px' // al lado del foco, nunca encima
-  if (!app.dibujada && app.modo === 'normal') guia()
-  else borra()
+  p.style.left = vidrio + 8 - x0 + 'px' // al lado del foco, nunca encima
 }
-// Cambió lo que queda libre (otro título, otros botones, la letra que apenas llegó): el papel y la cámara se van juntos a su lugar
-oye('hueco', () => {
-  if (app.trazando) return
-  acomodaZona()
-  if (app.escena && app.aqui === 'portada' && app.modo === 'normal' && !app.ocupada) app.escena.encuadra(ENCUADRE.portada())
-})
 export const borra = () => {
   cx.save()
   cx.setTransform(1, 0, 0, 1, 0, 0)
   cx.clearRect(0, 0, tinta.width, tinta.height)
   cx.restore()
 }
-
-/** El eje punteado, como en un plano. */
-export function guia(alfa = 1) {
-  borra()
-  if (!eje) return
-  const [[x, y], [, ya]] = eje
-  cx.save()
-  cx.globalAlpha = 0.6 * alfa
-  cx.strokeStyle = '#2a160b'
-  cx.lineWidth = 1.6
-  cx.setLineDash([9, 6, 2, 6])
-  cx.beginPath()
-  cx.moveTo(x, y)
-  cx.lineTo(x + 0.6, ya)
-  cx.stroke()
-  cx.restore()
-}
-
 export function dice(texto) {
   const p = $('#pista')
   p.lastElementChild.textContent = texto
   p.style.opacity = 1
-  guia()
+  borra()
 }
-export function titulo(texto) {
-  const t = $('#titulo')
-  if (t.textContent === texto) return
-  t.classList.add('sale')
-  setTimeout(() => {
-    ponTitulo(texto)
-    t.classList.remove('sale')
-    mideSecciones()
-  }, calma ? 0 : 230)
-}
-/** Un mensaje puede traer hasta 140 letras: entre más largo, más chico, para que le deje su lugar a la lámpara. */
-export function ponTitulo(texto) {
-  const t = $('#titulo')
-  t.textContent = texto
-  t.parentElement.style.setProperty('--chico', texto.length > 38 ? Math.max(0.46, Math.sqrt(38 / texto.length) * 0.96).toFixed(3) : 1)
+/** Lo que se lee abajo de la hoja: un título y una línea. */
+export function titulo(texto, abajo = '') {
+  const q = $('#tuya .pie')
+  const pon = () => {
+    $('#t-tuya').textContent = texto
+    $('#tuya-dice').textContent = abajo
+    q.classList.remove('cambia')
+  }
+  if (calma) return pon()
+  q.classList.add('cambia')
+  setTimeout(pon, 200)
 }
 
 trazador(zona, {
-  puede: () => !app.ocupada && !app.dibujada && !!app.escena && app.modo === 'normal',
+  puede: () => !app.ocupada && !app.dibujada && !!app.cuaderno && app.modo === 'normal' && app.aqui === 'tuya',
   alEmpezar() {
     app.trazando = tocada = true
-    guia()
+    borra()
+    traeMotor()
     $('#pista').style.opacity = 0
   },
   alMover(trazo, antes, adelante) {
     // se vuelve a pintar completa: así los puntos adivinados no dejan rastro
-    guia()
+    borra()
     pluma(cx, trazo)
     if (adelante.length) pluma(cx, [trazo[trazo.length - 1], ...adelante], { alfa: 0.75 })
     suena.raya(trazo[trazo.length - 1].v || 0)
@@ -105,52 +77,47 @@ trazador(zona, {
     app.trazando = false
     suena.raya(0)
     const ys = linea.map((p) => p.y)
-    if (Math.max(...ys) - Math.min(...ys) < 70) return dice('Te quedó muy corta, súbele un poco más.')
+    if (Math.max(...ys) - Math.min(...ys) < 60) return dice('te quedó muy corta, súbele más')
     if (app.duo) return di('mitad', aDiseno(linea))
-    deLinea(linea)
+    nace(aDiseno(linea), { linea })
   },
 })
 
 let vuelta = 0
 /** La mano también decide: si fue rápida, costillas; si se detuvo, gajos; si se fue de lado, gira. */
 function aDiseno(linea) {
-  const mm = linea.map((p) => app.escena.aMundo(p.x, p.y))
+  const mm = linea.map((p) => aMundo(p.x, p.y))
   const media = linea.reduce((s, p) => s + (p.v || 0), 0) / linea.length
-  const color = ['naranja', 'rosa', 'azul', 'gris', 'purpura', 'blanco'][vuelta++ % 6]
+  const color = ['naranja', 'rosa', 'azul', 'purpura', 'blanco', 'gris'][vuelta++ % 6]
   const inclina = Math.abs(mm[mm.length - 1][0]) - Math.abs(mm[0][0])
   const lados = Math.abs(inclina) > 30 ? 4 + (vuelta % 3) : 0
   const piel = media > 1.15 ? { textura: 'costilla', densidad: 84 } : media < 0.28 ? { textura: 'gajo', densidad: 44, relieve: 2 } : {}
   return L.resuelve(L.desdeLinea(mm, { ...PIEL, colores: [color], lados, marca: lados ? 0.3 : 0.35, giro: lados ? tope(Math.round(inclina * 1.4) + 36 * Math.sign(inclina), -120, 120) : 0, ...piel }))
 }
-const deLinea = (linea) => nace(aDiseno(linea), { linea })
 
 /** Una lámpara nueva. Con `linea`, la línea de la persona se acomoda y da la vuelta; sin ella, sale desde la base. */
-export async function nace(d, { linea = null, texto = 'Esa lámpara no existía hace un minuto.' } = {}) {
-  const e = app.escena
+export async function nace(d, { linea = null, texto = 'Esa lámpara no existía hace un minuto', abajo = 'Nadie más tiene una igual.' } = {}) {
+  if (app.aqui !== 'tuya') irA('tuya', { ya: true })
   app.ocupada = true
   tocada = true
+  const motor = traeMotor()
+  if (app.apagado) luz(true)
   $('#pista').style.opacity = 0
-  app.apagado = false
   app.padre = null
   app.autores = ''
-  $('#titulo').classList.add('sale')
-  e.luz(false)
-  e.ponGiro(0)
-  e.imprime(0, { ya: true })
-  e.pon(d, { ms: 0 })
-  tinta.style.visibility = ''
+  $('#tuya .pie').classList.add('cambia')
   const zb = L.ALTO_BASE[d.base]
-  if (!calma) {
+  if (!calma && app.cuaderno) {
     const c = L.silueta(d, 60)
-    const eje = e.proyecta(0, 0)[0]
+    const eje = proyecta(0, 0)[0]
     const lado = linea && linea.reduce((s, p) => s + p.x, 0) / linea.length < eje ? -1 : 1
     const alcanza = L.alcance(d, 0.5).max
-    const orilla = Array.from(c.r, (r, i) => e.proyecta(r * lado * (d.lados || d.planta ? alcanza : 1), zb + c.y[i] - c.y0))
+    const orilla = Array.from(c.r, (r, i) => proyecta(r * lado * (d.lados || d.planta ? alcanza : 1), zb + c.y[i] - c.y0))
     if (linea) {
       // 1. la tinta se corre un poquito en la fibra y la línea se acomoda en su lugar
       const sem = linea.length
-      await anima(230, (p) => {
-        guia(1 - p)
+      await anima(210, (p) => {
+        borra()
         pluma(cx, linea)
         corre(cx, linea, 1 - (1 - p) ** 3, sem)
       })
@@ -176,12 +143,12 @@ export async function nace(d, { linea = null, texto = 'Esa lámpara no existía 
     const m = L.superficie(d, { nu: N, nv: 26 })
     const col = (i) => Array.from({ length: 27 }, (_, j) => {
       const k = (j * N + (((i % N) + N) % N)) * 3
-      const [x, y] = e.proyecta(m.pos[k], zb + m.pos[k + 1], m.pos[k + 2])
+      const [x, y] = proyecta(m.pos[k], zb + m.pos[k + 1], m.pos[k + 2])
       return { x, y, z: m.pos[k + 2] }
     })
     const columnas = Array.from({ length: N }, (_, i) => col(i))
     const i0 = lado < 0 ? N / 2 : 0
-    await anima(820, (p) => {
+    await anima(780, (p) => {
       const q = p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2
       borra()
       const hasta = q * N
@@ -198,80 +165,96 @@ export async function nace(d, { linea = null, texto = 'Esa lámpara no existía 
     })
     vibra(8)
   }
-  // 3. sale capa por capa, primero en tinta
-  suena.imprime(true)
-  e.imprime(1, { segundos: 1.7 })
-  if (!calma) {
-    await anima(1500, (p) => (tinta.style.opacity = 1 - Math.max(0, p * 1.6 - 0.6)))
-    await e.listo()
+  // 3. sale capa por capa sobre su base
+  const e = await motor
+  if (e) {
+    quita({ ya: true })
+    suena.imprime(true)
+    await muestra(d, { segundos: 1.5 })
+    if (!calma) {
+      await anima(1300, (p) => (tinta.style.opacity = 1 - Math.max(0, p * 1.5 - 0.5)))
+      await e.listo()
+    }
+    suena.imprime(false)
+    borra()
+    tinta.style.opacity = 1
   }
-  suena.imprime(false)
-  borra()
-  tinta.style.opacity = 1
-  await espera(340)
-  // 4. se va la luz del cuarto… y se prende la lámpara
+  // 4. un golpe de luz, y el pueblo se para a su alrededor
   app.dibujada = true
   cambiaMia(d)
-  luz(true)
+  e?.parpadea()
   suena.clic()
   vibra([12, 30, 18])
-  ponTitulo(texto)
-  await espera(260)
-  $('#titulo').classList.remove('sale')
+  app.cuaderno?.pueblo(true)
   $('#pie-antes').hidden = true
   $('#pie-despues').hidden = false
   zona.classList.add('hecha')
+  titulo(texto, abajo)
   await espera(500)
   app.ocupada = false
-  repon()
   di('nacio', d)
 }
 
+/** Otra vez la hoja en blanco: el pueblo se dobla y la lámpara se despinta. */
 export function denuevo({ sube = true } = {}) {
   app.dibujada = false
   app.duo = false
   app.modo = 'normal'
+  app.cierraTaller?.()
   zona.classList.remove('hecha')
-  titulo('Dibuja una línea, se vuelve lámpara.')
+  titulo(DICE.titulo, DICE.abajo)
   $('#pie-antes').hidden = false
   $('#pie-despues').hidden = true
-  $('#pie-regalo')?.remove()
   dice('empieza aquí y sube')
-  // desde otra parada se sube de corrido y la lámpara se despinta en el camino
-  if (sube && app.aqui !== 'portada') return irA('portada')
-  app.escena?.imprime(0, { ya: true })
-  luz(false)
-  repon()
-  if (sube) irA('portada')
+  app.cuaderno?.pueblo(false)
+  quita()
+  if (sube) irA('tuya')
 }
 $('#otra').onclick = () => denuevo()
 $('#redibuja').onclick = () => denuevo()
+oye('parte', (d) => {
+  if (app.dibujada) muestra(d)
+  else {
+    app.dibujada = true
+    $('#pie-antes').hidden = true
+    $('#pie-despues').hidden = false
+    $('#pista').style.opacity = 0
+    zona.classList.add('hecha')
+    titulo('Pártele de aquí', 'Cámbiale lo que quieras, no se descompone.')
+    if (app.aqui === 'tuya') muestra(d).then(() => app.cuaderno?.pueblo(true))
+  }
+})
 
 /** Si nadie dibuja, un lápiz rojo enseña cómo. */
-export async function ensaya() {
-  if (calma || !app.escena) return
+async function ensaya() {
+  if (calma || !app.cuaderno || ensaya.va) return
+  ensaya.va = true
+  const sigue = () => !tocada && app.aqui === 'tuya' && !document.hidden && app.modo === 'normal' && !app.ocupada
   const linea = (v, k) => 62 + 34 * Math.sin(v * (5.4 - k * 1.1) + k * 0.7) * (1 - v * 0.35)
   for (let k = 0; k < 3; k++) {
-    await espera(k ? 4200 : 1800)
-    if (tocada || app.aqui !== 'portada' || document.hidden || app.modo !== 'normal' || app.ocupada) return
+    await espera(k ? 3600 : 1100)
+    if (!sigue()) break
     const pts = Array.from({ length: 60 }, (_, i) => {
       const v = i / 59
-      const [x, y] = app.escena.proyecta(linea(v, k), 56 + v * 196)
+      const [x, y] = proyecta(linea(v, k), 56 + v * 196)
       return { x, y, g: 2.2 + Math.sin(v * 9) * 0.7 }
     })
-    await anima(1500, (p) => {
-      if (tocada) return
-      guia()
+    await anima(1400, (p) => {
+      if (!sigue()) return
+      borra()
       pluma(cx, pts.slice(0, Math.max(2, Math.round((p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2) * 60))), { color: '#8f1820' })
     })
-    await espera(700)
-    if (tocada) return
-    await anima(400, (p) => {
-      if (tocada) return
-      guia()
+    await espera(600)
+    if (!sigue()) break
+    await anima(360, (p) => {
+      if (!sigue()) return
+      borra()
       pluma(cx, pts, { color: '#8f1820', alfa: 1 - p })
     })
   }
+  if (!app.trazando && !app.dibujada && !app.ocupada) borra()
+  ensaya.va = false
 }
+oye('llega', (id) => id === 'tuya' && ensaya())
 export const yaTocaron = () => (tocada = true)
 if (manual) tocada = true

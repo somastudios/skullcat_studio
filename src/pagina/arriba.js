@@ -1,9 +1,9 @@
 /* Desde arriba: la cámara se sube al techo y dibujas cómo se ve la lámpara desde ahí.
    También es la mitad de la segunda persona cuando la hacen entre dos. */
-import { Vector3 } from 'three'
 import * as L from '../../motor/index.js'
 import { app } from './app.js'
-import { luz, repon } from './coreografia.js'
+import { repon } from './coreografia.js'
+import { aSolas, muestra, traeMotor } from './vivo.js'
 import { pluma, trazador } from './pluma.js'
 import { suena } from './sonido.js'
 import { $, anima, calma, raiz, vibra } from './util.js'
@@ -48,7 +48,7 @@ function compas() {
 
 /** Abre el dibujo desde arriba para el diseño `d`. Regresa la planta, o null si se arrepintió. */
 export async function dibujaArriba(d, { dice = 'Dibújala como si la vieras desde el techo.', boton = 'Así se queda' } = {}) {
-  const e = app.escena
+  const e = await traeMotor()
   if (!e) return null
   base = d
   planta = null
@@ -61,8 +61,10 @@ export async function dibujaArriba(d, { dice = 'Dibújala como si la vieras desd
   $('#arriba-listo').hidden = true
   $('#arriba-no').textContent = 'Cancelar'
   nota(dice)
-  luz(false)
-  e.imprime(0, { ya: calma, segundos: 0.5 })
+  aSolas(true)
+  e.encuadra({}, true)
+  e.luz(false, { ya: true })
+  e.imprime(0, { ya: true })
   e.velo({ fuerza: 0 })
   await sube(1)
   const k = Math.min(2, devicePixelRatio || 1)
@@ -76,7 +78,7 @@ let altura = 0
 async function sube(p1) {
   const e = app.escena
   const p0 = altura
-  const mira = new Vector3(0, 0.5, 0)
+  const mira = { x: 0, y: 0.5, z: 0 }
   const pon = (p) => e.vuelo(p > 0.001 ? { p, dist: innerWidth < innerHeight ? 3.1 / (innerWidth / innerHeight) : 3.9, el: 1.5, az: 0, mira, cx: 0.5, cy: 0.5 } : null)
   await anima(900, (t) => {
     const q = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2
@@ -92,9 +94,13 @@ async function cierra(valor) {
   caja.hidden = true
   delete raiz.dataset.modo
   app.modo = 'normal'
+  aSolas(false)
   const r = resuelve
   resuelve = null
-  if (valor === null) repon()
+  if (valor === null) {
+    if (app.dibujada) muestra(app.mio, { ya: true })
+    repon()
+  }
   r?.(valor)
 }
 

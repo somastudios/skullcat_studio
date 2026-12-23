@@ -3,14 +3,16 @@ import * as L from '../../motor/index.js'
 import { app, cambiaMia, disenoDe, oye } from './app.js'
 import { dibujaArriba } from './arriba.js'
 import { luz, repon } from './coreografia.js'
-import { denuevo } from './dibujo.js'
+import { denuevo, nace } from './dibujo.js'
+import { laDeHoy } from './hoy.js'
 import { mini, miniPlanta, pintaLamina, trazaDibujo } from './lamina.js'
 import { botonTinta, nombreColor, parteDe } from './modelos.js'
 import { abreManda, empiezaDuo } from './manda.js'
 import { abrePedido, alaCaja } from './pedido.js'
-import { abreCuarto } from './cuarto.js'
 import { suena } from './sonido.js'
-import { $, $$, avisa, calma, cm, duracion, memoria, pesos, raiz, vibra } from './util.js'
+import { $, $$, ancha, avisa, calma, cm, duracion, memoria, pesos, raiz, vibra } from './util.js'
+import { ENCUADRE } from './encuadres.js'
+import { muestra, pintaPueblo, traeMotor } from './vivo.js'
 
 const NOMBRE_TEX = { lisa: 'Lisa', costilla: 'Costillas', gajo: 'Gajos', tejida: 'Tejida', olas: 'Olas', panal: 'Panal', rombo: 'Rombos' }
 const NOMBRE_BASE = { disco: 'Al ras', cilindro: 'Cilindro', patas: 'Patas', bloque: 'Bloque', cono: 'Cono' }
@@ -32,7 +34,7 @@ export function armaTaller() {
   oye('mio', () => refleja())
 }
 function pintaTienda() {
-  const con = app.modelos.filter((m) => m.diseno && !m.hoy).slice(0, 5)
+  const con = app.modelos.filter((m) => m.diseno).slice(0, 5)
   $('#miniaturas').innerHTML = con.map((m) => `<button type="button" data-parte="${m.id}" aria-pressed="false"><canvas width="140" height="154"></canvas>${m.nombre.replace(/^MOD /, '')}<span hidden>${m.nombre}</span></button>`).join('')
   $$('#miniaturas canvas').forEach((c, i) => mini(c, disenoDe(con[i].id)))
   $('#colores').innerHTML = app.tienda.colores.filter((c) => c.activo).map((c) => botonTinta(c.id, false)).join('')
@@ -73,14 +75,14 @@ export function refleja() {
   $('#ver-piezas').hidden = n === 1 || !app.escena
   if (n === 1 && $('#ver-piezas').getAttribute('aria-pressed') === 'true') verPiezas(false)
   const p = L.precio(d, app.tienda.tarifas)
-  $('#pedir').textContent = `Pedirla por ${pesos(p.centavos)}`
+  $$('[data-pedir]').forEach((x) => (x.textContent = `Pedirla por ${pesos(p.centavos)}`))
   const w = app.tienda.semana
   $('#nota-precio').textContent = [app.tienda.tarifas.ejemplo ? 'Precio de ejemplo.' : '', w ? (w.quedan > 0 ? `Esta semana ${w.quedan === 1 ? 'queda un lugar' : `quedan ${w.quedan} lugares`}.` : 'Esta semana ya se llenó, la tuya entra en la que sigue.') : ''].filter(Boolean).join(' ')
   const lienzo = $('#muestra')
   clearTimeout(refleja.t)
   refleja.t = setTimeout(() => pintaLamina(lienzo, app.mio, app.nombre, { corta: true }), 160)
-  if (!app.escena) {
-    const q = $('#taller .quieta')
+  if (!app.cuaderno) {
+    const q = $('#tuya .quieta')
     if (q) {
       const x = q.getContext('2d')
       x.clearRect(0, 0, 720, 760)
@@ -101,6 +103,7 @@ function cambia(que, { ms = 380, vivo = false } = {}) {
   const d = L.sanea({ ...app.mio, ...que })
   const listo = vivo ? d : L.resuelve(d)
   app.escena?.pon(listo, { ms, rapido: vivo })
+  if (!vivo) pintaPueblo(listo)
   cambiaMia(listo)
 }
 
@@ -175,8 +178,7 @@ $('#plantas').onclick = async (e) => {
     if (p) {
       planta = 'dibujar'
       cambiaMia(L.resuelve({ ...app.mio, planta: p, marca: 1, lados: 0 }))
-      app.escena.pon(app.mio, { ms: 0 })
-      if (!app.apagado) luz(true)
+      muestra(app.mio, { ya: true })
       repon()
     }
     return
@@ -186,14 +188,53 @@ $('#plantas').onclick = async (e) => {
   if (k === 'lados') return cambia({ planta: null, lados: app.mio.lados || 5, marca: 0.35 }, { ms: 760 })
   cambia({ planta: L.PLANTAS[k](), marca: 1, lados: 0 }, { ms: 860 })
 }
-$('#dado').onclick = () => {
+// La primera que sale es la de hoy, la misma para todos. Después, la que caiga
+let yaSalio = false
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-dado]') || app.ocupada) return
   toca()
   app.padre = null
-  const d = L.resuelve(L.inventa(Math.floor(Math.random() * 1e6)))
-  if (app.dibujada) app.dibujada = true
+  const hoy = !yaSalio
+  yaSalio = true
+  const d = hoy ? laDeHoy(app.tienda) : L.resuelve(L.inventa(Math.floor(Math.random() * 1e6)))
+  if (!app.dibujada) return void nace(d, hoy ? { texto: 'Esta es la de hoy', abajo: 'A la medianoche ya es otra.' } : {})
   app.escena?.pon(d, { ms: 1150 })
+  pintaPueblo(d)
   cambiaMia(d)
+})
+
+// ── Abrir y cerrar los controles: el cuaderno se acerca y deja su lugar ──
+const hoja = $('#taller')
+app.abreTaller = async () => {
+  if (!hoja.hidden) return
+  hoja.hidden = false
+  $('#ajusta').setAttribute('aria-expanded', 'true')
+  raiz.classList.add('con-taller')
+  traeMotor()
+  acerca()
+  $('#t-taller').focus({ preventScroll: true })
+  suena.papel()
 }
+app.cierraTaller = ({ foco = false } = {}) => {
+  if (hoja.hidden) return
+  hoja.hidden = true
+  verPiezas(false)
+  $('#ajusta').setAttribute('aria-expanded', 'false')
+  raiz.classList.remove('con-taller')
+  app.cuaderno?.acerca(null)
+  if (foco) $('#ajusta').focus({ preventScroll: true })
+}
+/** Deja la lámpara en medio de lo que no tapan los controles. */
+function acerca() {
+  if (hoja.hidden || !app.cuaderno) return
+  const r = $('#panel').getBoundingClientRect()
+  if (ancha()) app.cuaderno.acerca({ x: r.left / 2, y: innerHeight * 0.52, alto: innerHeight * 0.74 })
+  else app.cuaderno.acerca({ x: innerWidth / 2, y: (r.top + 26) / 2, alto: Math.min(r.top - 40, innerWidth * 0.98) })
+}
+addEventListener('resize', () => setTimeout(acerca, 60))
+$('#ajusta').onclick = () => (hoja.hidden ? app.abreTaller() : app.cierraTaller({ foco: true }))
+$('#cierra-taller').onclick = () => app.cierraTaller({ foco: true })
+hoja.addEventListener('keydown', (e) => e.key === 'Escape' && (e.preventDefault(), app.cierraTaller({ foco: true })))
 
 // ── Colores: hasta cuatro, de abajo hacia arriba ──
 function pintaFranjas(d) {
@@ -276,7 +317,6 @@ $('#ver-piezas').onclick = (e) => {
   suena.papel()
   verPiezas(e.currentTarget.getAttribute('aria-pressed') !== 'true')
 }
-oye('llega', (id) => id !== 'taller' && verPiezas(false))
 
 $('.lenguetas').onclick = (e) => {
   const b = e.target.closest('button')
@@ -295,24 +335,30 @@ $('#nombre').oninput = (e) => {
   clearTimeout(refleja.t)
   refleja.t = setTimeout(() => pintaLamina($('#muestra'), app.mio, app.nombre, { corta: true }), 200)
 }
-$('#pedir').onclick = () => {
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-pedir]')) return
   alaCaja({ tipo: 'medida', codigo: L.codifica(app.mio), nombre: app.nombre.trim(), diseno_id: app.padre, autores: app.autores })
   abrePedido()
-}
+})
 $('#mandar').onclick = () => abreManda()
-$('#en-cuarto').onclick = () => abreCuarto()
+$('#en-cuarto').onclick = async () => (await import('./cuarto.js')).abreCuarto()
 
 // Tu celular como lámpara: la dejas en el buró y no se apaga
 let seguro = null
 $('#de-buro').onclick = async () => {
-  const e = app.escena
+  const e = await traeMotor()
   if (!e) return avisa('Tu navegador no puede prenderla en 3D.')
+  app.cierraTaller()
   app.modo = 'buro'
   raiz.dataset.modo = 'buro'
   $('#buro').hidden = false
-  e.encuadra({ x: 0, y: 0, zoom: innerWidth < innerHeight ? 1.2 : 1.05 })
+  e.sitio(null)
+  e.fondo(1)
+  e.cuarto(1)
+  e.encuadra(ENCUADRE.buro(), true)
   e.velo({ fuerza: 0 })
-  luz(true)
+  e.foquito(true)
+  e.pausa(false)
   try {
     seguro = await navigator.wakeLock?.request('screen')
     document.documentElement.requestFullscreen?.().catch(() => {})
@@ -325,6 +371,7 @@ $('#buro').onclick = () => {
   seguro?.release?.()
   seguro = null
   if (document.fullscreenElement) document.exitFullscreen?.()
+  muestra(app.mio, { ya: true })
   repon()
 }
 

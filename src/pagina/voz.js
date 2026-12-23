@@ -6,9 +6,7 @@ import { $, $$, calma } from './util.js'
 
 const dv = $('#voz')
 const dice = (t) => ($('#voz-dice').textContent = t)
-let desde = 'portada'
 $$('[data-voz]').forEach((b) => (b.onclick = () => {
-  desde = app.aqui
   dice('')
   onda([])
   dv.showModal()
@@ -69,14 +67,10 @@ function deVoz(muestras, fs) {
   const recorte = muestras.slice(0, fs * 6)
   setTimeout(async () => {
     dv.close()
-    if (desde === 'taller' || !app.escena) {
+    if (app.dibujada && app.escena) {
       cambiaMia(L.resuelve(d))
-      app.escena?.pon(app.mio)
-      if (!app.escena) $('#taller').scrollIntoView()
-    } else {
-      scrollTo({ top: 0 })
-      await nace(L.resuelve(d), { texto: 'Así se ve lo que dijiste.' })
-    }
+      app.escena.pon(app.mio)
+    } else await nace(L.resuelve(d), { texto: 'Así se ve lo que dijiste', abajo: 'Si lo dices otra vez sale distinta.' })
     canta(recorte, fs)
   }, calma ? 0 : 900)
 }

@@ -4,12 +4,12 @@ import * as L from '../../motor/index.js'
 import { datos, EJEMPLO } from '../comun/datos/index.js'
 import { app, cambiaMia, di, oye } from './app.js'
 import { dibujaArriba } from './arriba.js'
-import { irA, luz, mideSecciones, repon } from './coreografia.js'
-import { borra, denuevo, dice, nace, ponTitulo, titulo, yaTocaron } from './dibujo.js'
-import { ENCUADRE, VELO } from './encuadres.js'
+import { PUEBLO, irA, luz } from './coreografia.js'
+import { borra, denuevo, dice, nace, titulo, yaTocaron } from './dibujo.js'
 import { mini, pintaLamina } from './lamina.js'
 import { suena } from './sonido.js'
-import { $, archivo, avisa, calma, comparte, escapa, espera, guarda, memoria, pide, raiz } from './util.js'
+import { $, archivo, avisa, comparte, escapa, espera, guarda, memoria, pide, raiz } from './util.js'
+import { muestra, traeMotor } from './vivo.js'
 
 const d = $('#manda')
 const raizUrl = () => location.href.split(/[?#]/)[0].replace(/index\.html$/, '')
@@ -71,8 +71,8 @@ export function empiezaDuo(dis = null) {
     if (app.dibujada) denuevo()
     app.duo = true
     raiz.dataset.duo = ''
-    titulo('Tú la dibujas de lado.')
-    irA('portada')
+    titulo('Tú la dibujas de lado', 'Una línea de abajo hacia arriba, y se la mandas.')
+    irA('tuya')
   }
 }
 document.addEventListener('click', (e) => e.target.closest('[data-duo]') && empiezaDuo())
@@ -119,8 +119,7 @@ async function completa(dis, de) {
     return
   }
   const junta = L.resuelve({ ...dis, planta: p, marca: 1, lados: 0 })
-  scrollTo({ top: 0 })
-  await nace(junta, { texto: de && de !== 'ti' ? `${de} y tú hicieron esta lámpara.` : 'Salió de las dos líneas.' })
+  await nace(junta, { texto: de && de !== 'ti' ? `${de} y tú hicieron esta lámpara` : 'Salió de las dos líneas', abajo: 'Ninguno de los dos vio la mitad del otro.' })
   if (de && de !== 'ti') {
     app.autores = de + ' y alguien más'
     const pie = $('#pie-despues')
@@ -138,7 +137,7 @@ export async function recibe() {
   const duo = pide.get('duo')
   if (duo) {
     const dis = L.descifra(duo)
-    if (!dis || !app.escena) return false
+    if (!dis || !(await traeMotor())) return false
     yaTocaron()
     completa(L.resuelve(dis), limpio(pide.get('p'), 20))
     return true
@@ -167,62 +166,42 @@ export async function recibe() {
   $('#nombre').value = x.nombre
   $('#pie-antes').hidden = true
   $('#pista').style.opacity = 0
+  $('#zona').classList.add('hecha')
   borra()
-  const t = $('#titulo')
-  ponTitulo(x.autores ? `${x.autores} hicieron una lámpara.` : x.de ? `${x.de} te mandó una lámpara.` : 'Te mandaron una lámpara.')
-  const pie = document.createElement('div')
-  pie.id = 'pie-regalo'
-  pie.className = 'pie regalo'
-  pie.innerHTML = '<p class="jala">Está apagada. Jala la cadena.</p>'
-  $('#portada').append(pie)
-  mideSecciones()
-  const e = app.escena
-  if (e) {
-    e.pon(dis, { ms: 0 })
-    e.encuadra(ENCUADRE.regalo(), true)
-    e.velo(VELO.regalo())
-    e.imprime(1, { ya: true })
-    e.luz(true, { ya: true })
-    e.foquito(false, { ya: true })
-  }
-  raiz.dataset.luz = 'noche'
-  $('#apagador').lastElementChild.textContent = 'Prender'
-  $('#apagador').classList.add('llama')
+  irA('tuya', { ya: true })
+  app.apagado = true
+  app.cuaderno?.prende(PUEBLO, false, { ya: true })
+  titulo(x.autores ? `${x.autores} hicieron una lámpara` : x.de ? `${x.de} te mandó una lámpara` : 'Te mandaron una lámpara', 'Está apagada. Tócala.')
   document.body.style.overflow = 'hidden'
-  if (!e) prende()
+  const e = await muestra(dis, { ya: true })
+  app.alJalar = prende
+  if (!e && !app.cuaderno) prende()
 
   async function prende() {
     if (app.modo !== 'regalo') return
-    $('#apagador').classList.remove('llama')
-    e?.imprime(1, { ya: true })
-    luz(true)
-    raiz.dataset.modo = 'regalo-prendido'
-    await espera(700)
-    t.classList.add('sale')
-    await espera(240)
-    ponTitulo(x.mensaje || x.nombre || 'Ya hay luz.')
-    t.classList.remove('sale')
-    pie.innerHTML = `${x.mensaje && (x.nombre || x.de) ? `<p class="firma">${escapa([x.nombre && `Se llama ${x.nombre}.`, x.de && `De parte de ${x.de}.`].filter(Boolean).join(' '))}</p>` : ''}<div class="pie"><button class="sello" type="button" id="hacer-mia">Hacer la mía</button><button class="raya" type="button" id="quiero-esta">La quiero en mi casa</button></div>`
-    await espera(500)
-    document.body.style.overflow = ''
     app.modo = 'normal'
+    raiz.dataset.modo = 'regalo-prendido'
     app.dibujada = true
-    app.apagado = false
+    luz(true)
+    suena.clic()
     cambiaMia(dis)
-    $('#zona').classList.add('hecha')
-    repon()
+    await espera(520)
+    app.cuaderno?.pueblo(true)
+    const firma = [x.nombre && `Se llama ${x.nombre}.`, x.de && `De parte de ${x.de}.`].filter(Boolean).join(' ')
+    titulo(x.mensaje || x.nombre || 'Ya hay luz', x.mensaje || !x.nombre ? firma : x.de ? `De parte de ${x.de}.` : '')
+    const pie = document.createElement('div')
+    pie.id = 'pie-regalo'
+    pie.className = 'fila'
+    pie.innerHTML = '<button class="sello" type="button" data-pedir>Quiero esta</button><button class="raya" type="button" id="hacer-mia">Hacer la mía</button>'
+    $('#pie-regalo')?.remove()
+    $('#tuya .pie').append(pie)
+    document.body.style.overflow = ''
+    delete raiz.dataset.modo
     $('#hacer-mia').onclick = () => {
-      delete raiz.dataset.modo
+      pie.remove()
       denuevo()
-      dice('empieza aquí y sube')
-    }
-    $('#quiero-esta').onclick = () => {
-      delete raiz.dataset.modo
-      irA('taller')
     }
   }
-  app.alJalar = prende
   di('regalo', dis)
-  suena.despierta
   return true
 }

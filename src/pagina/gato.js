@@ -1,7 +1,7 @@
 /* El gato de luz: poner la tuya, acercarte a la de alguien, dar una vuelta */
 import * as L from '../../motor/index.js'
 import { datos } from '../comun/datos/index.js'
-import { TOTAL, ZONAS, lugar } from '../escena/ciudad.js'
+import { TOTAL, ZONAS, lugar } from '../escena/puestos.js'
 import { app, di, oye } from './app.js'
 import { repon } from './coreografia.js'
 import { abreManda } from './manda.js'

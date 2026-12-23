@@ -1,154 +1,118 @@
-#escena, #notas { position: fixed; inset: 0; width: 100%; height: 100lvh; }
-#escena { background: #cdb27c url(/img/papel.webp) 50% 30% / max(1100px, 100%); } /* el papel ya está ahí antes que el 3D */
-#notas { pointer-events: none; color: var(--letra); opacity: 1; }
-#notas > :not(#fantasma) { transition: color 0.5s, opacity 0.35s; opacity: 0; }
-#notas.ver > :not(#fantasma) { opacity: 0.86; }
+/* La mesa, el cuaderno y lo que va encima
+   Todo lo de atrás está quieto. La luz de la lámpara que estás viendo tiñe las pestañas, la etiqueta del precio y las letras: esos
+   cuatro tonos los pone la página cada que cambia de hoja o de color. */
+@property --t1 { syntax: '<color>'; inherits: true; initial-value: #30180c; }
+@property --t2 { syntax: '<color>'; inherits: true; initial-value: #8a3b14; }
+@property --t3 { syntax: '<color>'; inherits: true; initial-value: #e0762a; }
+@property --t4 { syntax: '<color>'; inherits: true; initial-value: #ffcf8e; }
+:root { --t1: #30180c; --t2: #8a3b14; --t3: #e0762a; --t4: #ffcf8e; --paso: 92svh; --hoja-arriba: 82px; transition: --t1 0.7s, --t2 0.7s, --t3 0.7s, --t4 0.7s; }
+html, body { background: #0b0709; }
+#mesa { position: fixed; inset: 0 0 auto; height: 100svh; overflow: hidden; }
+#mesa > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+#primera img { position: absolute; left: var(--fx, 0); top: var(--fy, 0); width: var(--fw, 100%); height: var(--fh, 100%); max-width: none; object-fit: cover; }
+#cuaderno { opacity: 0; }
+.hay-cuaderno #cuaderno, .intro-corre #cuaderno { opacity: 1; }
+#escena { opacity: 0; pointer-events: none; transition: opacity 0.16s linear; }
+.en-vivo #escena, .a-solas #escena { opacity: 1; }
+[style*='--al-gato']:not(.en-vivo, .a-solas) #escena { opacity: var(--al-gato); transition: none; }
+#notas { pointer-events: none; color: var(--t4); }
+#notas > :not(#fantasma) { transition: opacity 0.35s; opacity: 0; }
+.con-taller.en-vivo #notas > :not(#fantasma) { opacity: 0.86; transition-delay: 0.7s; }
 #notas path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 #notas text { font: 400 30px Mano, cursive; fill: currentColor; }
 #notas #fantasma { stroke-width: 2; stroke-dasharray: 7 5; opacity: 0; transition: opacity 0.7s 0.25s; }
-#notas #fantasma.ver { opacity: 0.6; transition: opacity 0.1s; }
-:is([data-modo], [data-duo]) #notas { visibility: hidden; }
+#notas #fantasma.ver { opacity: 0.8; transition: opacity 0.1s; }
 
-/* ── La película ── */
-#intro { position: fixed; inset: 0; z-index: 30; height: 100lvh; background: #000; transition: opacity 0.12s linear; }
-#intro video { position: relative; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.4s; }
-/* mientras llega la película, el letrero del gato espera apagado en el mismo lugar donde ella lo prende */
-#intro::before { content: ''; position: absolute; inset: 0; background: url(/img/sello.svg) center / max(68vw, 38.2vh) auto no-repeat; filter: brightness(0.3); opacity: 0; animation: espera 2.4s 0.25s ease-in-out infinite alternate; }
-#intro.horizontal::before { background-size: max(40.6vw, 72.2vh) auto; }
-.intro-corre #intro::before { animation: none; transition: opacity 0.3s; }
-@keyframes espera { from { opacity: 0.12; } to { opacity: 0.5; } }
-.intro-corre #intro video { opacity: 1; }
-.sin-peli #intro { transition-duration: 0.35s; }
-#intro.sale { opacity: 0; pointer-events: none; }
-#saltar { position: absolute; right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); min-height: 44px; padding: 8px 14px; border: 0; background: none; color: #e9c79a; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; opacity: 0; animation: asoma 0.6s 1.1s both; }
-@keyframes asoma { from { opacity: 0; } to { opacity: 0.82; } }
-.intro body { background: #000; overflow: hidden; }
-.intro :is(header, main, #notas) { opacity: 0; }
+/* ── La apertura ── */
+#intro { position: fixed; inset: 0; z-index: 30; }
+.intro #primera { visibility: hidden; }
+.intro:not(.intro-corre) body::before { content: ''; position: fixed; z-index: 31; left: 50%; top: 46%; width: 92px; height: 80px; margin: -40px 0 0 -46px; background: url(/img/sello.svg) center / contain no-repeat; animation: espera 1.1s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes espera { from { opacity: 0.16; } to { opacity: 0.62; } }
+#saltar { position: absolute; right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); min-height: 44px; padding: 6px 14px; border: 0; background: none; color: var(--crema); font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; opacity: 0; animation: asoma 0.4s 0.9s forwards; }
+@keyframes asoma { to { opacity: 0.82; } }
+.intro body { overflow: hidden; }
+.intro :is(header, main) { opacity: 0; }
 header, main { transition: opacity 0.6s; }
 
-/* ── Mientras la onda cruza la pantalla no hay textos: se prenden cuando ya pasó por ellos ── */
-.onda .escenario > :is(section, #modelos) { opacity: 0 !important; transition: opacity 0.2s linear !important; }
+/* ── Las pestañas: salen de la orilla de arriba de la hoja, como en un cuaderno de verdad ── */
+header { position: fixed; z-index: 5; left: 0; right: 0; top: calc(var(--hoja-arriba) - 37px); height: 38px; display: flex; justify-content: center; align-items: flex-end; pointer-events: none; }
+#pestanas { width: min(var(--hoja-ancho, 94vw), 100vw - 24px); display: flex; align-items: flex-end; gap: 3px; padding: 0 clamp(8px, 2.6vw, 22px); }
+#pestanas a { position: relative; pointer-events: auto; flex: 1 1 34px; max-width: 58px; height: 32px; display: grid; place-items: center; font: 700 17px/1 Esténcil, Georgia, serif; text-decoration: none; color: #1c0d07; background: linear-gradient(180deg, var(--t2), var(--t1) 130%); border-radius: 8px 10px 0 0 / 10px 8px 0 0; box-shadow: inset 0 1px 0 rgb(255 236 205 / 0.28); transition: height 0.26s var(--salida), background-color 0.2s; -webkit-tap-highlight-color: transparent; }
+#pestanas a::after { content: ''; position: absolute; inset: -9px -2px 0; } /* el dedo alcanza más de lo que se ve */
+#numeros { display: contents; }
+#pestanas .ancha { flex: 2.6 1 96px; max-width: 150px; font: 700 14.5px/1 Texto, sans-serif; white-space: nowrap; }
+#pestanas .marca img { width: 24px; height: auto; filter: brightness(0) opacity(0.82); }
+#pestanas a[aria-current] { height: 39px; background: linear-gradient(180deg, var(--t4), var(--t3) 120%); box-shadow: 0 -2px 18px -2px var(--t3), inset 0 1px 0 rgb(255 250 235 / 0.6); }
+#pestanas a:active { height: 28px; }
+#abre-caja { position: absolute; right: max(12px, calc((100vw - var(--hoja-ancho, 94vw)) / 2 + 12px)); top: calc(-1 * var(--hoja-arriba) + 37px + 8px + env(safe-area-inset-top, 0px)); pointer-events: auto; min-height: 40px; padding: 4px 14px 6px; border: 0; border-radius: 12px 15px 11px 16px / 15px 11px 16px 12px; background: var(--sello); color: #fff3dd; font-weight: 700; font-size: 15px; }
+#abre-caja span { font-variant-numeric: tabular-nums; }
+.fuera header { opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; }
+.con-taller header { opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; }
 
-/* ── Arriba ── */
-header { position: fixed; z-index: 5; inset: 0 0 auto; display: flex; justify-content: flex-end; align-items: flex-start; gap: clamp(10px, 3vw, 26px); padding: calc(14px + env(safe-area-inset-top, 0px)) var(--margen) 0; pointer-events: none; color: var(--letra); transition: color 0.45s, opacity 0.35s; }
-header > * { pointer-events: auto; }
-.marca { display: block; padding: 4px; margin: -4px auto -4px -4px; }
-.marca img { display: block; width: 54px; height: auto; transform: rotate(-5deg); transition: transform 0.25s var(--salida); }
-header nav { display: flex; gap: clamp(12px, 3.6vw, 30px); align-items: flex-start; }
-header nav :is(a, button) { white-space: nowrap; display: flex; align-items: center; min-height: 44px; font-weight: 700; text-decoration: none; }
-#abre-caja { gap: 5px; padding: 0; border: 0; background: none; }
-#abre-caja span { display: inline-block; font-variant-numeric: tabular-nums; }
-#apagador { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; width: 64px; margin: calc(-14px - env(safe-area-inset-top, 0px)) -8px 0 0; padding: env(safe-area-inset-top, 0px) 0 8px; border: 0; background: none; font-size: 15px; font-weight: 700; line-height: 1; touch-action: none; cursor: grab; }
-#apagador:active { cursor: grabbing; }
-#apagador svg { display: block; width: 60px; height: 96px; margin-bottom: -36px; overflow: visible; fill: var(--sello); stroke: currentColor; stroke-width: 1.8; }
-#apagador path { fill: none; stroke-dasharray: 1.5 2.6; stroke-linecap: round; }
-#apagador circle { stroke-width: 1.6; }
-#apagador.llama svg { animation: llama 2.2s ease-in-out infinite; transform-origin: 50% 0; }
-@keyframes llama { 0%, 60%, 100% { transform: none; } 70% { transform: rotate(5deg); } 80% { transform: rotate(-4deg); } 90% { transform: rotate(2deg); } }
-header.sobre-papel { opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; }
-
-/* ── Las letras que alumbra la lámpara ── */
-:root[data-luz='noche'] .alumbrada { color: transparent; background: radial-gradient(circle at var(--fx, 80%) var(--fy, 50%), var(--l0) 0, var(--l1) calc(var(--alcance) * 0.55), var(--l2) calc(var(--alcance) * 1.5)); -webkit-background-clip: text; background-clip: text; /* el 3 y la j se salen de su caja: sin este aire, la luz no los alcanza */ padding-inline: 0.06em 0.12em; margin-inline: -0.06em -0.12em; }
-.alumbrada { padding-block: 0.06em 0.12em; margin-block: -0.06em -0.12em; }
-@media (forced-colors: active) { .alumbrada { color: CanvasText !important; background: none !important; } }
-
-/* ── Portada ── */
+/* ── El cuaderno: el escenario se queda y bajar voltea las hojas ── */
 main { position: relative; z-index: 1; overflow-x: clip; }
-#portada { display: flex; flex-direction: column; justify-content: space-between; padding: calc(88px + env(safe-area-inset-top, 0px)) var(--margen) calc(26px + env(safe-area-inset-bottom, 0px)); }
-/* --chico lo pone ponTitulo() cuando el mensaje es largo */
-h1 { --t: clamp(32px, 10.4vw, 92px); --a: 10.5em; position: relative; font-size: calc(var(--t) * var(--chico, 1)); line-height: 0.98; letter-spacing: -0.012em; max-width: calc(var(--a) / var(--chico, 1)); color: var(--letra); pointer-events: none; }
-#titulo { display: block; transition: opacity 0.22s; }
-/* al terminar la apertura, la tinta lo escribe */
-@property --escrito { syntax: '<percentage>'; inherits: false; initial-value: 116%; }
-.recien #titulo { -webkit-mask: linear-gradient(98deg, #000 calc(var(--escrito) - 15%), transparent var(--escrito)); mask: linear-gradient(98deg, #000 calc(var(--escrito) - 15%), transparent var(--escrito)); animation: escribe 1.25s 0.12s cubic-bezier(0.4, 0.1, 0.3, 1) both; }
-@keyframes escribe { from { --escrito: 0%; } to { --escrito: 116%; } }
-.recien #pista { animation: asoma2 0.5s 1.2s both; }
-@keyframes asoma2 { from { opacity: 0; } }
-#titulo.sale { opacity: 0; }
-#zona:not([style]) { visibility: hidden; } /* hasta saber dónde queda la base */
-#zona { position: absolute; inset: 0; margin: auto; touch-action: none; cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M3 29l3-9L22 4l6 6L12 26z' fill='%23f3dca8' stroke='%232a160b' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M3 29l1.5-4.5L7.500 27.500z' fill='%232a160b'/%3E%3C/svg%3E") 3 29, crosshair; }
-#zona.hecha { touch-action: pan-y; cursor: grab; }
-#tinta { position: fixed; pointer-events: none; }
-#pista { position: absolute; right: 0; width: 118px; display: flex; flex-direction: column-reverse; gap: 4px; font: 400 31px/0.86 Mano, cursive; color: var(--sello-hondo); pointer-events: none; transition: opacity 0.25s; }
-#pista svg { width: 50px; margin-left: 6px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.pie { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; color: var(--letra); transition: color 0.45s; }
-.pie.regalo { display: grid; gap: 14px; justify-items: start; }
-.jala { font: 400 34px/0.95 Mano, cursive; }
-.firma { font-size: 20px; }
-[data-modo='regalo'] :is(header nav, .marca, #zona) { visibility: hidden; }
-[data-modo='regalo'] #titulo { color: #cdb08a; background: none; }
-[data-modo='regalo'] .jala { color: #cdb08a; }
-
-/* ── El escenario: no se mueve. El scroll nomás escoge, y los textos se apagan y se prenden en su lugar ── */
-#teatro { --paso: 78svh; position: relative; height: calc(100svh + var(--pasos, 6) * var(--paso) + 40svh); }
+#libro { position: relative; height: calc(100svh + var(--hojas, 8) * var(--paso)); }
 .paso { position: absolute; visibility: hidden; width: 1px; height: var(--paso); }
-.escenario { position: sticky; top: 0; height: 100svh; overflow: clip; }
+.escenario { position: sticky; top: 0; height: 100svh; overflow: clip; touch-action: pan-y; }
 @supports not (overflow: clip) { .escenario, .cielo { overflow: hidden; } }
-.escenario > * { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 0.22s linear; }
-[data-va='portada'] #portada, [data-va='lamparas'] #modelos { opacity: 1; pointer-events: auto; transition: opacity 0.45s 0.2s linear; }
-[data-va='lamparas'] .escenario { touch-action: pan-y; cursor: grab; }
-[data-va='lamparas'] .escenario:active { cursor: grabbing; }
-[data-va]:not([data-va='portada']) #zona { visibility: hidden; }
+.escenario::after { content: ''; position: absolute; inset: 62% 0 0; background: linear-gradient(transparent, rgb(11 7 9 / 0.62) 62%, rgb(11 7 9 / 0.9)); pointer-events: none; }
+.pagina { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.14s linear, visibility 0s 0.14s; color: var(--crema); --letra: var(--crema); }
+[data-va='portada'] #portada, [data-va='tuya'] #tuya, [data-va='caja'] #caja, .ficha.va { opacity: 1; visibility: visible; transition: opacity 0.4s 0.12s linear, visibility 0s; }
+.pie { position: absolute; left: max(18px, env(safe-area-inset-left, 0px)); right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); max-width: 560px; margin: 0 auto; }
+.pie > *, .pie .fila > * { pointer-events: auto; }
+[data-va='portada'] #portada .pie, [data-va='tuya'] #tuya .pie, [data-va='caja'] #caja .pie, .ficha.va .pie { animation: se-para 0.5s var(--salida) 0.1s backwards; transform-origin: 50% 100%; }
+@keyframes se-para { from { transform: perspective(700px) rotateX(-58deg); opacity: 0; } }
+h1 { font-size: clamp(25px, 6.7vw, 40px); line-height: 1.04; max-width: 17em; }
+.pie h2 { font-size: clamp(31px, 8.4vw, 46px); line-height: 0.98; }
+.pie .dice { margin-top: 5px; font-size: 17px; line-height: 1.32; max-width: 32em; opacity: 0.92; }
+.pie .fila { margin-top: 13px; gap: 10px; }
+.pie .raya { background: rgb(11 7 9 / 0.35); }
+#tuya .pie > * { transition: opacity 0.18s; }
+#tuya .pie.cambia > * { opacity: 0; }
+.con-taller #tuya .pie { visibility: hidden; }
 
-/* ── Las fichas ── */
-.ficha { --aire: max(var(--margen), env(safe-area-inset-left, 0px)); }
-#teatro .ficha { position: absolute; inset: 0; pointer-events: none; }
-.ficha .texto { position: absolute; inset: auto var(--aire) calc(84px + env(safe-area-inset-bottom, 0px)); max-width: 520px; cursor: auto; }
-/* lo que cambia se apaga rápido y se prende cuando ya hay luz; los botones, que son los mismos, ni parpadean */
-#teatro .ficha :is(.linea, .dice, .eleccion, .polaroid) { opacity: 0; transition: opacity 0.16s linear; }
-#teatro .ficha .fila { opacity: 0; transition: opacity 0.05s 0.34s linear; }
-#teatro .ficha.va { z-index: 1; }
-#teatro .ficha.va :is(.linea, .dice, .eleccion, .polaroid) { opacity: 1; transition: opacity 0.42s 0.24s linear; }
-#teatro .ficha.va .dice { transition-delay: 0.32s; }
-#teatro .ficha.va .eleccion { transition-delay: 0.4s; }
-#teatro .ficha.va .polaroid { transition: opacity 0.42s 0.46s linear, transform 0.35s var(--salida); }
-#teatro .ficha.va .fila { opacity: 1; transition: opacity 0.2s linear; }
-#teatro .ficha.va :is(.texto, .polaroid) { pointer-events: auto; }
-.linea { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
-.ficha h2 { font-size: clamp(38px, 11.4vw, 54px); line-height: 0.95; letter-spacing: -0.012em; }
-.precio { font: 700 clamp(26px, 7.4vw, 36px)/1 Esténcil, Georgia, serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ficha .dice { min-height: 2.6em; margin: 8px 0 6px; font-size: 19px; line-height: 1.3; max-width: 25em; }
-.eleccion { display: flex; align-items: center; gap: 12px; min-height: 48px; }
-.eleccion .cual { line-height: 1.15; }
-.ficha .fila { margin-top: 10px; }
-.quedan { margin-left: 10px; font-weight: 400; white-space: nowrap; }
-.quedan::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 48% 52%; background: var(--sello); vertical-align: 1px; }
-/* recargada al final de la repisa */
-.polaroid { position: absolute; right: var(--margen); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: 56px; padding: 4px 4px 1px; border: 0; background: #f0e2c4; color: var(--tinta); box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 10px 22px -8px rgb(0 0 0 / 0.8); transform: rotate(var(--g)); }
-.polaroid::before { content: ''; position: absolute; left: 50%; top: -8px; width: 32px; height: 14px; margin-left: -16px; background: rgb(214 186 128 / 0.72); transform: rotate(-3deg); }
-.polaroid img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; }
-.polaroid span { display: block; padding: 3px 0 2px; font: 400 15px/0.8 Mano, cursive; }
-.de-foto .polaroid { left: 50%; right: auto; bottom: auto; top: 14svh; width: min(52vw, 34svh); margin-left: calc(min(52vw, 34svh) / -2); padding: 9px 9px 5px; }
-.de-foto .polaroid span { font-size: 26px; }
+/* la ficha de una lámpara */
+.ficha .pie { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; }
+.polaroid { position: relative; align-self: end; width: 52px; padding: 4px 4px 9px; border: 0; background: #f3e6cb; box-shadow: 0 3px 9px rgb(0 0 0 / 0.55); transform: rotate(var(--g)); transition: transform 0.3s var(--salida); }
+.polaroid img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1.12; object-fit: cover; }
+.polaroid:active { transform: rotate(0) scale(1.08); }
+.ficha .que { align-self: center; }
+.ficha .dice { margin-top: 2px; font-size: 15.5px; line-height: 1.24; }
+.precio { position: relative; justify-self: end; padding: 7px 13px 8px 25px; font: 700 25px/1 Esténcil, Georgia, serif; font-variant-numeric: tabular-nums; white-space: nowrap; color: #241008; background: radial-gradient(circle 3.4px at 13px 50%, #0b0709 96%, transparent) , linear-gradient(170deg, var(--t4), var(--t3) 170%); clip-path: polygon(13px 0, 100% 0, 100% 100%, 13px 100%, 0 70%, 0 30%); transform: rotate(-2.4deg); }
+.eleccion { grid-column: 1 / 3; display: flex; align-items: center; gap: 4px; min-height: 48px; }
+.eleccion .cual { line-height: 1.12; font-size: 15px; font-weight: 700; }
+.eleccion .tintas { flex-wrap: nowrap; gap: 0; }
+.eleccion .tintas button { width: 43px; flex: 0 1 43px; }
+.eleccion .tintas button::before { inset: 9px 7px; border-radius: 50%; background: radial-gradient(circle, rgb(11 7 9 / 0.9) 0 19%, transparent 21%), repeating-radial-gradient(circle, rgb(255 255 255 / 0.10) 0 1px, transparent 1.4px 2.8px), var(--c); } /* un carrete de filamento */
+.eleccion .tintas button::after { inset: 5px 3px; border-radius: 50%; }
+.quedan { display: block; font-weight: 400; white-space: nowrap; }
+.ficha .sello { min-width: 124px; }
 
-/* ── La repisa: todas las lámparas a su tamaño. La que estás viendo es la que está prendida ── */
-.repisa { position: absolute; z-index: 2; left: var(--margen); max-width: calc(100% - 2 * var(--margen) - 64px); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 2px; padding-bottom: 3px; }
-.repisa::after { content: ''; position: absolute; left: -4px; right: -8px; bottom: 0; height: 2px; border-radius: 2px; background: currentColor; opacity: 0.6; transform: rotate(-0.3deg); }
-.repisa a { position: relative; flex: 0 1 46px; min-width: 22px; display: grid; place-items: end center; height: 56px; -webkit-tap-highlight-color: transparent; }
-.repisa svg { display: block; width: 100%; max-width: 38px; height: 52px; overflow: visible; }
-.repisa path { fill: currentColor; opacity: 0.42; transition: opacity 0.3s, fill 0.3s; }
-.repisa .b { opacity: 0.72; }
-.repisa .raya-b { fill: none; stroke: currentColor; stroke-width: 9; stroke-linecap: round; }
-.repisa a::before { content: ''; position: absolute; inset: -16px -14px 4px; background: radial-gradient(closest-side, var(--l), transparent); opacity: 0; transition: opacity 0.4s; }
-.repisa a[aria-current] .p { fill: var(--l); opacity: 1; }
-:root[data-luz='noche'] .repisa a[aria-current]::before { opacity: 0.42; }
-:root[data-luz='dia'] .repisa a[aria-current] .p { fill: var(--sello); }
+/* tocar la lámpara la apaga */
+#foco { position: absolute; z-index: 2; padding: 0; border: 0; background: none; opacity: 1; touch-action: pan-y; }
+#foco span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#foco:focus-visible { outline: 3px solid var(--crema); outline-offset: -4px; border-radius: 40px; }
+[data-va='portada'] #foco, [data-va='fuera'] #foco, [data-va='tuya'] #zona:not(.hecha) ~ #foco { pointer-events: none; }
+:root:not(.en-vivo) [data-va='tuya'] #foco { display: none; }
+.en-vivo #foco { cursor: grab; }
+#nota-foco { position: absolute; z-index: 1; left: 71%; top: calc(var(--hoja-arriba) + 25svh); font: 400 31px/1 Mano, cursive; color: #1c0d07; transform: rotate(-7deg); opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+#nota-foco::before { content: ''; position: absolute; right: 100%; top: 15px; width: 34px; height: 26px; margin-right: 4px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 26' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M32 3C24 2 10 8 3 22M13 20L3 22.500 1.500 12'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 26' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M32 3C24 2 10 8 3 22M13 20L3 22.500 1.500 12'/%3E%3C/svg%3E") center / contain no-repeat; }
+[data-va='lamparas'] #nota-foco:not(.ya) { opacity: 0.86; transition: opacity 0.5s 1.4s; }
 
-/* ── La de hoy ── */
-.reloj { white-space: nowrap; font-weight: 700; }
-.idas { align-items: center; }
-.idas p { flex: none; width: 66px; font: 400 23px/0.84 Mano, cursive; opacity: 0.86; }
-.idas div { display: flex; gap: 2px; }
-.idas span { display: grid; justify-items: center; font: 400 19px/0.9 Mano, cursive; opacity: calc(0.9 - var(--v, 0) * 0.15); }
-.idas i { display: block; width: 32px; height: 36px; background: currentColor; mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat; }
-.idas span:nth-child(2) { --v: 1; } .idas span:nth-child(3) { --v: 2; } .idas span:nth-child(4) { --v: 3; } .idas span:nth-child(5) { --v: 4; }
+/* la hoja en blanco */
+#zona { position: absolute; touch-action: none; cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cpath d='M3 31l3-9L25 3l6 6L12 28z' fill='%23f8e9ca' stroke='%232a160b' stroke-width='2'/%3E%3C/svg%3E") 3 31, crosshair; }
+#zona:not([style]) { visibility: hidden; }
+[data-va='tuya'] #zona { pointer-events: auto; }
+#zona.hecha { pointer-events: none !important; }
+#tinta { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#pista { position: absolute; width: 112px; display: flex; flex-direction: column-reverse; gap: 4px; font: 400 29px/0.86 Mano, cursive; color: #2a160b; transition: opacity 0.3s; pointer-events: none; }
+#pista svg { width: 44px; margin-left: 4px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
-/* ── Taller ── */
-#taller { position: relative; min-height: 118svh; margin-top: -40svh; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
-#taller > * { pointer-events: auto; }
-#taller .hueco { flex: 1 0 40svh; touch-action: pan-y; cursor: grab; }
-#teatro:not([data-va='fuera']) + #taller .hueco { pointer-events: none; } /* sube sobre el escenario: mientras manda una lámpara, sus botones son los que se tocan */
-.cabeza { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+/* ── Los controles: la hoja del taller sube y el cuaderno se acerca ── */
+#taller { position: fixed; z-index: 8; left: 0; right: 0; bottom: 0; max-height: 60svh; overflow-y: auto; overscroll-behavior: contain; animation: sube-hoja 0.42s var(--salida); }
+@keyframes sube-hoja { from { transform: translateY(70%); } }
+#taller .cierra { z-index: 3; top: 14px; }
+.cabeza { display: flex; align-items: baseline; gap: 16px; padding-right: 48px; }
 .cabeza h2 { font-size: clamp(30px, 8vw, 40px); }
 #medida { font: 400 30px/1 Mano, cursive; white-space: nowrap; }
 .lenguetas { display: flex; gap: 2px; margin: 14px calc(var(--margen) * -1) 0; padding: 0 var(--margen); border-bottom: 2px solid var(--tinta); overflow-x: auto; scrollbar-width: none; }
@@ -202,7 +166,7 @@ input[type='range']:active::-webkit-slider-thumb { transform: scale(1.16); }
 #nota-precio:empty { display: none; }
 
 /* ── El gato de luz ── */
-#gato { position: relative; height: 290svh; }
+#gato { position: relative; height: 270svh; color: var(--crema); --letra: var(--crema); }
 .cielo { position: sticky; top: 0; height: 100svh; overflow: clip; }
 .gato-dice { position: absolute; left: var(--margen); bottom: calc(30px + env(safe-area-inset-bottom, 0px)); width: min(100% - 2 * var(--margen), 470px); color: var(--crema); opacity: 0; transform: translateY(16px); transition: opacity 0.5s, transform 0.6s var(--salida); pointer-events: none; }
 #gato.completo:not(.de-cerca, .se-va) .gato-dice { opacity: 1; transform: none; pointer-events: auto; }
@@ -224,22 +188,17 @@ input[type='range']:active::-webkit-slider-thumb { transform: scale(1.16); }
 .fila.chicos { gap: 0 20px; margin-top: 4px !important; }
 #salir-gato { position: absolute; right: var(--margen); top: calc(96px + env(safe-area-inset-top, 0px)); min-height: 44px; font-size: 16px; color: var(--crema); }
 
-/* ── Lo que sigue: otra hoja encima ── */
+/* ── Lo último: dudas y pie ── */
 .pliego { position: relative; z-index: 1; color: var(--tinta); --letra: var(--tinta); padding: clamp(64px, 11vw, 130px) 0 0; isolation: isolate; }
 .pliego::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url(/img/papel.webp) 60% 0 / max(1100px, 100%); box-shadow: inset 0 0 120px rgb(110 62 18 / 0.4); clip-path: var(--roto); }
 .ancho { max-width: 1180px; margin: 0 auto; padding: 0 var(--margen) calc(28px + env(safe-area-inset-bottom, 0px)); }
 .pliego h2 { font-size: clamp(36px, 9vw, 68px); }
-.pasos { list-style: none; margin: 34px 0 0; padding: 0; display: grid; gap: 38px 34px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
-.pasos :is(img, canvas) { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; padding: 9px; background: #f7ecd2; box-shadow: 0 1px 2px rgb(60 25 5 / 0.35), 0 14px 26px -12px rgb(60 25 5 / 0.55); transform: rotate(var(--g, -1.2deg)); }
-/* cada foto cae y se pega. Solo la primera vez que se ve */
-.por-caer .pasos li > :first-child { opacity: 0; transform: translateY(-30px) rotate(calc(var(--g, -1.2deg) + 6deg)) scale(1.07); }
-.por-caer .pasos li :is(h3, p) { opacity: 0; }
-.por-caer .pasos li.ya > :first-child { opacity: 1; transform: rotate(var(--g, -1.2deg)); transition: transform 0.62s cubic-bezier(0.2, 1.25, 0.36, 1), opacity 0.18s linear; }
-.por-caer .pasos li.ya :is(h3, p) { opacity: 1; transition: opacity 0.45s 0.22s linear; }
-.pasos li:nth-child(2) { --g: 1deg; }
-.pasos li:nth-child(3) { --g: -0.5deg; }
-.pasos h3 { font-size: 27px; margin: 24px 0 6px; }
-.dudas { margin-top: clamp(56px, 9vw, 110px); }
+.lamina { margin: clamp(48px, 8vw, 90px) 0 0; display: grid; gap: 18px 40px; align-items: center; }
+.lamina canvas { display: block; width: 100%; max-width: 620px; height: auto; aspect-ratio: 4 / 3; padding: 9px; background: #f3e6cb; box-shadow: 0 6px 22px rgb(60 30 8 / 0.4); transform: rotate(-1.2deg); }
+.lamina figcaption { font-size: 20px; line-height: 1.35; max-width: 22em; }
+.por-caer .lamina canvas { opacity: 0; transform: translateY(-30px) rotate(5deg) scale(1.06); }
+.por-caer .lamina.ya canvas { opacity: 1; transform: rotate(-1.2deg); transition: transform 0.62s cubic-bezier(0.2, 1.3, 0.4, 1), opacity 0.2s linear; }
+@media (min-width: 760px) { .lamina { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
 dl { margin: 0; }
 .dudas dl { margin-top: 20px; display: grid; gap: 2px 40px; }
 dt { font-weight: 700; }
@@ -300,6 +259,7 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; font-wei
 @keyframes tiembla { 20% { transform: translate(-3px, 4px); } 45% { transform: translate(2px, -2px); } 70% { transform: translate(-1px, 1px); } }
 .que-sigue { width: 100%; }
 .banco { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; margin: 14px 0; }
+
 .copiable { padding: 0; border: 0; border-bottom: 2px dotted; background: none; font-weight: 700; font-variant-numeric: tabular-nums; text-align: left; overflow-wrap: anywhere; }
 
 /* ── Desde arriba, el cuarto y el buró ── */
@@ -326,98 +286,71 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; font-wei
 #avisito.sale { opacity: 0; }
 @keyframes aviso { from { opacity: 0; transform: translate(-50%, 14px); } }
 
-/* ── Pantallas anchas ── */
+
+/* ── Compu ── */
 .solo-ancho { display: none !important; }
-@media (min-width: 720px) { .dos { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: center; } #manda-dibujo { width: 100%; } .solo-ancho { display: flex !important; } }
-@media (min-width: 900px), (min-width: 560px) and (max-height: 519px) and (min-aspect-ratio: 13/10) {
-  body { font-size: 19px; }
-  .marca img { width: 74px; }
-  #portada { padding-top: 132px; padding-bottom: 48px; }
-  #portada h1 { --a: 5.2em; }
-  .pie { gap: 12px 22px; }
-  #teatro { --paso: 68svh; }
-  .ficha .texto { inset: auto auto max(17svh, 128px) var(--margen); width: min(30vw, 430px); }
-  .ficha h2 { font-size: clamp(56px, 5.4vw, 84px); }
-  .linea { flex-direction: column; align-items: flex-start; gap: 12px; }
-  .precio { font-size: clamp(30px, 2.7vw, 42px); }
-  .ficha .dice { margin: 16px 0 14px; font-size: 20px; min-height: 3.9em; }
-  .ficha .fila { margin-top: 18px; }
-  .polaroid { bottom: calc(40px + env(safe-area-inset-bottom, 0px)); right: max(var(--margen), 3vw); width: 104px; padding: 7px 7px 3px; }
-  .polaroid span { font-size: 22px; }
-  .de-foto .polaroid { left: 67%; bottom: auto; top: 18svh; width: min(24vw, 40svh); margin-left: calc(min(24vw, 40svh) / -2); }
-  .repisa { bottom: 28px; gap: 6px; }
-  .repisa a { flex-basis: 50px; height: 62px; }
-  .repisa svg { max-width: 42px; height: 57px; }
-  #taller { flex-direction: row; align-items: center; padding: 96px var(--margen) 32px; gap: 4vw; margin-top: -26svh; }
-  #taller .hueco { flex: 1; align-self: stretch; }
-  .hoja { padding: 34px 32px 24px; }
-  #panel { flex: 0 0 484px; }
+@media (min-width: 720px) { .dos { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: center; } #manda-dibujo { width: 100%; } }
+@media (min-aspect-ratio: 19/20) {
+  :root { --paso: 80svh; }
+  header { height: 42px; top: calc(var(--hoja-arriba) - 41px); }
+  #pestanas { gap: 5px; justify-content: flex-start; }
+  #pestanas a { flex: 0 0 56px; height: 34px; font-size: 19px; }
+  #pestanas .ancha { flex: 0 0 150px; font-size: 16.5px; }
+  #pestanas a[aria-current] { height: 42px; }
+  .pie { max-width: none; left: 50%; right: auto; width: min(var(--hoja-ancho, 90vw), 1180px); transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+  @keyframes se-para { from { transform: translateX(-50%) perspective(900px) rotateX(-58deg); opacity: 0; } }
+  :is(#portada, #tuya, #caja) .pie { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 40px; align-items: center; }
+  :is(#portada, #tuya, #caja) .pie .fila { grid-column: 2; grid-row: 1 / 3; margin: 0; }
+  h1 { font-size: clamp(26px, 2.5vw, 38px); }
+  .pie h2 { font-size: clamp(32px, 3vw, 46px); }
+  .ficha .pie { grid-template-columns: auto minmax(0, 1fr) auto auto auto; gap: 0 26px; }
+  .ficha .eleccion { grid-column: auto; order: 0; gap: 10px; }
+  .ficha .precio { order: 1; font-size: 31px; padding: 9px 17px 10px 30px; }
+  .ficha .sello { order: 2; min-width: 148px; }
+  .ficha .cual { min-width: 74px; }
+  .polaroid { width: 74px; padding: 5px 5px 13px; margin-top: -26px; }
+  .ficha .dice { font-size: 17.5px; }
+  #nota-foco { left: 60%; top: calc(var(--hoja-arriba) + 15svh); font-size: 38px; }
+  #pista { font-size: 33px; width: 130px; }
+  #taller { left: auto; right: max(20px, 3vw); top: 4svh; bottom: 4svh; width: 440px; max-height: none; animation-name: entra-hoja; }
+  @keyframes entra-hoja { from { transform: translateX(60px); opacity: 0; } }
+  #taller .hoja { min-height: 100%; padding: 32px 30px 22px; }
   .lenguetas { margin-inline: 0; padding: 0; }
-  [role='tabpanel'] { min-height: 232px; }
   .gato-dice { bottom: auto; top: 50%; transform: translateY(calc(-50% + 16px)); }
   #gato.completo:not(.de-cerca, .se-va) .gato-dice { transform: translateY(-50%); }
   #ficha-gato { bottom: 60px; }
   .cuarto-pide { left: auto; right: 5vw; bottom: 8vh; width: 460px; }
 }
-@media (max-height: 799px) and (max-width: 899px) { #pista { right: -6px; width: 92px; font-size: 26px; } #pista svg { width: 40px; } }
-@media (min-width: 600px) and (max-width: 899px) { .polaroid { width: 92px; padding: 6px 6px 3px; } .polaroid span { font-size: 21px; } .ficha h2 { font-size: 72px; } .ficha .dice { font-size: 22px; } }
-@media (max-height: 640px) and (max-width: 899px) and (max-aspect-ratio: 13/10) { .ficha .dice { font-size: 17px; margin: 4px 0 2px; } .ficha h2 { font-size: 38px; } .repisa a { height: 46px; } .repisa svg { height: 42px; } .ficha .texto { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); } .ficha .fila { margin-top: 4px; } .polaroid { width: 42px; bottom: 8px; } .polaroid span { display: none; } }
-@media (max-height: 520px) and (max-width: 899px) and (max-aspect-ratio: 13/10) { .ficha .dice { display: none; } }
-@media (hover: hover) and (pointer: fine) {
-  .repisa a:hover path { opacity: 0.85; }
-  .repisa a::after { content: attr(aria-label); position: absolute; left: 50%; bottom: 100%; padding-bottom: 4px; font: 400 25px/1 Mano, cursive; white-space: nowrap; opacity: 0; transform: translate(-50%, 5px); transition: opacity 0.16s, transform 0.2s var(--salida); pointer-events: none; }
-  .repisa a:is(:hover, :focus-visible)::after { opacity: 1; transform: translate(-50%, 0); }
+@media (min-aspect-ratio: 19/20) and (max-width: 1023px) { .ficha .cual { display: none; } .ficha .pie { gap: 0 16px; } }
+/* el celular acostado: la mitad de alto */
+@media (min-aspect-ratio: 19/20) and (max-height: 519px) {
+  .pie { bottom: 8px; }
+  .pie .dice { display: none; }
+  .polaroid { width: 46px; padding: 3px 3px 7px; }
+  .sello, .raya { min-height: 44px; }
+  #pestanas a { height: 24px; } #pestanas a[aria-current] { height: 29px; } header { height: 30px; top: max(0px, calc(var(--hoja-arriba) - 29px)); }
+  .gato-dice { width: 44vw; } .gato-dice h2 { font-size: min(5.6vw, 12svh); } .gato-dice p { margin: 6px 0 10px; font-size: 17px; }
+  #taller { width: min(52vw, 440px); top: 0; bottom: 0; right: 0; }
 }
-@media (max-width: 400px) { .pie .raya, .pie .sello { padding-inline: 16px; } header nav { gap: 12px; font-size: 16.5px; } }
-@media (max-width: 374px) { .pie { gap: 8px 10px; } .pie .raya, .pie .sello { padding-inline: 13px; font-size: 17px; } header nav { gap: 10px; font-size: 16px; } .marca img { width: 44px; } .campos { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 374px) { .pie { left: 12px; right: 12px; } .ficha .pie { gap: 6px 9px; } .eleccion .tintas button { flex-basis: 37px; } .ficha .sello { min-width: 104px; padding-inline: 12px; } .precio { font-size: 22px; padding-left: 23px; } .campos { grid-template-columns: minmax(0, 1fr); } #pestanas .ancha { font-size: 13px; } .pie .raya, .pie .sello { padding-inline: 14px; font-size: 16.5px; } }
+@media (max-height: 600px) and (max-aspect-ratio: 19/20) { .ficha .dice, #portada h1 { font-size: 15px; } #portada h1 { font-size: 22px; } .pie .dice { font-size: 15px; } .pie .fila { margin-top: 9px; } .sello, .raya { min-height: 46px; } }
+@media (min-width: 600px) and (max-aspect-ratio: 19/20) { .pie { max-width: 640px; } .polaroid { width: 78px; padding: 5px 5px 14px; } .ficha .dice { font-size: 19px; } }
 @media (hover: hover) and (pointer: fine) {
-  .marca:hover img { transform: rotate(4deg) scale(1.05); }
-  .polaroid:hover { transform: rotate(0deg) scale(1.06); }
-}
-/* en un celular chico, «Ver las cinco» sobra: arriba ya dice «Lámparas», y ese lugar es para la lámpara */
-@media (max-height: 620px) and (max-width: 559px) { #pie-antes .liga { display: none; } #portada { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); } }
-@media (max-height: 700px) and (max-width: 899px) { #taller .hueco { flex-basis: 34svh; } [role='tabpanel'] { min-height: 170px; } }
-
-/* ── El celular acostado: como en pantalla ancha, con la mitad de alto ── */
-@media (min-width: 560px) and (max-height: 519px) and (min-aspect-ratio: 13/10) {
-  #portada { padding-top: 66px; padding-bottom: 16px; }
-  h1 { --t: min(7.6vw, 15svh); }
-  [data-modo^='regalo'] #portada h1 { --t: min(6vw, 12svh); --a: 7.6em; }
-  .marca img { width: 50px; }
-  .ficha .texto { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); width: 42vw; }
-  .ficha h2 { font-size: 40px; }
-  .linea { flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 18px; }
-  .precio { font-size: 27px; }
-  .ficha .dice { min-height: 0; margin: 4px 0 0; font-size: 16.5px; line-height: 1.25; }
-  .eleccion { min-height: 46px; }
-  .ficha .fila { margin-top: 4px; }
-  .repisa { bottom: 6px; gap: 2px; }
-  .repisa a { height: 46px; }
-  .repisa svg { height: 42px; }
-  .polaroid { bottom: 10px; width: 54px; padding: 4px 4px 1px; }
-  .polaroid span { display: none; }
-  #panel { flex-basis: min(52vw, 440px); }
-  .gato-dice { width: 44vw; }
-  .gato-dice h2 { font-size: min(5.6vw, 12svh); }
-  .gato-dice p { margin: 6px 0 10px; font-size: 17px; }
+  #pestanas a:hover { height: 38px; }
+  .polaroid:hover { transform: rotate(0deg) scale(1.08); }
 }
 
-/* ── Sin WebGL: pura tinta ── */
-.quieta { display: block; width: min(68vw, 330px); height: auto; margin: 0 auto 14px; }
-body.sin-3d { background: url(/img/papel.webp) 50% 0 / 1100px; }
-.sin-3d :is(#escena, #notas, #zona, #apagador, #redibuja, #en-cuarto, #de-buro, #recorrer, [data-duo], [data-planta='dibujar'], [data-planta='alguien']) { display: none; }
-.sin-3d :is(.repisa, .paso) { display: none; }
-.sin-3d #teatro { height: auto; }
-.sin-3d #taller { margin-top: 0; pointer-events: auto; }
+/* ── Sin tarjeta de video: las hojas son fotos y se bajan como cualquier página ── */
+.quieta { display: block; width: min(68vw, 330px); height: auto; margin: 0 auto 14px; background: url(/img/papel.webp) 30% 20% / 900px; box-shadow: 0 8px 30px #000; }
+.fija { position: absolute; inset: 0; z-index: -1; }
+.fija img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.sin-3d :is(#mesa, #notas, #zona, #foco, #nota-foco, #redibuja, #en-cuarto, #de-buro, #recorrer, [data-duo], [data-planta='dibujar'], [data-planta='alguien'], .paso) { display: none; }
+.sin-3d #libro { height: auto; }
 .sin-3d .escenario { position: static; height: auto; overflow: visible; }
-.sin-3d .escenario > * { position: static; opacity: 1; pointer-events: auto; }
-.sin-3d #portada { position: relative; min-height: 100svh; }
-.sin-3d #teatro .ficha { position: relative; display: grid; justify-items: center; align-content: end; min-height: 100svh; padding: 90px var(--margen) 40px; pointer-events: auto; }
-.sin-3d .ficha .texto { position: static; width: 100%; }
-.sin-3d #teatro .ficha :is(.linea, .dice, .eleccion, .polaroid, .fila) { opacity: 1; }
-.sin-3d #taller .hueco { flex: 1 0 auto; display: grid; place-items: end center; padding-top: 84px; }
+.sin-3d .escenario::after { display: none; }
+.sin-3d .pagina { position: relative; height: 100svh; min-height: 560px; overflow: hidden; opacity: 1; visibility: visible; }
+.sin-3d .pagina::after { content: ''; position: absolute; z-index: -1; inset: 50% 0 0; background: linear-gradient(transparent, #0b0709 88%); }
+.sin-3d header { position: absolute; top: 0; }
 .sin-3d #gato { height: auto; }
 .sin-3d .cielo { position: static; height: auto; padding: 90px var(--margen); }
-.sin-3d .gato-dice { position: static; opacity: 1; transform: none !important; color: var(--tinta); pointer-events: auto; }
-.sin-3d .gato-dice h2.alumbrada { color: var(--tinta) !important; background: none !important; }
-@media (min-width: 900px), (min-width: 560px) and (max-height: 519px) and (min-aspect-ratio: 13/10) { .sin-3d #teatro .ficha { grid-template-columns: 1fr 1fr; align-items: center; } .sin-3d .ficha .texto { max-width: 480px; } .sin-3d .ficha .quieta { order: 2; width: 440px; } .sin-3d #portada .quieta { position: absolute; right: 12vw; bottom: 8vh; width: 440px; } }
+.sin-3d .gato-dice { position: static; opacity: 1; transform: none !important; pointer-events: auto; }

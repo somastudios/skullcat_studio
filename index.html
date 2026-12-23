@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="es-MX" data-luz="dia">
+<html lang="es-MX" data-luz="noche">
 <head>
 <meta charset="utf-8">
 <title>Skullcat Studio, lámparas que dibujas tú</title>
 <meta name="description" content="Dibuja una línea con el dedo y se vuelve una lámpara de verdad. La imprimimos en Ciudad Guzmán y te llega a tu casa.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#cdb27c">
+<meta name="theme-color" content="#0b0709">
 <meta property="og:title" content="Dibuja una línea, se vuelve lámpara.">
 <meta property="og:description" content="Skullcat Studio imprime la lámpara que dibujes, con todo y sus chuecos.">
 <meta property="og:type" content="website">
@@ -17,94 +17,86 @@
 <link rel="icon" href="./img/sello.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./img/icono-180.png">
 <link rel="preload" href="./fuentes/stardos-stencil-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./cuaderno/alta/portada.jpg" as="image" media="(max-aspect-ratio: 19/20)" fetchpriority="high">
+<link rel="preload" href="./cuaderno/ancha/portada.jpg" as="image" media="(min-aspect-ratio: 19/20)" fetchpriority="high">
 <script>
-  // La intro sale solo la primera vez, y nunca si pediste menos movimiento o ya vienes a algo.
+  // La apertura sale sola la primera vez, y nunca si pediste menos movimiento, si la red no da o si ya vienes a algo
   try {
-    var q = location.search, h = document.documentElement
-    if (/[?&]intro/.test(q) || (!localStorage.getItem('sk-intro') && !location.hash && !/quieto|a-mano|kiosco|[?&](l|d|duo|pago)=/.test(q) && !matchMedia('(prefers-reduced-motion: reduce)').matches)) h.classList.add('intro')
-    // Con datos medidos o una red lenta no se baja la película: el foco se prende en vivo
-    var red = navigator.connection || {}
-    if (h.classList.contains('intro') && (red.saveData || /2g|3g/.test(red.effectiveType || ''))) h.classList.add('sin-peli')
+    var q = location.search, h = document.documentElement, red = navigator.connection || {}
+    var lenta = red.saveData || /2g|3g/.test(red.effectiveType || '') || typeof VideoDecoder !== 'function'
+    if (/[?&]intro/.test(q) || (!localStorage.getItem('sk-cuaderno') && !location.hash && !lenta && !/quieto|a-mano|kiosco|[?&](l|d|duo|pago)=/.test(q) && !matchMedia('(prefers-reduced-motion: reduce)').matches)) h.classList.add('intro')
   } catch (e) {}
+  // Dónde cae la foto del cuaderno. Vive aquí para que la primera ya salga en su lugar, antes de que llegue lo demás
+  function encaja(w, h) {
+    if (w / h <= 0.95) {
+      var a = Math.max(Math.min(w, h * 0.66), Math.min(w, h / 2)), b = a * 2
+      return { lado: 'alta', x: (w - a) / 2, y: b <= h ? (h - b) * 0.12 : Math.max(h - b, Math.min(0, h * 0.075 - b * 0.105)), w: a, h: b }
+    }
+    var c = Math.max(h, Math.min((w * 9) / 16, h * 1.08)), d = (c * 16) / 9
+    return { lado: 'ancha', x: (w - d) / 2, y: Math.max(h - c, -c * 0.045), w: d, h: c }
+  }
+  function primera() {
+    var s = encaja(innerWidth, innerHeight), e = document.documentElement.style
+    ;['x', 'y', 'w', 'h'].forEach(function (k) { e.setProperty('--f' + k, s[k] + 'px') })
+  }
+  primera()
 </script>
 </head>
 <body>
-<canvas id="escena" aria-hidden="true"></canvas>
-<svg id="notas" aria-hidden="true"><path id="cota"/><text id="cota-alto"></text><text id="cota-ancho"></text></svg>
-
-<div id="intro" hidden>
-  <video muted playsinline preload="auto" tabindex="-1" aria-hidden="true"></video>
-  <button type="button" id="saltar">Saltar</button>
+<div id="mesa" aria-hidden="true">
+  <picture id="primera"><source srcset="./cuaderno/alta/portada.jpg" media="(max-aspect-ratio: 19/20)" width="720" height="1440"><img src="./cuaderno/ancha/portada.jpg" alt="" width="1440" height="810" fetchpriority="high"></picture>
+  <canvas id="cuaderno"></canvas>
+  <canvas id="escena"></canvas>
+  <svg id="notas"><path id="cota"/><text id="cota-alto"></text><text id="cota-ancho"></text></svg>
 </div>
-<script>
-  // La película arranca antes que todo lo demás: mientras corre, abajo se arma la página.
-  if (document.documentElement.classList.contains('intro')) (function (c, h) {
-    var v = c.querySelector('video'), n = innerWidth / innerHeight > 0.86 ? 'horizontal' : 'vertical', red = navigator.connection || {}
-    var av1 = 'video/webm; codecs="av01.0.05M.10"', hevc = 'video/mp4; codecs="hvc1.1.6.L93.B0"'
-    c.hidden = false
-    c.className = n
-    function sinPeli() { h.add('sin-peli'); v.dispatchEvent(new Event('sin-peli')) }
-    // Se prueban en orden: si una no se puede leer, sigue la otra
-    function echa(L) {
-      if (!L.length) return sinPeli()
-      v.onerror = function () { if (v.getAttribute('src')) echa(L.slice(1)) }
-      v.src = './intro/' + n + L[0]
-      v.play().catch(function (e) { if (e.name === 'NotAllowedError') sinPeli() })
-    }
-    if (!h.contains('sin-peli')) {
-      v.onplaying = function () { h.add('intro-corre') }
-      var las = (v.canPlayType(hevc) ? ['.hevc.mp4'] : []).concat('.mp4')
-      // AV1 pesa la mitad, pero solo si el aparato la lee con su chip: si no, el video le quita fuerza a todo lo demás
-      if (!v.canPlayType(av1) || !navigator.mediaCapabilities) echa(las)
-      else navigator.mediaCapabilities.decodingInfo({ type: 'file', video: { contentType: av1, width: 1280, height: 720, bitrate: 900000, framerate: 30 } }).then(function (r) {
-        echa(r.powerEfficient || (r.smooth && red.downlink < 5) ? ['.webm'].concat(las) : las)
-      }, function () { echa(las) })
-    }
-    // Si el código nunca llega, que se vea el papel y no una pantalla negra
-    setTimeout(function () { if (!window.listo) { h.remove('intro', 'intro-corre'); c.hidden = true } }, 14000)
-    // Si la saltan antes de que llegue lo demás, no hay nada que esperar
-    c.onclick = function () { h.remove('intro', 'intro-corre'); c.hidden = true; v.pause(); try { localStorage.setItem('sk-intro', '1') } catch (e) {} }
-  })(document.getElementById('intro'), document.documentElement.classList)
-</script>
+<div id="intro" hidden><button type="button" id="saltar">Saltar</button></div>
 
 <a class="salta" href="#contenido">Ir al contenido</a>
 <header>
-  <a class="marca" href="#portada" aria-label="Skullcat Studio, volver al inicio"><img src="./img/sello.svg" alt="" width="58" height="50"></a>
-  <nav aria-label="Principal">
-    <a href="#mod-01">Lámparas</a>
-    <a href="#taller">Haz la tuya</a>
-    <a href="#gato" class="solo-ancho">El gato</a>
-    <button id="abre-caja" type="button" hidden>Caja <span id="cuantas"></span></button>
+  <nav aria-label="Hojas del cuaderno" id="pestanas">
+    <a class="marca" href="#portada" aria-label="Skullcat Studio, la portada"><img src="./img/sello.svg" alt="" width="40" height="34"></a>
+    <span id="numeros"></span>
+    <a class="ancha" href="#tuya">Dibuja la tuya</a>
   </nav>
-  <button id="apagador" type="button" aria-pressed="false"><svg viewBox="0 0 60 96" aria-hidden="true"><path/><circle r="6.5"/></svg><span>Prender</span></button>
+  <button id="abre-caja" type="button" hidden>Tu pedido <span id="cuantas"></span></button>
 </header>
 
 <main id="contenido">
-  <!-- El escenario: se queda quieto y el scroll nomás escoge qué lámpara va. Ningún texto pasa por encima de ella -->
-  <div id="teatro" data-va="portada"><i class="paso" aria-hidden="true"></i><div class="escenario">
-  <section id="portada" data-escena="portada" aria-labelledby="titulo">
-    <h1><span id="titulo" class="alumbrada">Dibuja una línea, se vuelve lámpara.</span></h1>
-    <div id="zona" role="img" aria-label="Papel para dibujar la silueta de tu lámpara"><canvas id="tinta"></canvas>
-      <p id="pista"><svg viewBox="0 0 60 70" aria-hidden="true"><path d="M50 4C54 30 38 50 12 58M23 46L10 59l17 6"/></svg><span>empieza aquí<br>y sube</span></p>
-    </div>
-    <div class="pie" id="pie-antes">
-      <button class="raya" type="button" data-voz>Hacerla con una voz</button>
-      <button class="raya" type="button" data-duo>Entre dos</button>
-      <a class="liga" href="#mod-01">Ver las cinco</a>
-    </div>
-    <div class="pie" id="pie-despues" hidden>
-      <a class="sello" href="#taller">Seguir con esta</a>
-      <button class="raya" type="button" id="otra">Dibujar otra</button>
-    </div>
-  </section>
+  <!-- El cuaderno se queda quieto en la mesa: bajar voltea las hojas. Lo que se lee va en la orilla de abajo y nunca tapa la lámpara -->
+  <div id="libro" data-va="portada"><i class="paso" aria-hidden="true"></i><div class="escenario">
+    <button type="button" id="foco" aria-pressed="true"><span>Apagar la lámpara</span></button>
+    <p id="nota-foco" aria-hidden="true">tócala</p>
 
-  <div id="modelos"></div>
+    <section class="pagina" id="portada" aria-labelledby="titulo"><div class="pie">
+      <h1 id="titulo">Lámparas hechas en Ciudad Guzmán, una capa a la vez</h1>
+      <div class="fila"><a class="sello" href="#mod-01" id="ver-lamparas">Ver las lámparas</a><a class="raya" href="#tuya">Dibujar la mía</a></div>
+    </div></section>
+
+    <div id="modelos"></div>
+
+    <section class="pagina" id="tuya" aria-labelledby="t-tuya">
+      <div id="zona" role="img" aria-label="Hoja en blanco para dibujar la silueta de tu lámpara"><canvas id="tinta"></canvas>
+        <p id="pista"><svg viewBox="0 0 60 70" aria-hidden="true"><path d="M50 4C54 30 38 50 12 58M23 46L10 59l17 6"/></svg><span>empieza aquí<br>y sube</span></p>
+      </div>
+      <div class="pie">
+        <h2 id="t-tuya">Dibuja la tuya</h2>
+        <p id="tuya-dice" class="dice">Una línea con el dedo, de abajo hacia arriba. De ahí sale tu lámpara.</p>
+        <div class="fila" id="pie-antes"><button class="raya" type="button" data-dado>A ver qué sale</button><button class="raya" type="button" data-voz>Con una voz</button></div>
+        <div class="fila" id="pie-despues" hidden><button class="sello" type="button" data-pedir>Pedirla</button><button class="raya" type="button" id="ajusta" aria-controls="taller" aria-expanded="false">Cambiarle algo</button><button class="liga" type="button" id="otra">Dibujar otra</button></div>
+      </div>
+    </section>
+
+    <section class="pagina" id="caja" aria-labelledby="t-caja"><div class="pie">
+      <h2 id="t-caja">Así te llega</h2>
+      <p class="dice" id="caja-dice"></p>
+      <div class="fila"><a class="sello" href="#mod-01">Escoger una</a><button class="raya" type="button" data-fotos="todas">Ver fotos de verdad</button></div>
+    </div></section>
   </div></div>
 
-  <section id="taller" data-escena="taller" aria-labelledby="t-taller">
-    <div class="hueco"></div>
+  <section id="taller" aria-labelledby="t-taller" hidden>
     <div class="hoja" id="panel">
-      <div class="cabeza"><h2 id="t-taller">Haz la tuya</h2><p id="medida" aria-live="polite"></p></div>
+      <button class="cierra" type="button" aria-label="Cerrar" id="cierra-taller">×</button>
+      <div class="cabeza"><h2 id="t-taller" tabindex="-1">Cámbiale algo</h2><p id="medida" aria-live="polite"></p></div>
       <div class="lenguetas" role="tablist" aria-label="Qué quieres cambiar">
         <button role="tab" id="l-linea" aria-controls="p-linea" aria-selected="true">Línea</button>
         <button role="tab" id="l-arriba" aria-controls="p-arriba" aria-selected="false" tabindex="-1">Arriba</button>
@@ -113,7 +105,7 @@
         <button role="tab" id="l-alto" aria-controls="p-alto" aria-selected="false" tabindex="-1">Tamaño</button>
       </div>
       <div role="tabpanel" id="p-linea" aria-labelledby="l-linea">
-        <div class="fila"><button class="raya chica" type="button" id="redibuja">Dibujar otra</button><button class="raya chica" type="button" data-voz>Con una voz</button><button class="raya chica" type="button" id="dado">A ver qué sale</button></div>
+        <div class="fila"><button class="raya chica" type="button" id="redibuja">Dibujar otra</button><button class="raya chica" type="button" data-voz>Con una voz</button><button class="raya chica" type="button" data-dado>A ver qué sale</button></div>
         <p class="etiqueta">O empieza desde una nuestra</p>
         <div class="miniaturas" id="miniaturas"></div>
       </div>
@@ -144,7 +136,7 @@
       <div class="fila ideas"><button class="liga" type="button" id="en-cuarto">En tu cuarto</button><button class="liga" type="button" id="mandar">Mandarla</button><button class="liga" type="button" id="de-buro">Dejarla prendida</button></div>
       <div class="cierre">
         <label class="nombre" for="nombre"><span>¿Cómo se llama?</span><input id="nombre" maxlength="24" autocomplete="off" placeholder="La de mi buró"></label>
-        <button class="sello" type="button" id="pedir">Pedirla</button>
+        <button class="sello" type="button" data-pedir>Pedirla</button>
       </div>
       <p class="chico" id="nota-precio"></p>
     </div>
@@ -163,23 +155,15 @@
     </div>
   </section>
 
-  <section id="llega" class="pliego" aria-labelledby="t-llega">
+  <section id="llega" class="pliego" aria-labelledby="t-dudas">
     <div class="ancho">
-      <h2 id="t-llega">Qué pasa después</h2>
-      <ol class="pasos">
-        <li><img src="./img/cuaderno.webp" alt="El cuaderno del estudio con el gato de Skullcat sellado en tinta roja" width="599" height="449" loading="lazy"><h3>Abrimos tu dibujo</h3><p>Tu lámpara viaja en un código. Lo revisamos y la mandamos a imprimir.</p></li>
-        <li><img src="./img/detalle.webp" alt="Textura de la MOD 05 prendida, vista de cerca" width="700" height="525" loading="lazy"><h3>Sale capa por capa</h3><p>Te damos una liga para verla crecer. Prepararla toma de 1 a 10 días hábiles, después sigue la paquetería.</p></li>
-        <li><canvas id="muestra" width="700" height="525" role="img" aria-label="Lámina de papel con el dibujo de una lámpara y el sello rojo"></canvas><h3>Llega con su lámina</h3><p>Tu línea dibujada en papel, con el sello puesto a mano.</p></li>
-      </ol>
-      <div class="dudas">
-        <h2>Dudas</h2>
-        <dl id="dudas"></dl>
-      </div>
+      <div class="dudas"><h2 id="t-dudas">Lo que siempre nos preguntan</h2><dl id="dudas"></dl></div>
+      <figure class="lamina"><canvas id="muestra" width="700" height="525" role="img" aria-label="Lámina de papel con el dibujo de una lámpara y el sello rojo"></canvas><figcaption>Cada lámpara va con su lámina: la línea que la hizo, y el sello puesto a mano.</figcaption></figure>
       <footer>
         <img class="sello-final" src="./img/sello.svg" alt="" width="400" height="345" loading="lazy">
         <p class="donde">Skullcat Studio, Ciudad Guzmán, Jalisco.</p>
         <p class="chico" id="nota-demo" hidden></p>
-        <p class="ligas"><a href="https://www.instagram.com/skullcat_studio/" target="_blank" rel="noopener">Instagram</a> <a id="wa" href="#" target="_blank" rel="noopener" hidden>WhatsApp</a> <a href="?intro">Ver la intro otra vez</a> <a href="letras/">Las letras chicas</a></p>
+        <p class="ligas"><a href="https://www.instagram.com/skullcat_studio/" target="_blank" rel="noopener">Instagram</a> <a id="wa" href="#" target="_blank" rel="noopener" hidden>WhatsApp</a> <a href="?intro">Abrir el cuaderno otra vez</a> <a href="letras/">Las letras chicas</a></p>
         <p class="ligas"><a href="https://alexnan77.github.io/somastudio/?de=skullcat" target="_blank" rel="noopener">Hecho por SOMA</a></p>
       </footer>
     </div>

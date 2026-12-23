@@ -38,11 +38,11 @@ const SUBE_F = /* glsl */ `
   }`
 const LISTA_F = /* glsl */ `
   ${CURVA}
-  uniform sampler2D uFoto, uBrillo; uniform vec2 uParte; uniform vec4 uPixel; uniform float uFlorece, uGrano, uAzar;
+  uniform sampler2D uFoto, uBrillo; uniform vec2 uParte; uniform vec4 uPixel; uniform float uFlorece, uGrano, uAzar, uFondo;
   float azar(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   void main() {
     vec2 q = clamp(vUv * uParte, uPixel.xy * 1.5, uParte - uPixel.xy * 1.5); // el último renglón del lienzo sale a medias: se repite el anterior
-    vec3 c = texture2D(uFoto, q).rgb;
+    vec4 t = texture2D(uFoto, q); vec3 c = t.rgb;
     // si la foto viene chica, se le devuelve el filo que perdió al crecer
     if (uPixel.z > 0.) {
       vec3 n = texture2D(uFoto, q + vec2(0., uPixel.y)).rgb, s = texture2D(uFoto, q - vec2(0., uPixel.y)).rgb, e = texture2D(uFoto, q + vec2(uPixel.x, 0.)).rgb, o = texture2D(uFoto, q - vec2(uPixel.x, 0.)).rgb;
@@ -52,7 +52,8 @@ const LISTA_F = /* glsl */ `
     if (uFlorece > 0.) c = aFoto(aLuz(c) + texture2D(uBrillo, vUv).rgb * 4. * uFlorece);
     // grano de película: poquito, y más donde hay luz
     float g = azar(gl_FragCoord.xy + uAzar) + azar(gl_FragCoord.xy * 1.31 + uAzar + 17.) - 1.;
-    gl_FragColor = vec4(c + g * (uGrano + .007 * uFlorece * dot(c, vec3(.33))), 1.);
+    float a = max(t.a, uFondo);
+    gl_FragColor = vec4(c + g * a * (uGrano + .007 * uFlorece * dot(c, vec3(.33))), a);
   }`
 
 export function hazRevelado(gl, { muestras = 4 } = {}) {
@@ -72,7 +73,7 @@ export function hazRevelado(gl, { muestras = 4 } = {}) {
   const mClaro = hace(CLARO_F, { uFoto: { value: foto.texture }, uParte: { value: new Vector2(1, 1) }, uPaso: { value: new Vector2() } })
   const mBaja = hace(BAJA_F, { uDe: { value: null }, uPaso: { value: new Vector2() } })
   const mSube = hace(SUBE_F, { uDe: { value: null }, uCon: { value: null }, uPaso: { value: new Vector2() }, uTinteDe: { value: null }, uTinteCon: { value: null } })
-  const mLista = hace(LISTA_F, { uFoto: { value: foto.texture }, uBrillo: { value: sube[0].texture }, uParte: { value: new Vector2(1, 1) }, uPixel: { value: new Vector4() }, uFlorece: { value: 0 }, uGrano: { value: 0.0035 }, uAzar: { value: 0 } })
+  const mLista = hace(LISTA_F, { uFoto: { value: foto.texture }, uBrillo: { value: sube[0].texture }, uParte: { value: new Vector2(1, 1) }, uPixel: { value: new Vector4() }, uFlorece: { value: 0 }, uFondo: { value: 1 }, uGrano: { value: 0.0035 }, uAzar: { value: 0 } })
   const hojita = new Mesh(geo, mLista)
   hojita.frustumCulled = false
   cuarto.add(hojita)
@@ -103,7 +104,7 @@ export function hazRevelado(gl, { muestras = 4 } = {}) {
       mClaro.uniforms.uPaso.value.set(1 / (baja[0].width * 4), 1 / (baja[0].height * 4))
     },
     /** `escala`: qué parte del lienzo se usa, de 0 a 1. `florece`: cuánto se derrama la luz; en 0 ni se calcula. */
-    pinta(escena, camara, { escala = 1, florece = 0 } = {}) {
+    pinta(escena, camara, { escala = 1, florece = 0, fondo = 1 } = {}) {
       const [a, b] = [Math.max(2, Math.round(w * escala)), Math.max(2, Math.round(h * escala))]
       foto.viewport.set(0, 0, a, b)
       foto.scissor.set(0, 0, a, b)
@@ -133,6 +134,7 @@ export function hazRevelado(gl, { muestras = 4 } = {}) {
       n = (n + 1) % 64
       const u = mLista.uniforms
       u.uFlorece.value = florece > 0.002 ? florece : 0
+      u.uFondo.value = fondo
       u.uPixel.value.set(1 / w, 1 / h, escala < 0.97 ? 0.22 : 0, 0)
       u.uAzar.value = n * 7.13
       pasa(mLista, null)

@@ -3,7 +3,8 @@
 import { BufferAttribute, BufferGeometry, LinearFilter, Mesh, ShaderMaterial, SRGBColorSpace, Texture, Vector2, Vector3, Vector4 } from 'three'
 import { medidas } from '../../motor/index.js'
 import { app } from './app.js'
-import { luz, repon } from './coreografia.js'
+import { repon } from './coreografia.js'
+import { aSolas, muestra, traeMotor } from './vivo.js'
 import { suena } from './sonido.js'
 import { $, archivo, avisa, calma, comparte, guarda, raiz, tope } from './util.js'
 
@@ -51,8 +52,11 @@ async function entra(f) {
   const k = Math.min(1, 1800 / Math.max(im.width, im.height))
   const c = Object.assign(document.createElement('canvas'), { width: im.width * k, height: im.height * k })
   c.getContext('2d').drawImage(im, 0, 0, c.width, c.height)
-  const e = app.escena
+  const e = await traeMotor()
+  if (!e) return avisa('Tu navegador no puede ponerla en 3D.')
+  app.cierraTaller?.()
   app.modo = 'cuarto'
+  aSolas(true)
   raiz.dataset.modo = 'cuarto'
   const t = new Texture(c)
   t.colorSpace = SRGBColorSpace
@@ -76,15 +80,15 @@ async function entra(f) {
     estado.prendida = !estado.prendida
     q.target.textContent = estado.prendida ? 'Apagar' : 'Prender'
     suena.clic()
-    luz(estado.prendida)
+    e.luz(estado.prendida)
   }
   $('#cuarto-foto').onclick = toma
   Object.assign(estado, { x: 0.5, y: 0.8, px: Math.min(innerWidth, innerHeight) * 0.2, prendida: true })
-  luz(false, { ya: true })
+  e.luz(false, { ya: true })
   acomoda()
   setTimeout(() => {
     suena.clic()
-    luz(true)
+    e.luz(true)
   }, calma ? 0 : 700)
   setTimeout(() => $('.cuarto-ayuda', caja)?.classList.add('sale'), 5200)
 }
@@ -102,7 +106,7 @@ function acomoda() {
   e.encuadra({ x: estado.x - bx / W, y: -(estado.y - by / H), zoom }, true)
   e.pide()
 }
-export function pintaCuarto(e) {
+app.pintaCuarto = (e) => {
   if (!plano) return
   const u = plano.material.uniforms
   const { W, H, dpr } = { W: e.ancho, H: e.alto, dpr: e.U.uPunto.value }
@@ -178,6 +182,8 @@ function cierra() {
     plano.material.uniforms.foto.value.dispose()
     plano = null
     app.escena.esconde(false)
+    aSolas(false)
+    muestra(app.mio, { ya: true })
   }
   delete raiz.dataset.modo
   app.modo = 'normal'

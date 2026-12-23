@@ -1,65 +1,42 @@
-/* Dónde queda la lámpara en la pantalla, qué se oscurece para que se lea el texto y dónde va el letrero de la pared */
+/* Dónde está cada cosa adentro de la foto del cuaderno
+   La cámara es la misma con que se rindieron las hojas (blender/cuaderno.py), así que lo que se dibuja encima cae justo en su lugar:
+   la línea en la hoja, y la lámpara de verdad sobre su base. Todo en milímetros, con el cero en el piso, debajo del foco. */
 import { app } from './app.js'
-import { TOMAS } from './tomas.js'
-import { ancha, tope } from './util.js'
+import { ancha } from './util.js'
 
-const TAN = Math.tan((13 * Math.PI) / 180) // la mitad del campo de la cámara
-const PARED = 2.5 // qué tan atrás de la lámpara está la pared
-const cuadro = () => [app.escena?.ancho || innerWidth, app.escena?.alto || innerHeight]
-
-/** En un celular la lámpara llena justo lo que dejan libre el menú y la ficha, mida lo que mida la pantalla. */
-function enMedio({ alto = 2.76, ancho = innerWidth > 599 ? 3 : 2.78, arriba = innerWidth > 599 ? 112 : 78, abajo = app.libre || innerHeight * 0.58 } = {}) {
-  const [W, H] = cuadro()
-  const k = Math.min((abajo - arriba) / alto, W / ancho)
-  const base = Math.max(4.25, 3.5 / (W / H))
-  return { x: 0, y: 0.5 - (arriba + abajo) / 2 / H - (0.02 * k) / H, zoom: (k * base) / H }
+const CAMARA = {
+  alta: { de: [0, 6, 15.32], a: [0, 1.42, -0.73], lente: 60, sube: 0, foto: 0.5 },
+  ancha: { de: [0, 5.6, 14.72], a: [0, 1.95, -1.08], lente: 39.5, sube: -0.012, foto: 16 / 9 },
 }
-/** En la portada de un celular: entre el título y los botones, la más alta que se puede dibujar cabe entera. Si sobra lugar se queda
-    con la cámara de la película, y así al acabar la apertura ni se mueve. */
-const SOBRE = 1.75 // de la mira a la boca de la más alta, en unidades de la escena
-const BAJO = 1.42 // y de la mira a la orilla de enfrente de su base
-function enHueco() {
-  const [W, H] = cuadro()
-  const T = TOMAS.vertical.encuadre
-  const base = Math.max(4.25, 3.5 / (W / H))
-  const { arriba, abajo } = app.hueco || { arriba: 0.22 * H, abajo: 0.82 * H }
-  const [y0, y1] = [arriba + 6, abajo - 14]
-  const k = Math.min((H * T.zoom) / base, Math.max((y1 - y0) / (SOBRE + BAJO), H * 0.11))
-  const mira = Math.min(y1 - BAJO * k, Math.max(y0 + SOBRE * k, (0.5 - T.y) * H)) // si de plano no cabe, manda la base
-  return { x: T.x, y: 0.5 - mira / H, zoom: (k * base) / H }
+const mm = 0.01
+/** De milímetros a pixeles de la pantalla. */
+export function proyecta(x, y, z = 0, s = app.cuaderno.sitio, lado = app.cuaderno.lado) {
+  const c = CAMARA[lado]
+  const [, dy, dz] = c.a.map((v, i) => v - c.de[i])
+  const n = Math.hypot(dy, dz)
+  const [ay, az] = [dy / n, dz / n] // hacia dónde mira; no gira a los lados
+  const [px, py, pz] = [x * mm - c.de[0], y * mm - c.de[1], z * mm - c.de[2]]
+  const lejos = py * ay + pz * az
+  const arriba = py * -az + pz * ay
+  const k = (c.lente / 36) * Math.max(s.w, s.h)
+  return [s.x + s.w / 2 + (px / lejos) * k, s.y + s.h / 2 - (arriba / lejos) * k + c.sube * Math.max(s.w, s.h)]
+}
+/** De un pixel a [distancia al eje, altura], en el plano donde está la lámpara. */
+export function aMundo(px, py, s = app.cuaderno.sitio, lado = app.cuaderno.lado) {
+  const c = CAMARA[lado]
+  const [, dy, dz] = c.a.map((v, i) => v - c.de[i])
+  const n = Math.hypot(dy, dz)
+  const [ay, az] = [dy / n, dz / n]
+  const k = (c.lente / 36) * Math.max(s.w, s.h)
+  const u = (px - s.x - s.w / 2) / k
+  const v = -(py - s.y - s.h / 2 - c.sube * Math.max(s.w, s.h)) / k
+  const [vx, vy, vz] = [u, ay + v * -az, az + v * ay]
+  const t = -c.de[2] / vz
+  return [(c.de[0] + vx * t) / mm, (c.de[1] + vy * t) / mm]
 }
 
+/** Para las cámaras de antes, que siguen en «En tu cuarto», en el buró y en el gato. */
 export const ENCUADRE = {
-  portada: () => (ancha() ? TOMAS.horizontal.encuadre : enHueco()),
-  modelo: () => (ancha() ? { x: tope(0.36 - 0.13 * (innerWidth / innerHeight), 0.12, 0.2), y: 0.005, zoom: 1.08 } : enMedio()),
-  // en el celular, lo que deja libre la hoja de controles
-  taller: () => (ancha() ? (innerWidth < 900 ? { x: -0.29, y: 0.01, zoom: 0.9 } : { x: -0.16, y: 0, zoom: 1.06 }) : enMedio({ alto: 2.6, ancho: 2.6, arriba: innerWidth > 599 ? 96 : 66, abajo: Math.max(216, innerHeight - (document.getElementById('panel')?.offsetHeight || 560) + 10) })),
   gato: () => (ancha() ? { x: 0.1, y: 0, zoom: 1 } : { x: 0, y: 0.05, zoom: 1 }),
-  regalo: () => (ancha() ? { x: 0.12, y: 0.02, zoom: 1.02 } : enHueco()),
-  pedido: () => (ancha() ? { x: -0.2, y: 0, zoom: 0.96 } : { x: 0, y: 0.33, zoom: 0.62 }),
-  buro: () => ({ x: 0, y: 0, zoom: 1.12 }),
+  buro: () => ({ x: 0, y: 0, zoom: innerWidth < innerHeight ? 1.2 : 1.05 }),
 }
-export const VELO = {
-  portada: () => (ancha() ? { izquierda: 0.5, fuerza: 0.8 } : { arriba: 0.3, abajo: 0.24, fuerza: 0.82 }),
-  modelo: () => (ancha() ? { izquierda: 0.46, fuerza: 0.86 } : { abajo: 1 - (app.libre || innerHeight * 0.58) / cuadro()[1] + 0.07, fuerza: 0.93 }),
-  taller: () => ({ arriba: 0.1, fuerza: 0.5 }),
-  gato: () => ({ arriba: 0.1, fuerza: 0.4 }),
-  regalo: () => (ancha() ? { izquierda: 0.5, fuerza: 0.8 } : { arriba: 0.24, abajo: 0.3, fuerza: 0.85 }),
-  pedido: () => ({ arriba: 0.08, fuerza: 0.4 }),
-  buro: () => ({ fuerza: 0 }),
-}
-/** Los números de la pared: qué tan separados de la lámpara, a qué altura y de qué tamaño. En un celular llegan hasta la orilla. */
-export function lugarDelLetrero() {
-  const [W, H] = cuadro()
-  const { zoom } = ENCUADRE.modelo()
-  const alto = Math.max(4.25, 3.5 / (W / H)) / zoom
-  const lejos = 1 + PARED / (alto / 2 / TAN)
-  if (ancha()) {
-    const k = tope(W / H / 1.6, 0.74, 1.12)
-    return [1.9 * k, 1.66, 0.9 * k, 1.2 * k]
-  }
-  const orilla = ((W / H) * alto * lejos) / 2
-  const mitad = Math.min(0.92, orilla * 0.42)
-  return [orilla - mitad * 0.98, 1.62, mitad, mitad / 0.75]
-}
-export { TOMAS }

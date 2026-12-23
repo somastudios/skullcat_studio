@@ -21,10 +21,10 @@ export const INCLINA = 0.155
 export const MIRA = 1.28
 
 /** `ruta`: dónde viven las imágenes. `quieto`: sin animaciones. `manual`: solo dibuja cuando se le pide. */
-export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false, manual = false, detalle = 1, fijo = null, conPolilla = false } = {}) {
+export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false, manual = false, detalle = 1, fijo = null, conPolilla = false, solo = false } = {}) {
   let gl
   try {
-    gl = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: manual })
+    gl = new WebGLRenderer({ canvas, antialias: false, alpha: solo, powerPreference: 'high-performance', preserveDrawingBuffer: manual })
   } catch {
     return null // sin WebGL la página es pura tinta
   }
@@ -36,7 +36,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     const x = gl.getContext().getExtension('WEBGL_debug_renderer_info')
     return !!x && /swiftshader|llvmpipe|software|basic render/i.test(gl.getContext().getParameter(x.UNMASKED_RENDERER_WEBGL))
   })()
-  gl.setClearColor(0x050302, 1)
+  gl.setClearColor(0x050302, solo ? 0 : 1)
   const escena = new Scene()
   const camara = new PerspectiveCamera(CAMPO, 1, 0.1, 900)
 
@@ -281,8 +281,27 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   }
   const mira = new Vector3(0, MIRA, 0)
   const rato = globalThis.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 1200 }) : (f) => setTimeout(f, 60)
+  // Sobre el cuaderno la lámpara va sola y sin fondo, vista con la misma cámara con que se rindieron las hojas (blender/cuaderno.py)
+  let sitio = null // dónde quedó la foto en la pantalla: { lado, x, y, w, h }
+  const CAMARA = { alta: { de: [0, 6, 15.32], a: [0, 1.42, -0.73], lente: 60, sube: 0, foto: 0.5 }, ancha: { de: [0, 5.6, 14.72], a: [0, 1.95, -1.08], lente: 39.5, sube: -0.012, foto: 16 / 9 } }
   let vuelo = null // { p, dist, el, az, mira, cx, cy }: de la lámpara de cerca al gato completo
   function acomoda() {
+    if (sitio && !(vuelo && vuelo.p > 0)) {
+      const c = CAMARA[sitio.lado]
+      const campo = 2 * Math.atan((18 / c.lente) / (c.foto > 1 ? c.foto : 1))
+      camara.position.set(...c.de)
+      camara.lookAt(mira.set(...c.a))
+      camara.rotateY(-ladea.x * 0.012)
+      camara.near = 1
+      camara.fov = (campo * 180) / Math.PI
+      camara.aspect = c.foto
+      camara.setViewOffset(sitio.w, sitio.h, -sitio.x, -sitio.y - c.sube * Math.max(sitio.w, sitio.h), W, H)
+      camara.updateProjectionMatrix()
+      camara.updateMatrixWorld()
+      camara.matrixWorldInverse.copy(camara.matrixWorld).invert()
+      return
+    }
+    if (camara.fov !== CAMPO) camara.fov = CAMPO
     let r = receta(vista)
     let elV = INCLINA
     let azV = 0
@@ -581,6 +600,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   let callado = false // se está dibujando algo que nadie debe ver
   let compilada = null // la promesa de que ya están los materiales
   let yaCompilo = manual
+  let piso = 0 // sobre el cuaderno, 0: atrás se ve la hoja. 1: la noche del gato
   let punto = 0 // para una foto, las líneas van más gruesas que un pixel
   function pinta(e = 1) {
     const k = dpr * e
@@ -608,7 +628,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     if (!yaCompilo) return alPintar(api)
     polvo.visible = an.dia < 0.6 && an.luz > 0.05 && !quieto
     capa?.antes(camara, { W, H, dpr: k })
-    foto.pinta(escena, camara, { escala: e, florece: compas.florece * (onda ? 1 : (1 - an.dia) * tope(an.luz * 1.4, 0, 1)) })
+    foto.pinta(escena, camara, { escala: e, florece: compas.florece * (onda ? 1 : (1 - an.dia) * tope(an.luz * 1.4, 0, 1)), fondo: solo ? piso : 1 })
     if (!callado) alPintar(api)
   }
 
@@ -638,6 +658,19 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     get foco() {
       const [x, y] = api.proyecta(0, ((U.uFoco0.value.y + U.uFoco1.value.y) / 2) * 100)
       return { x, y, r: tmpC.r, g: tmpC.g, b: tmpC.b, fuerza: U.uLuz.value * an.impreso * (1 - an.dia), px: receta(vista).k, alcance: (3.1 * H * vista.zoom) / 4.25 }
+    },
+    /** Dónde está la foto del cuaderno: ahí mismo se para la lámpara. */
+    sitio(s) {
+      sitio = s
+      toco = 2
+      pide()
+    },
+    /** Qué tanto tapa lo de atrás, de 0 a 1. */
+    fondo(k) {
+      if (piso === k) return
+      piso = k
+      toco = 2
+      pide()
     },
     /** De noche o de día. Prender hace titubear el foco un instante. */
     luz(noche, { ya = false, segundos = noche ? 1.05 : 1.2 } = {}) {

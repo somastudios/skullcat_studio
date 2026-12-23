@@ -1,30 +1,27 @@
-/* Arranque: el papel primero, la escena después, y los datos cuando lleguen */
+/* Arranque: primero la foto, luego el cuaderno, y los datos cuando lleguen */
 import '../estilo/base.css'
 import '../estilo/pagina.css'
 import * as L from '../../motor/index.js'
 import { AJUSTES, COBROS } from '../comun/datos/de-fabrica.js'
 import { datos, EJEMPLO } from '../comun/datos/index.js'
-import { crea } from '../escena/index.js'
-import { hazCiudad } from '../escena/ciudad.js'
+import { HOJA, HOJAS, abreCuaderno } from '../cuaderno/index.js'
 import { app, di, oye } from './app.js'
-import { cadena } from './cadena.js'
-import { irA, luz, mideSecciones, repon, sigue, sigueLaOnda } from './coreografia.js'
-import { pintaCuarto } from './cuarto.js'
-import { acomodaZona, ensaya } from './dibujo.js'
+import { PUEBLO, aplica, hojaDe, irA, luz, mideSecciones, rampa, repon, sigue } from './coreografia.js'
+import { acomodaZona } from './dibujo.js'
+import { proyecta } from './encuadres.js'
 import { cargaGato } from './gato.js'
 import { guardate } from './guardate.js'
 import { intro } from './intro.js'
 import { trazaDibujo } from './lamina.js'
 import { cuenta } from './llego.js'
-import { alumbra, buscaLetras } from './letras.js'
 import { recibe } from './manda.js'
-import './modelos.js'
-import { cuidaElDia, modeloDeHoy } from './hoy.js'
+import { pintaDe } from './modelos.js'
 import { ponNotas } from './notas.js'
 import { suena } from './sonido.js'
 import { armaTaller } from './taller.js'
+import { sigueAlCuaderno, traeMotor } from './vivo.js'
 import './voz.js'
-import { $, $$, ancha, calma, escapa, kiosco, manual, memoria, pide, raiz, vibra } from './util.js'
+import { $, $$, ancha, calma, escapa, kiosco, manual, memoria, pesos, pide, raiz, vibra } from './util.js'
 
 // ── Orilla rota del papel ──
 {
@@ -46,6 +43,8 @@ const DE_FABRICA = {
   colores: L.COLORES.map((c, i) => ({ ...c, numero: i, activo: true })),
   modelos: L.MODELOS.map((m) => ({ id: m.id, nombre: m.nombre, dice: m.dice, codigo: L.codifica(m.diseno), centavos: m.precio, colores: m.colores, existencias: null, fotos: m.fotos })),
 }
+/** Con qué color abre cada hoja: el de su mejor foto. Si ya no lo hay, el primero que quede. */
+const NACE = { 'mod-01': 'rosa', 'mod-02': 'purpura', 'mod-03': 'azul', 'mod-04': 'naranja', 'mod-05': 'blanco' }
 function ponTienda(t) {
   app.tienda = t
   // Un color nuevo del estudio entra al motor con su mismo número: así los códigos lo reconocen.
@@ -53,15 +52,17 @@ function ponTienda(t) {
   L.ponTopes(t.topes)
   const activos = new Set(t.colores.filter((c) => c.activo).map((c) => c.id))
   app.modelos = t.modelos.map((m) => ({ ...m, diseno: m.codigo ? L.descifra(m.codigo) : null, colores: m.colores.filter((c) => activos.has(c)) }))
-  app.modelos.push(modeloDeHoy(t))
-  for (const m of app.modelos) if (!m.hoy && !m.colores.includes(app.elegido[m.id])) app.elegido[m.id] = m.diseno && m.colores.includes(m.diseno.colores[0]) ? m.diseno.colores[0] : m.colores[0]
+  for (const m of app.modelos) if (!m.colores.includes(app.elegido[m.id])) app.elegido[m.id] = [NACE[m.id], m.diseno?.colores[0]].find((c) => m.colores.includes(c)) || m.colores[0]
   $('#dudas').innerHTML = (t.textos.dudas || []).map((q) => `<dt>${escapa(q.p)}</dt><dd>${escapa(q.r)}</dd>`).join('')
+  const e = t.envio
+  $('#caja-dice').textContent = `Tardamos de ${t.tiempos.min} a ${t.tiempos.max} días hábiles en hacerla. ${e.recoger !== false ? 'Pasas por ella o te la mandamos' : 'Te la mandamos'} por ${pesos(e.centavos)}, y desde ${pesos(e.gratis_desde)} el envío va por nuestra cuenta.`
   const w = $('#wa')
   w.hidden = !t.negocio.whatsapp
   if (t.negocio.whatsapp) w.href = `https://wa.me/52${t.negocio.whatsapp}`
   $('#nota-demo').hidden = !t.demo
   $('#nota-demo').textContent = 'Versión de ejemplo: los pedidos se quedan en este navegador y no se cobra nada.'
   di('tienda', t)
+  for (const m of app.modelos) pintaDe(m.id)
 }
 
 // ── La lámpara de arranque ──
@@ -75,86 +76,99 @@ if (guardada?.d) {
   } catch {}
 }
 const cache = memoria.lee('tienda')
-ponTienda(cache && !EJEMPLO ? cache : DE_FABRICA)
 
-// ── La escena ──
-app.escena = pide.has('sin3d') ? null : crea($('#escena'), {
+// ── El cuaderno ──
+const COLOR = ['naranja', 'rosa', 'purpura', 'azul', 'naranja', 'blanco', 'blanco', 'naranja']
+app.cuaderno = pide.has('sin3d') || pide.has('sinpapel') ? null : abreCuaderno($('#cuaderno'), {
+  color: (i) => COLOR[i],
   quieto: calma,
-  conPolilla: !kiosco,
-  manual: manual || pide.has('a-mano'), // a-mano: para revisar las animaciones cuadro por cuadro
-  detalle: (navigator.hardwareConcurrency || 4) <= 4 && !ancha() ? 0.5 : 1,
-  alPintar(e) {
-    sigueLaOnda(e)
-    ponNotas(e)
-    alumbra(e)
-    if (app.modo === 'cuarto') pintaCuarto(e)
+  manual: manual || pide.has('a-mano'),
+  alMedir(s) {
+    // dónde quedaron la hoja y la lámpara, para acomodar lo que va encima
+    const [a, b] = HOJA[s.lado]
+    raiz.style.setProperty('--hoja-arriba', `${Math.round(s.y + s.h * a)}px`)
+    raiz.style.setProperty('--hoja-abajo', `${Math.round(s.y + s.h * b)}px`)
+    raiz.style.setProperty('--hoja-ancho', `${Math.round(Math.min(s.W, s.w * (s.lado === 'alta' ? 0.94 : 0.76)))}px`)
+    raiz.dataset.lado = s.lado
   },
+  alPintar: sigueAlCuaderno,
 })
-if (app.escena) {
-  app.ciudad = hazCiudad(app.escena)
-  Promise.all([app.escena.texturas, app.escena.compila()]).then(() => setTimeout(app.escena.estrena, 120))
-}
+ponTienda(cache && !EJEMPLO ? cache : DE_FABRICA)
+if (app.cuaderno) app.cuaderno.primera().then(() => raiz.classList.add('hay-cuaderno'))
 else {
-  // Sin WebGL la página es pura tinta: los mismos dibujos, quietos, y todo se puede comprar igual.
+  // Sin tarjeta de video cada hoja es una foto y la tuya se dibuja a tinta. Se compra igual
   document.body.classList.add('sin-3d')
-  for (const [donde, antes] of [[$('#portada'), $('#pie-antes')], [$('#taller .hueco'), null]]) donde.insertBefore(Object.assign(document.createElement('canvas'), { className: 'quieta', width: 720, height: 760 }), antes)
-  trazaDibujo($('#portada .quieta').getContext('2d'), L.PRIMERA, 360, 735, 640, { fina: 0.6, gruesa: 1.6 })
-  $('#titulo').textContent = 'Haz tu propia lámpara.'
-  $('#pie-antes .liga').insertAdjacentHTML('beforebegin', '<a class="sello" href="#taller">Empezar</a>')
-  oye('tienda', () => {})
+  const c = Object.assign(document.createElement('canvas'), { className: 'quieta', width: 720, height: 760 })
+  $('#zona').replaceWith(c)
+  trazaDibujo(c.getContext('2d'), app.mio, 360, 735, 640, { fina: 0.6, gruesa: 1.6 })
+  $('#tuya-dice').textContent = 'Parte de esta y cámbiale lo que quieras.'
+  $('#pie-antes').hidden = true
+  $('#pie-despues').hidden = false
+  $('#otra').hidden = true
+  app.dibujada = true
+  for (const [id, h] of [['portada', 'portada'], ['caja', 'caja']]) $('#' + id).insertAdjacentHTML('afterbegin', `<picture class="fija"><source srcset="./cuaderno/alta/${h}.jpg" media="(max-aspect-ratio: 19/20)"><img src="./cuaderno/ancha/${h}.jpg" alt="" loading="lazy"></picture>`)
 }
-di('tienda', app.tienda)
 armaTaller()
-
-// ── La cadena de la luz ──
-app.cadena = cadena($('#apagador'), () => {
-  vibra(14)
-  if (app.modo === 'regalo') return app.alJalar?.()
-  if (app.aqui === 'portada' && !app.dibujada) return app.modelos[0] && irA(app.modelos[0].id)
-  app.apagado = !app.apagado
-  luz(!app.apagado)
+oye('pinta', (e) => {
+  ponNotas(e)
+  app.pintaCuarto?.(e)
 })
-let yAntes = scrollY
-let seMovio = 0
-addEventListener('scroll', () => {
-  const d = scrollY - yAntes
-  yAntes = scrollY
-  seMovio = performance.now()
-  app.cadena.mece(d)
-  if (app.escena && Math.abs(d) < 400 && !calma && app.aqui !== 'gato') app.escena.gira(d * 0.0013)
-}, { passive: true })
+oye('motor', cargaGato)
 
-// ── Girarla con el dedo o el mouse, y asomarse ──
+// ── Tocar la lámpara la apaga, y queda la luna ──
+const foco = $('#foco')
+function acomodaFoco() {
+  if (!app.cuaderno) return
+  const [x, y] = proyecta(0, 150)
+  const [x1] = proyecta(95, 150)
+  const [, y0] = proyecta(0, 280)
+  const [, y1] = proyecta(0, 20)
+  Object.assign(foco.style, { left: 2 * x - x1 + 'px', width: 2 * (x1 - x) + 'px', top: y0 + 'px', height: y1 - y0 + 'px' })
+  void y
+}
+foco.onclick = () => {
+  vibra(12)
+  suena.clic()
+  $('#nota-foco').classList.add('ya')
+  memoria.pon('foco', 1)
+  if (app.modo === 'regalo') return app.alJalar?.()
+  luz(app.apagado)
+}
+if (memoria.lee('foco')) $('#nota-foco').classList.add('ya')
+
+// ── Girar la que está en vivo con el dedo, y asomarse a las demás ──
 let agarre = null
-const agarrable = (e) => (e.target.closest("[data-va='lamparas'] .escenario, .hueco, #zona.hecha, #gato.de-cerca") || app.modo === 'buro') && !e.target.closest('a, button, .texto, #ficha-gato')
-addEventListener('pointerdown', (e) => agarrable(e) && (agarre = { x: e.clientX, y: e.clientY, x0: e.clientX, t: e.timeStamp, t0: e.timeStamp, v: 0, frena: performance.now() - seMovio < 160 }))
+addEventListener('pointerdown', (e) => {
+  if (!app.escena || app.modo === 'cuarto' || !(app.modo === 'buro' || (raiz.classList.contains('en-vivo') && e.target.closest('#foco')) || e.target.closest('#gato.de-cerca'))) return
+  agarre = { x: e.clientX, t: e.timeStamp, v: 0 }
+})
 addEventListener('pointermove', (e) => {
-  if (!app.escena) return
-  app.escena.espanta(e.clientX, e.clientY)
   if (agarre) {
     const dx = e.clientX - agarre.x
     agarre.v = agarre.v * 0.6 + ((dx * 0.011) / Math.max(0.004, (e.timeStamp - agarre.t) / 1000)) * 0.4
     agarre.x = e.clientX
     agarre.t = e.timeStamp
     app.escena.gira(dx * 0.011)
-  } else if (e.pointerType === 'mouse' && !app.ocupada && !['arriba', 'cuarto'].includes(app.modo) && !(app.aqui === 'portada' && !app.dibujada)) app.escena.asoma((e.clientX / innerWidth - 0.5) * 2, (e.clientY / innerHeight - 0.5) * 2)
+  } else if (e.pointerType === 'mouse') {
+    const [x, y] = [(e.clientX / innerWidth - 0.5) * 2, (e.clientY / innerHeight - 0.5) * 2]
+    app.cuaderno?.asoma(x, y)
+    if (app.aqui === 'gato') app.escena?.asoma(x, y)
+  }
 }, { passive: true })
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, (e) => {
-  if (agarre && app.escena && !calma) app.escena.gira(0, e.timeStamp - agarre.t < 60 ? agarre.v : 0)
-  // un toque a la lámpara es jalarle a su cadena. El que detiene la página cuando va bajando, no
-  if (agarre && !agarre.frena && t === 'pointerup' && app.escena && app.modo === 'normal' && !app.ocupada && e.timeStamp - agarre.t0 < 320 && Math.hypot(e.clientX - agarre.x0, e.clientY - agarre.y) < 8) {
-    const f = app.escena.foco
-    const { radio, alto } = app.escena.medidas
-    if (Math.abs(e.clientX - f.x) < radio * f.px + 8 && Math.abs(e.clientY - app.escena.proyecta(0, alto * 50)[1]) < (alto / 2) * f.px + 8) $('#apagador').click()
-  }
+  if (agarre && !calma) app.escena.gira(0, e.timeStamp - agarre.t < 60 ? agarre.v : 0)
   agarre = null
 })
-// En Android la inclinación llega sin pedir permiso; en iPhone no se pregunta: no vale la interrupción.
-if (!calma && matchMedia('(pointer: coarse)').matches && !window.DeviceOrientationEvent?.requestPermission)
+// En Android la inclinación llega sin pedir permiso; en iPhone no se pregunta: no vale la interrupción
+if (!calma && matchMedia('(pointer: coarse)').matches && !window.DeviceOrientationEvent?.requestPermission) {
+  let cero = null
   addEventListener('deviceorientation', (e) => {
-    if (e.gamma === null || !app.escena || app.ocupada || (app.aqui === 'portada' && !app.dibujada) || ['arriba', 'cuarto'].includes(app.modo)) return
-    app.escena.asoma(e.gamma / 28, ((e.beta || 45) - 45) / 34)
+    if (e.gamma === null) return
+    cero ??= e.beta || 45
+    cero += ((e.beta || 45) - cero) * 0.01
+    app.cuaderno?.asoma(e.gamma / 24, ((e.beta || 45) - cero) / 18)
   })
+}
 
 // ── Los sellos dejan su marca de tinta un instante ──
 addEventListener('pointerdown', (e) => {
@@ -182,88 +196,47 @@ document.addEventListener('click', (e) => {
 })
 $$('dialog').forEach((d) => d.addEventListener('click', (e) => e.target === d && d.close()))
 
-// ── La última hoja tapa todo: la escena descansa y el menú se quita ──
-new IntersectionObserver(([e]) => app.escena && ((app.escena.oculta = e.isIntersecting), app.escena.pide()), { rootMargin: '0px 0px -100% 0px' }).observe($('#llega'))
-{
-  const tapan = new Set()
-  const ojo = new IntersectionObserver((es) => {
-    for (const x of es) tapan[x.isIntersecting ? 'add' : 'delete'](x.target)
-    $('header').classList.toggle('sobre-papel', tapan.size > 0)
-  }, { rootMargin: '-40px 0px -93% 0px' })
-  ojo.observe($('#llega'))
-  ojo.observe($('#panel'))
-}
-
-// ── En la última hoja las fotos caen y se pegan, y al final el gato pone su sello ──
+// ── La última hoja tapa todo: lo de atrás descansa y las pestañas se guardan ──
+new IntersectionObserver(([e]) => {
+  if (app.escena) (app.escena.oculta = e.isIntersecting), app.escena.pide()
+}, { rootMargin: '0px 0px -100% 0px' }).observe($('#llega'))
+new IntersectionObserver(([e]) => raiz.classList.toggle('fuera', e.isIntersecting || e.boundingClientRect.top < 0), { rootMargin: '0px 0px -45% 0px' }).observe($('#gato'))
 if (!calma) {
   const hoja = $('#llega')
   hoja.classList.add('por-caer')
-  let n = 0
   const ojo = new IntersectionObserver((es) => {
-    for (const x of es) {
-      if (!x.isIntersecting) continue
+    for (const x of es) if (x.isIntersecting) {
       ojo.unobserve(x.target)
       const sello = x.target.matches('.sello-final')
       setTimeout(() => {
         x.target.classList.add(sello ? 'cae' : 'ya')
         if (sello) suena.estampa()
-      }, sello ? 260 : 110 * (n++ % 3))
+      }, sello ? 260 : 0)
     }
   }, { rootMargin: '0px 0px -12% 0px' })
-  $$('.pasos li, .sello-final', hoja).forEach((x) => ojo.observe(x))
-}
-
-// ── El gato: si nadie toca nada en 20 segundos, su sombra cruza la pared. Una vez por visita ──
-{
-  let t
-  let ya = false
-  const cruza = async () => {
-    const e = app.escena
-    if (ya || !e || calma || app.ocupada || app.modo !== 'normal' || !e.noche || document.hidden || !['portada', 'taller'].includes(app.aqui) && !app.aqui.startsWith('mod')) return
-    ya = true
-    e.gato({ x: 5.4, y: 1.62, tam: 1.9, fuerza: 0.62, suave: 0.16, rapidez: 2 })
-    const t0 = performance.now()
-    const paso = (n) => {
-      const p = (n - t0) / 6800
-      e.mueveGato(5.4 - p * 11, 1.62 + Math.abs(Math.sin(p * 34)) * 0.07 + (p > 0.46 && p < 0.54 ? 0.05 : 0))
-      e.despierta()
-      if (p < 1) return requestAnimationFrame(paso)
-      e.gato({ x: -6, y: 1.6, tam: 1.9, fuerza: 0, ya: true })
-    }
-    requestAnimationFrame(paso)
-  }
-  const otra = () => {
-    clearTimeout(t)
-    t = setTimeout(cruza, 20000)
-  }
-  for (const q of ['pointerdown', 'pointermove', 'keydown', 'scroll']) addEventListener(q, otra, { passive: true })
-  otra()
+  $$('.lamina, .sello-final', hoja).forEach((x) => ojo.observe(x))
 }
 
 // ── Tamaños ──
 let anchoAntes = 0
 let altoAntes = 0
-let pendiente = false
 const conDedo = matchMedia('(pointer: coarse)').matches
 function mideTodo() {
-  app.escena?.mide()
-  // En el celular la barra del navegador cambia un poco el alto al deslizar: eso no cuenta.
-  if (!pendiente && innerWidth === anchoAntes && Math.abs(innerHeight - altoAntes) <= (conDedo ? altoAntes * 0.25 : 0)) return mideSecciones()
-  const otra = anchoAntes && (innerWidth !== anchoAntes || !conDedo)
+  // En el celular la barra del navegador cambia un poco el alto al deslizar: eso no cuenta
+  if (innerWidth === anchoAntes && Math.abs(innerHeight - altoAntes) <= (conDedo ? altoAntes * 0.25 : 0)) return mideSecciones()
+  const otra = anchoAntes
   const era = app.aqui
-  mideSecciones()
-  // a media apertura o mientras nace una lámpara no se mueve nada: se vuelve a medir cuando acabe
-  if (app.ocupada || app.modo !== 'normal') return (pendiente = true)
-  pendiente = false
   anchoAntes = innerWidth
   altoAntes = innerHeight
+  app.cuaderno?.mide()
+  app.escena?.mide()
+  mideSecciones()
   acomodaZona()
-  // al girar el celular cambia lo que mide cada paso: te quedas en la lámpara que estabas viendo
-  if (otra && app.escena && era !== 'gato' && !document.activeElement?.matches('input, textarea')) irA(era, { ya: true })
+  acomodaFoco()
+  if (otra && hojaDe(era) !== undefined && !document.activeElement?.matches('input, textarea')) irA(era, { ya: true })
   repon({ ya: true })
 }
 addEventListener('resize', mideTodo)
-oye('repon', () => pendiente && !app.ocupada && app.modo === 'normal' && mideTodo())
 document.fonts?.ready.then(() => {
   mideSecciones()
   sigue()
@@ -275,9 +248,7 @@ if (kiosco) {
   const otra = () => {
     clearTimeout(t)
     t = setTimeout(() => {
-      memoria.pon('mia', null)
-      memoria.pon('caja', null)
-      memoria.pon('datos', null)
+      for (const k of ['mia', 'caja', 'datos']) memoria.pon(k, null)
       location.reload()
     }, 90000)
   }
@@ -287,15 +258,12 @@ if (kiosco) {
 }
 
 // ── Va ──
-buscaLetras()
 mideTodo()
 ;(async () => {
   const llego = await recibe()
-  if (!llego) {
-    await intro()
-    if (location.hash) irA(location.hash.slice(1), { ya: true })
-    ensaya()
-  } else raiz.classList.remove('intro')
+  if (llego) return raiz.classList.remove('intro')
+  await intro()
+  if (location.hash) irA(location.hash.slice(1), { ya: true })
 })()
 datos.tienda().then((t) => {
   memoria.pon('tienda', EJEMPLO ? null : t)
@@ -304,27 +272,20 @@ datos.tienda().then((t) => {
     if (!app.ocupada && app.modo === 'normal') repon({ ya: true })
   }
 }, () => {})
-// A la medianoche, la de hoy se vuelve otra
-cuidaElDia(() => {
-  ponTienda(app.tienda)
-  if (!app.ocupada && app.modo === 'normal') repon()
-})
-// El gato se carga cuando ya casi llegas, o en un rato libre
-{
-  let ya = false
-  const va = () => {
-    if (ya) return
-    ya = true
-    cargaGato()
-  }
-  new IntersectionObserver(([e], o) => e.isIntersecting && (o.disconnect(), va()), { rootMargin: '250% 0px' }).observe($('#gato'))
-  setTimeout(va, 6000)
-}
+// El motor de lámparas se trae en un rato libre, cuando ya vas a media tienda
+oye('llega', (id) => ['mod-03', 'mod-04', 'mod-05', 'caja'].includes(id) && (globalThis.requestIdleCallback || setTimeout)(() => traeMotor()))
+new IntersectionObserver(([e], o) => e.isIntersecting && (o.disconnect(), traeMotor().then((m) => m || cargaGato())), { rootMargin: '150% 0px' }).observe($('#gato'))
+
 // ── Cuántos entran y cuántos dibujan ──
 const entra = () => (document.hidden ? document.addEventListener('visibilitychange', entra, { once: true }) : cuenta('entra'))
 setTimeout(entra, 2500)
 oye('nacio', () => cuenta('dibuja'))
 guardate()
-void suena
-window.demo = { app, L, repon, luz, irA, ya: () => app.escena?.ya() }
+window.demo = {
+  app, L, repon, luz, irA, HOJAS, PUEBLO, rampa, aplica, ancha, traeMotor,
+  ya() {
+    app.cuaderno?.ya()
+    app.escena?.ya()
+  },
+}
 window.listo = true
