@@ -6,6 +6,7 @@ import { createRequire } from 'node:module'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { LLAVE_EJEMPLO } from '../src/comun/config.js'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 const carpeta = process.argv[2]
@@ -70,9 +71,9 @@ await E.waitForFunction((f) => [...document.querySelectorAll('.tarea')].some((t)
 bien(true, 'el pedido cayó solo, sin recargar')
 await foto(E, '1-cayo')
 await E.click('.tarea:has-text("La de oro") .b')
-await E.waitForSelector('.toast')
-bien((await E.textContent('.toast')).includes('cola'), 'un toque y ya está en la cola')
-const idp = await E.evaluate((f) => JSON.parse(localStorage.getItem('skullcat-ejemplo-4')).pedidos.find((q) => q.folio === f).id, folio)
+const aviso = await (await E.waitForFunction(() => document.querySelector('.toast')?.textContent, null, { timeout: 20000 })).jsonValue()
+bien(aviso.includes('cola'), 'un toque y ya está en la cola')
+const idp = await E.evaluate(([f, k]) => JSON.parse(localStorage.getItem(k)).pedidos.find((q) => q.folio === f).id, [folio, LLAVE_EJEMPLO])
 await E.goto(`${BASE}/panel/?ejemplo#/pedidos/${idp}`)
 await E.waitForSelector('.detalle h1')
 await E.waitForTimeout(1500)

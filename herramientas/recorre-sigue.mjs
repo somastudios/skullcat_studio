@@ -1,6 +1,7 @@
 /* La página de seguimiento en cada estado, con los pedidos de ejemplo. Uso: node herramientas/recorre-sigue.mjs <carpeta> <ancho>x<alto> [estados separados por coma] */
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
+import { LLAVE_EJEMPLO } from '../src/comun/config.js'
 const { chromium } = createRequire(import.meta.url)('playwright')
 const [carpeta, medida = '390x844', solo = 'nuevo,pagado,en_cola,imprimiendo,listo,entregado'] = process.argv.slice(2)
 const [width, height] = medida.split('x').map(Number)
@@ -12,7 +13,7 @@ const quejas = new Set()
 p.on('pageerror', (e) => quejas.add('ERROR ' + e.message.slice(0, 200)))
 await p.goto(BASE + '/panel/?ejemplo')
 await p.waitForSelector('.lectura h1', { timeout: 20000 })
-const T = await p.evaluate(() => JSON.parse(localStorage.getItem('skullcat-ejemplo-4')).pedidos.map((x) => [x.estado, x.token, x.forma]))
+const T = await p.evaluate((k) => JSON.parse(localStorage.getItem(k)).pedidos.map((x) => [x.estado, x.token, x.forma]), LLAVE_EJEMPLO)
 for (const e of solo.split(',')) {
   const x = T.find((q) => q[0] === e)
   if (!x) continue

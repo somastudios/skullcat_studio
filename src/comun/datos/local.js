@@ -1,13 +1,14 @@
 /* El modo de ejemplo: el negocio completo adentro de este navegador
    Sirve para enseñarlo: pides una lámpara en la página y te cae en el panel, con las mismas reglas que la base.
    Los clientes y pedidos que trae son inventados y así se dicen. Nada sale de aquí. */
+import { LLAVE_EJEMPLO } from '../config.js'
 import { reparo } from '../palabras.js'
 import * as L from '../../../motor/index.js'
 import { AJUSTES, COBROS, DEL_ESTUDIO } from './de-fabrica.js'
 import { ABIERTOS, inicioSemana, pagado, piezasDe, puede } from '../reglas.js'
 import { ligaSigue } from '../ligas.js'
 
-const LLAVE = 'skullcat-ejemplo-6'
+const LLAVE = LLAVE_EJEMPLO
 const uuid = () => crypto.randomUUID?.() || Math.random().toString(16).slice(2).padEnd(32, '0')
 const ahora = () => new Date().toISOString()
 const copia = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)))

@@ -2,6 +2,7 @@
    Corre en el modo de ejemplo, sin tocar la base. Uso: node pruebas/pagina.mjs [carpeta para las capturas] */
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
+import { LLAVE_EJEMPLO } from '../src/comun/config.js'
 let pw
 try { pw = createRequire(import.meta.url)('playwright') } catch { pw = createRequire('/opt/node22/lib/node_modules/')('playwright') }
 const carpeta = process.argv[2]
@@ -78,7 +79,7 @@ console.log('Dibujar y pedir, en un celular')
   await p.waitForSelector('.camino .aqui')
   bien((await p.textContent('.camino .aqui')) === 'Pagado', 'el pago de prueba pasó y la liga lo dice')
   await foto(p, '5-sigue')
-  const e = await p.evaluate(() => JSON.parse(localStorage.getItem('skullcat-ejemplo-4')).pedidos.find((x) => x.partidas.some((q) => q.nombre === 'La de la prueba')))
+  const e = await p.evaluate((k) => JSON.parse(localStorage.getItem(k)).pedidos.find((x) => x.partidas.some((q) => q.nombre === 'La de la prueba')), LLAVE_EJEMPLO)
   bien(e.estado === 'pagado' && e.partidas[0].piezas.length >= 2 && e.partidas[0].diseno.planta, 'en el panel está pagado, con sus piezas y su dibujo')
   bien(!p.fallas.length, 'sin errores en la consola' + (p.fallas.length ? ': ' + p.fallas.slice(0, 3).join(' | ') : ''))
   await p.context().close()
@@ -130,11 +131,11 @@ console.log('Las letras chicas y de dónde llegó')
   await p.locator('input[name=forma][value=efectivo]').check({ force: true })
   await p.click('#pedido button[type=submit]')
   await p.waitForSelector('.orden.hecha')
-  const g = await p.evaluate(() => {
-    const B = JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('skullcat-ejemplo'))))
+  const g = await p.evaluate((k) => {
+    const B = JSON.parse(localStorage.getItem(k))
     const x = B.pedidos[0]
     return { llego: x.llego, avisos: B.clientes.find((c) => c.id === x.cliente_id).avisos, dir: B.visitas.filter((v) => v.de === 'cafe-de-ejemplo' && v.paso === 'abre').length }
-  })
+  }, LLAVE_EJEMPLO)
   bien(g.llego === 'cafe-de-ejemplo' && g.avisos && g.dir > 0, 'el pedido dice de qué lugar llegó, y que sí quiere avisos')
   await p.goto(`${BASE}/letras/${process.env.INDICE || ''}?ejemplo#cambios`)
   await p.waitForFunction(() => document.querySelector('[data-contacto]').textContent.includes('WhatsApp'))

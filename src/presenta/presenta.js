@@ -1,9 +1,9 @@
 /* La página y el panel, juntos. Los dos corren el negocio de ejemplo en este navegador, así que lo que se pide de un lado
    cae del otro de verdad: aquí no se actúa nada, solo se ve pasar la luz por el cable. */
 import './presenta.css'
+import { LLAVE_EJEMPLO as LLAVE } from '../comun/config.js'
 
 const $ = (s) => document.querySelector(s)
-const LLAVE = 'skullcat-ejemplo-4'
 const raiz = document.body.dataset.raiz
 const IND = import.meta.env.VITE_INDICE || ''
 const gente = $('#lado-gente iframe')
