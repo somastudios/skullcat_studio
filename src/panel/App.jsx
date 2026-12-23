@@ -93,6 +93,7 @@ function Taller({ yo, alSalir }) {
     try {
       const x = await datos.carga()
       L.agregaColores(x.colores)
+      L.ponTopes(x.ajustes.impresora)
       const nuevos = antes.current && x.pedidos.filter((p) => p.origen === 'pagina' && !antes.current.has(p.id))
       antes.current = new Set(x.pedidos.map((p) => p.id))
       setB(x)

@@ -22,6 +22,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
     "@vitejs/plugin-react": "^6.4.0",
+    "http_ece": "^1.2.3",
     "mercadopago": "^3.7.0",
     "vite": "^8.4.5"
   }

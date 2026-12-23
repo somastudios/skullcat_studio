@@ -1,6 +1,6 @@
 /* Mercado Pago: crear el cobro, leer un pago y revisar que un aviso sí venga de ellos.
    Nombres de campos y firma según su SDK oficial (mercadopago 3.7). */
-import { Aviso } from './base.ts'
+import { Aviso, rpc } from './base.ts'
 
 const API = Deno.env.get('MP_API') || 'https://api.mercadopago.com'
 async function llama(clave: string, ruta: string, cuerpo?: unknown, llave?: string) {
@@ -37,9 +37,27 @@ export const cobro = (clave: string, x: { folio: string; id: number; centavos: n
 
 export const pago = (clave: string, id: string) => llama(clave, '/v1/payments/' + encodeURIComponent(id))
 export const cuenta = (clave: string) => llama(clave, '/users/me')
+/** Regresa dinero a quien pagó. La llave evita devolver dos veces si se aprieta dos veces. */
+export const regresa = (clave: string, id: string, centavos: number, llave: string) => llama(clave, `/v1/payments/${encodeURIComponent(id)}/refunds`, { amount: centavos / 100 }, llave)
 
 export const ESTADO: Record<string, string> = {
   approved: 'aprobado', authorized: 'pendiente', pending: 'pendiente', in_process: 'pendiente', in_mediation: 'pendiente', rejected: 'rechazado', cancelled: 'rechazado', refunded: 'devuelto', charged_back: 'devuelto',
+}
+
+/** Lo que dice Mercado Pago de un pago, apuntado en el pedido. Lo usan el aviso y las devoluciones. */
+export async function apunta(p: any, id: string, modo: string) {
+  const pedido = +p.external_reference
+  const estado = ESTADO[p.status]
+  if (!Number.isSafeInteger(pedido) || pedido <= 0 || !estado || p.currency_id !== 'MXN') return null
+  const devuelto = Math.round((p.transaction_amount_refunded || 0) * 100)
+  const centavos = Math.round(p.transaction_amount * 100) - (estado === 'aprobado' ? devuelto : 0)
+  const resultado = await rpc('registra_pago', {
+    p_pedido: pedido, p_forma: 'mercadopago', p_proveedor_id: id, p_estado: estado, p_centavos: centavos, p_modo: p.live_mode === false ? 'prueba' : modo,
+    p_evento: `${id}:${p.status}:${devuelto}`,
+    // lo justo para aclarar algo después, sin datos de quien pagó
+    p_cuerpo: { status: p.status, status_detail: p.status_detail, transaction_amount: p.transaction_amount, date_approved: p.date_approved, live_mode: p.live_mode },
+  })
+  return { resultado, pedido, centavos, devuelto }
 }
 
 /** El aviso trae x-signature: «ts=…,v1=…». Se vuelve a calcular y se compara sin dar pistas de cuánto acertó. */

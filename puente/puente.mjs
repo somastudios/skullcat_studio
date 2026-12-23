@@ -46,11 +46,12 @@ export class Puente {
     let e = null
     try {
       e = await (await this.impresora()).estado()
+      if (!(this.vueltas = ((this.vueltas ?? -1) + 1) % 20)) this.rollos = await this.i.rollos()
     } catch (x) {
       e = { como: 'sin conexión', dice: x.message }
       this.i = null
     }
-    const o = await this.nube('late', { estado: { como: e.como, boquilla: e.boquilla, cama: e.cama, dice: e.dice } })
+    const o = await this.nube('late', { estado: { como: e.como, boquilla: e.boquilla, cama: e.cama, dice: e.dice, rollos: this.rollos } })
     if (!o) return null
     if (o.tipo === 'detener' || o.tipo === 'pausar') {
       await (await this.impresora())[o.tipo === 'detener' ? 'detiene' : 'pausa']()
@@ -138,7 +139,7 @@ export class Puente {
         await this.cuenta(o.orden, { estado: 'imprimiendo', capa: e.capa, capas })
       }
       // mientras imprime también late, para que el panel sepa que seguimos aquí y pueda mandar a detener
-      const q = await this.nube('late', { estado: { como: e.como, boquilla: e.boquilla, cama: e.cama } }).catch(() => null)
+      const q = await this.nube('late', { estado: { como: e.como, boquilla: e.boquilla, cama: e.cama, falta: e.falta, rollos: this.rollos } }).catch(() => null)
       if (q?.tipo === 'detener') await (await this.impresora()).detiene()
       if (q?.tipo === 'pausar') await (await this.impresora()).pausa()
     }

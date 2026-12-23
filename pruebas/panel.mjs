@@ -51,6 +51,12 @@ b = await panel.carga()
 bien(!G.hoy(b).some((h) => h.pedido?.id === p.id && h.manda === 'listo'), 'ya avisado, deja de pedirlo')
 await falla(() => panel.cobra(p.id, 100, 'efectivo'), 'Faltan', 'no se cobra de más')
 await falla(() => panel.pasaA(b.pedidos[0].id, 'cancelado', ''), 'por qué', 'cancelar pide una razón')
+// lo que ve la impresora contra lo que dice el panel
+const conPuente = { ...b, puentes: [{ estado: { rollos: [{ ranura: 1, hay: true, color: '#EA6A2C' }, { ranura: 2, hay: false }, { ranura: 3, hay: true, color: '#101010' }, { ranura: 4, hay: true, color: '#F4F0E8' }] } }] }
+const raras = G.ranurasRaras(conPuente)
+bien(raras.length === 2 && raras[0].dice.includes('vacía') && raras[1].dice.includes('otro color'), `cacha un rollo mal puesto: «${raras.map((r) => r.dice).join(' ')}»`)
+const cancelado = { ...b.pedidos[0], estado: 'cancelado', motivo_cancelacion: 'No se pagó a tiempo', pagos: [{ estado: 'aprobado', centavos: 30000 }] }
+bien(G.hoy({ ...b, pedidos: [cancelado] })[0]?.tipo === 'devuelve', 'si se cancela algo ya pagado, pide regresar el dinero')
 // existencias
 await panel.modelo({ id: 'mod-02', existencias: 1 })
 const v = await panel.pedidoAMano({ origen: 'bazar', cliente: { nombre: 'Bazar', telefono: '3410009999' }, entrega: 'mano', forma: 'efectivo', partidas: [{ tipo: 'modelo', modelo_id: 'mod-02', color: 'azul', cantidad: 1 }], cobrado: 30000, entregado: true })

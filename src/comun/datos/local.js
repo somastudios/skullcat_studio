@@ -309,7 +309,7 @@ export const panel = {
     p.historial.push({ id: id(), que: 'cobrado', detalle: forma, creado_en: ahora() })
     revisaPagado(p)
   }),
-  devuelve: con((i, centavos, nota) => {
+  devuelve: con(({ id: i }, centavos, nota) => {
     const p = ped(i)
     if (centavos <= 0 || centavos > pagado(p)) no(`Solo se puede devolver lo que se pagó, $${pagado(p) / 100}`)
     if (!nota || nota.trim().length < 3) no('Falta por qué se devuelve')

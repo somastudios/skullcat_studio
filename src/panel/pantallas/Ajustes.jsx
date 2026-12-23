@@ -1,10 +1,28 @@
 /* Ajustes: lo que cambia del negocio sin tocar código */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { datos, EJEMPLO } from '../../comun/datos/panel.js'
 import { useMesa } from '../App.jsx'
+import { apaga, faltaInstalar, prende, prendidos, puede } from '../avisos.js'
 import { Boton, Campo, Interruptor, centavos, cuando } from '../piezas.jsx'
 
 const SECC = [['precios', 'Precios'], ['envio', 'Envío y tiempos'], ['negocio', 'El negocio'], ['textos', 'Dudas'], ['mensajes', 'Mensajes'], ['costos', 'Lo que cuesta'], ['impresora', 'Impresora'], ['equipo', 'Equipo'], ['avisos', 'Avisos']]
+function Avisos({ di }) {
+  const [si, setSi] = useState(null)
+  useEffect(() => void prendidos().then(setSi, () => setSi(false)), [])
+  const cambia = async () => {
+    try {
+      if (si) (await apaga(), setSi(false), di('Este celular ya no avisa.'))
+      else (await prende(), setSi(true), di('Listo, te acaba de llegar uno de prueba.'))
+    } catch (e) {
+      di(e.message, true)
+    }
+  }
+  return (<><h2>Que te avise el celular</h2><p>Vibra cuando cae un pedido pagado, cuando alguien manda su comprobante o cuando piden en efectivo. Aunque el panel esté cerrado.</p>
+    {!puede() || faltaInstalar() ? <div className="tarjeta aviso"><p>{faltaInstalar() ? 'En iPhone, primero pon el panel en tu pantalla de inicio: toca Compartir y luego «Agregar a inicio». Ábrelo desde ahí y regresa a esta pantalla.' : 'Este navegador no puede recibir avisos. Prueba con Chrome o con Safari.'}</p></div>
+      : <Boton tipo={si ? '' : 'pri'} disabled={si === null} onClick={cambia}>{si ? 'Apagarlos en este celular' : 'Prenderlos en este celular'}</Boton>}
+    <p className="chico">Para tenerlo como app: en el menú del navegador, «Agregar a la pantalla de inicio».</p>{EJEMPLO && <p className="chico">En el ejemplo, pide una lámpara desde la página en otra pestaña y mira cómo cae aquí.</p>}</>)
+}
+
 export default function Ajustes() {
   const { b, haz, dueno, id, ve, pregunta, di, yo } = useMesa()
   const s = SECC.some((x) => x[0] === id) ? id : 'precios'
@@ -35,12 +53,13 @@ export default function Ajustes() {
           {s === 'costos' && <><h2>Lo que te cuesta hacer una</h2><p>Con esto el panel calcula cuánto deja cada lámpara. La gente nunca lo ve.</p>{A.costos.ejemplo && <p className="mal">Son números de ejemplo. Cambia los que no sean.</p>}
             <div className="dos">{[['kiloFilamento', 'Un kilo de filamento'], ['horaMaquina', 'Una hora de máquina, con luz'], ['foco', 'El foco'], ['electrico', 'Socket, cable y clavija'], ['empaque', 'Caja y lámina'], ['manoDeObra', 'Armarla y probarla']].map(([k, t]) => <div key={k}>{C({ etiqueta: t, unidad: '$', inputMode: 'decimal', valor: String(A.costos[k] / 100), onListo: (v) => pon('costos', { [k]: centavos(v), ejemplo: false }) })}</div>)}{C({ etiqueta: 'De cada 100, se echan a perder', inputMode: 'numeric', valor: String(Math.round(A.costos.merma * 100)), onListo: (v) => pon('costos', { merma: num(v, 0, 60) / 100 }) })}</div></>}
           {s === 'impresora' && <><h2>{A.impresora.nombre}</h2><p>El horario sirve para calcular a qué hora acaba cada cosa: fuera de él no se empieza una pieza nueva.</p><div className="dos">{C({ etiqueta: 'Desde las', inputMode: 'numeric', valor: String(A.impresora.horario.de), onListo: (v) => pon('impresora', { horario: { ...A.impresora.horario, de: num(v, 0, 23) } }) })}{C({ etiqueta: 'Hasta las', inputMode: 'numeric', valor: String(A.impresora.horario.a), onListo: (v) => pon('impresora', { horario: { ...A.impresora.horario, a: num(v, 1, 24) } }) })}</div>
+            <h2>Qué tan grande puede ser una lámpara</h2><p>Si cambian de impresora, se cambia aquí y la página se ajusta sola.</p><div className="dos">{C({ etiqueta: 'Ancho de la cama', unidad: 'mm', inputMode: 'numeric', valor: String(A.impresora.cama), onListo: (v) => pon('impresora', { cama: num(v, 120, 500) }), ayuda: 'Deja 8 mm libres por lado.' })}{C({ etiqueta: 'Alto máximo', unidad: 'mm', inputMode: 'numeric', valor: String(A.impresora.alto_max), onListo: (v) => pon('impresora', { alto_max: num(v, 120, 500) }) })}{C({ etiqueta: 'Qué tanto puede colgar una línea', unidad: '%', inputMode: 'numeric', valor: String(A.impresora.cuelga ?? 50), onListo: (v) => pon('impresora', { cuelga: num(v, 25, 75) }), ayuda: 'Lo dice la pieza de prueba. Si sale limpia, súbele.' })}</div>
             <h2>Conectar la computadora</h2><p>Un programa chico en la computadora del estudio pregunta qué sigue, lo lamina y lo manda. Nunca arranca sin que alguien diga que la cama está limpia.</p>
             {b.puentes?.length ? <p>«{b.puentes[0].nombre}» {b.puentes[0].visto_en ? `contestó ${cuando(b.puentes[0].visto_en)}` : 'todavía no se ha conectado'}.</p> : null}
             {clave ? <div className="tarjeta aviso"><p>Pega esta clave en el programa. Se enseña una sola vez.</p><code>{clave}</code><Boton tipo="chico" icono="copia" onClick={() => navigator.clipboard.writeText(clave).then(() => di('Clave copiada.'))}>Copiar</Boton></div> : <Boton disabled={!dueno} onClick={async () => { const r = await haz(() => datos.creaPuente('Computadora del estudio')); if (typeof r === 'string') setClave(r) }}>{b.puentes?.length ? 'Conectar otra' : 'Conectar una'}</Boton>}</>}
           {s === 'equipo' && <><h2>Quién entra al panel</h2><ul className="lista">{b.equipo.map((e) => <li key={e.id} className="renglon quieto"><i className="inicial">{e.nombre[0]}</i><span><b>{e.nombre}</b><small>{e.rol === 'dueno' ? 'Administra todo' : 'Ve y mueve pedidos, no cambia ajustes ni cobros'}</small></span>{dueno && e.id !== yo.id && <Boton tipo="chico" onClick={() => pregunta({ titulo: `¿Sacar a ${e.nombre}?`, dice: 'Deja de poder entrar en ese momento.', boton: 'Sacar', peligro: true, si: () => haz(() => datos.sacaDelEquipo(e.id), `${e.nombre} ya no entra.`) })}>Sacar</Boton>}</li>)}</ul>
             {nuevo ? <div className="tarjeta"><Campo etiqueta="Nombre" onEscribe={(v) => setNuevo((q) => ({ ...q, nombre: v }))} /><Campo etiqueta="Correo" tipo="email" onEscribe={(v) => setNuevo((q) => ({ ...q, correo: v }))} /><Campo etiqueta="Contraseña para empezar" tipo="text" onEscribe={(v) => setNuevo((q) => ({ ...q, clave: v }))} ayuda="De 10 letras o más. Dásela en persona." /><Interruptor si={nuevo.rol === 'dueno'} onCambia={(v) => setNuevo((q) => ({ ...q, rol: v ? 'dueno' : 'taller' }))}>También administra</Interruptor><div className="fila"><Boton tipo="pri" onClick={async () => (await haz(() => datos.invita(nuevo), `${nuevo.nombre} ya puede entrar.`)) !== false && setNuevo(null)}>Darle entrada</Boton><Boton onClick={() => setNuevo(null)}>No</Boton></div></div> : <Boton disabled={!dueno} onClick={() => setNuevo({ rol: 'taller' })}>Meter a alguien</Boton>}</>}
-          {s === 'avisos' && <><h2>Que te avise el celular</h2><p>Con el panel abierto o instalado, vibra y te avisa cuando cae un pedido.</p><Boton onClick={async () => { const r = await globalThis.Notification?.requestPermission?.(); di(r === 'granted' ? 'Listo, te va a avisar.' : 'Este navegador no dejó. Revisa los permisos del sitio.', r !== 'granted') }}>Prender avisos</Boton><p className="chico">Para tenerlo como app: en el menú del navegador, «Agregar a la pantalla de inicio».</p>{EJEMPLO && <p className="chico">En el ejemplo, pide una lámpara desde la página en otra pestaña y mira cómo cae aquí.</p>}</>}
+          {s === 'avisos' && <Avisos di={di} />}
           <Boton className="oculto" onClick={() => ve('hoy')}>Listo</Boton>
         </div></div>
     </div>

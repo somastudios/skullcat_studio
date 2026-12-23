@@ -2,6 +2,7 @@
 import { datos } from '../../comun/datos/panel.js'
 import { useMesa } from '../App.jsx'
 import { useAcciones } from '../acciones.js'
+import { ranurasRaras } from '../logica.js'
 import { Boton, Icono, Medidor, Mini, Rollo, Tinta, Vacio, cuando, dia, dura, hora } from '../piezas.jsx'
 
 export function Cola() {
@@ -19,6 +20,7 @@ export function Cola() {
       <header className="tope"><h1>Impresora</h1><p>{C.piezas.length ? `${C.piezas.length} ${C.piezas.length === 1 ? 'pieza' : 'piezas'}, ${dura(C.minutos)}. Acaba ${dia(C.acaba)} a las ${hora(C.acaba)}.` : 'No hay nada en la cola.'}</p></header>
       <section className="tarjeta ranuras"><h2>Lo que trae puesto</h2><div>{ranuras.map((r, i) => <button key={i} type="button" onClick={() => ve('filamento')} className={r ? '' : 'sin'}><Rollo c={r && b.colores.find((c) => c.id === r.color_id)?.plastico} l={r ? r.quedan / r.gramos : 0} /><b>{r ? b.colores.find((c) => c.id === r.color_id)?.nombre : 'Vacía'}</b><small>{r ? `${Math.round(r.quedan)} g` : `Ranura ${i + 1}`}</small></button>)}</div>
         {falta && <p>{sobra !== undefined ? `Si cambias ${sobra ? `el ${b.colores.find((c) => c.id === sobra.color_id)?.nombre.toLowerCase()}` : 'la vacía'} por ${falta.colores.map((c) => b.colores.find((k) => k.id === c)?.nombre.toLowerCase()).join(' y ')}, salen ${falta.piezas.length === 1 ? 'una pieza más' : `${falta.piezas.length} piezas más`} sin parar.` : 'Los cuatro rollos puestos se van a usar.'}</p>}
+        {vivo && ranurasRaras(b).map((r) => <p key={r.ranura} className="mal">{r.dice} <button type="button" className="liga" onClick={() => ve('filamento')}>Corregir</button></p>)}
         <p className="chico">{puente ? vivo ? `La computadora del estudio contesta. ${puente.estado?.boquilla ? `Boquilla a ${Math.round(puente.estado.boquilla)}°, cama a ${Math.round(puente.estado.cama || 0)}°.` : ''}` : `La computadora del estudio no contesta desde ${puente.visto_en ? cuando(puente.visto_en) : 'que la diste de alta'}.` : 'Las piezas se mandan a mano. Si conectas la computadora del estudio en Ajustes, el botón las manda solo.'}</p></section>
       {C.viva && <section className="tarjeta ahora"><Mini codigo={C.viva.partida.codigo} w={64} h={76} /><div><h2>Se está imprimiendo {C.viva.partida.nombre}</h2><p>{C.viva.nombre}, capa {C.viva.capa.toLocaleString('es-MX')} de {C.viva.capas.toLocaleString('es-MX')}</p><Medidor de={C.viva.capa} total={C.viva.capas || 1} tono="luz" /></div><div className="fila"><Boton tipo="pri" onClick={() => A.termina(C.viva)}>Ya salió</Boton><Boton onClick={() => A.falla(C.viva)}>Falló</Boton>{vivo && <Boton tipo="peligro" onClick={() => haz(() => datos.ordena(C.viva.id, 'detener'), 'Le pedimos que se detenga.')}>Detener</Boton>}</div></section>}
       {C.grupos.map((g, i) => <section key={g.clave} className="grupo"><h2>{g.colores.map((c) => <Tinta key={c} b={b} id={c} />)}<span>{Math.round(g.gramos)} g, {dura(g.minutos)}{g.puesto ? '' : ', hay que poner el rollo'}</span></h2>

@@ -52,6 +52,16 @@ export const COLORES = [
   { id: 'naranja', nombre: 'Naranja', plastico: '#ea6a2c', luz: '#ff6414', orilla: '#a51a02' },
   { id: 'blanco', nombre: 'Blanco', plastico: '#ece4d2', luz: '#f6cf8c', orilla: '#a06a2e' },
 ]
+/** Los topes de la impresora que tenga el estudio, desde sus Ajustes. Lo que falte o no tenga sentido se queda como está. */
+export function ponTopes(t) {
+  const n = (v, a, b) => (Number.isFinite(+v) && v !== null && v !== '' ? tope(+v, a, b) : null)
+  const cama = n(t?.cama, 120, 500)
+  const alto = n(t?.alto_max, 120, 500)
+  const cuelga = n(t?.cuelga, 25, 75) // qué tanto de una línea puede quedar en el aire: lo dice la pieza de prueba
+  if (cama) Object.assign(TOPES, { cama, radioMax: cama / 2 })
+  if (alto) Object.assign(TOPES, { altoCama: alto + 5, altoMax: alto })
+  if (cuelga) TOPES.encima = 1 - cuelga / 100
+}
 /** Los colores que agregó el estudio, con su número: el código de una lámpara los guarda por número. */
 export function agregaColores(lista) {
   for (const c of [...lista].sort((x, y) => x.numero - y.numero)) if (c.numero === COLORES.length && !COLORES.some((k) => k.id === c.id)) COLORES.push({ id: c.id, nombre: c.nombre, plastico: c.plastico, luz: c.luz, orilla: c.orilla })

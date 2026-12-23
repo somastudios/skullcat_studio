@@ -164,7 +164,7 @@ export async function levanta() {
   }
 
   // ── Mercado Pago de mentiras ──
-  const mp = { cobros: [], pagos: new Map(), clave: 'APP_USR-clave-de-prueba-000000000001', firma: 'secreto-de-los-avisos', caido: false }
+  const mp = { cobros: [], devueltos: new Map(), pagos: new Map(), clave: 'APP_USR-clave-de-prueba-000000000001', firma: 'secreto-de-los-avisos', caido: false }
   async function mercado(req, u) {
     if (mp.caido) throw new TypeError('fetch failed')
     if (req.headers.get('authorization') !== `Bearer ${mp.clave}`) return json({ message: 'invalid_token' }, 401)
@@ -173,6 +173,18 @@ export async function levanta() {
       const n = { id: 'pref-' + mp.cobros.length, ...x, init_point: 'https://mp.ejemplo/real', sandbox_init_point: 'https://mp.ejemplo/prueba' }
       mp.cobros.push(n)
       return json(n, 201)
+    }
+    const dev = /^\/v1\/payments\/(\w+)\/refunds$/.exec(u.pathname)
+    if (dev) {
+      const g = mp.pagos.get(dev[1])
+      const llave = req.headers.get('x-idempotency-key')
+      if (mp.devueltos.has(llave)) return json(mp.devueltos.get(llave), 201) // la misma llave no devuelve dos veces
+      const { amount } = await req.json()
+      if (!g || amount > g.transaction_amount - g.transaction_amount_refunded) return json({ message: 'amount' }, 400)
+      g.transaction_amount_refunded += amount
+      if (g.transaction_amount_refunded >= g.transaction_amount) g.status = 'refunded'
+      mp.devueltos.set(llave, { id: 1, amount })
+      return json({ id: 1, amount }, 201)
     }
     if (u.pathname === '/users/me') return json({ id: 7, nickname: 'TESTUSER7', site_id: 'MLM' })
     const p = mp.pagos.get(u.pathname.split('/').pop())
@@ -186,12 +198,18 @@ export async function levanta() {
     globalThis.Deno = { env: { get: (k) => env[k] }, serve: (h) => (funciones[f] = h) }
     await import(new URL(`supabase/functions/${f}/index.ts`, raiz).href)
   }
+  const celulares = [] // lo que le llega al servicio de avisos de Google o de Apple
   const callada = console.error
   let registro = []
   const fetch_ = async (url, op) => {
     const req = new Request(url, { ...op, duplex: 'half' })
     const u = new URL(req.url)
     if (u.hostname === 'api.mercadopago.com') return mercado(req, u)
+    if (u.hostname === 'push.ejemplo') {
+      if (u.pathname === '/se-fue') return new Response(null, { status: 410 })
+      celulares.push({ liga: u.href, cabeza: Object.fromEntries(req.headers), cuerpo: Buffer.from(await req.arrayBuffer()) })
+      return new Response(null, { status: 201 })
+    }
     if (u.origin !== URL_) throw new Error('nadie contesta en ' + u.origin)
     if (u.pathname.startsWith('/rest/v1/')) return rest(req, u)
     if (u.pathname.startsWith('/auth/v1/')) return auth(req, u)
@@ -216,5 +234,5 @@ export async function levanta() {
     }
     return { estado: r.status, ...(await r.json()) }
   }
-  return { db, fetch: fetch_, mp, url: URL_, registro: () => registro.splice(0), archivos }
+  return { db, fetch: fetch_, mp, url: URL_, registro: () => registro.splice(0), archivos, celulares }
 }

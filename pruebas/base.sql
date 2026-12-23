@@ -312,3 +312,27 @@ update public.pedidos set creado_en = now() - interval '3 days' where estado = '
 -- espera: 0
 do $$ begin perform public.pone_al_dia(); end $$;
 select count(*) from public.pedidos where estado = 'nuevo';
+
+-- ═══ Avisos al celular ═══
+-- como: taller
+-- prueba: cada quien da de alta su celular
+insert into public.celulares (liga, llave, secreto) values ('https://push.ejemplo/a', repeat('A', 87), repeat('b', 22));
+-- espera: 1
+select count(*) from public.celulares;
+-- falla: pero no se pueden leer sus llaves
+-- error: 42501
+select llave from public.celulares;
+-- falla: ni dar de alta el de otra persona
+-- error: 42501
+insert into public.celulares (equipo_id, liga, llave, secreto) values (soma.id('duena'), 'https://push.ejemplo/b', repeat('A', 87), repeat('b', 22));
+-- falla: ni leer la firma del estudio
+-- error: 42501
+select public.lee_avisos();
+-- como: duena
+-- prueba: nadie ve el celular de los demás
+-- espera: 0
+select count(*) from public.celulares;
+-- como: anonimo
+-- falla: y sin cuenta, nada
+-- error: 42501
+select * from public.celulares;

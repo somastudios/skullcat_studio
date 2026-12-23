@@ -64,6 +64,20 @@ export function filamento(b) {
   })
 }
 
+/** Si lo que trae puesto la impresora no es lo que dice el panel, hay que saberlo antes de mandar. */
+export function ranurasRaras(b) {
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
+  return (b.puentes?.[0]?.estado?.rollos || []).flatMap((t) => {
+    const r = b.rollos.find((x) => x.activo && x.ranura === t.ranura)
+    const c = r && b.colores.find((x) => x.id === r.color_id)
+    if (!t.hay) return r ? [{ ranura: t.ranura, dice: `La ranura ${t.ranura} está vacía y aquí dice que trae ${c.nombre.toLowerCase()}.` }] : []
+    if (!r) return [{ ranura: t.ranura, dice: `La ranura ${t.ranura} trae un rollo que no has apuntado.` }]
+    if (!/^#[0-9a-f]{6}/i.test(t.color || '')) return []
+    const [x, y] = [rgb(t.color), rgb(c.plastico)]
+    return Math.hypot(...x.map((v, i) => v - y[i])) > 130 ? [{ ranura: t.ranura, dice: `En la ranura ${t.ranura} la impresora ve otro color, no ${c.nombre.toLowerCase()}.` }] : []
+  })
+}
+
 /** Lo que deja una partida: lo que se cobró menos lo que cuesta hacerla. */
 export function deja(x) {
   const venta = x.precio_centavos * x.cantidad
@@ -132,6 +146,7 @@ export function hoy(b, ahora = new Date()) {
     if (p.estado === 'entregado' && dias(p.entregado_en, ahora) > 7 && dias(p.entregado_en, ahora) < 30 && !yaSeDijo(p, 'resena')) pon(30, 'avisa', { pedido: p, manda: 'resena' })
     if (ABIERTOS.includes(p.estado) && p.estado !== 'nuevo' && p.prometido && new Date(p.prometido + 'T23:59:59') < ahora) pon(97, 'atrasado', { pedido: p })
   }
+  for (const p of b.pedidos) if (p.estado === 'cancelado' && pagado(p) > 0) pon(93, 'devuelve', { pedido: p, centavos: pagado(p) })
   for (const f of F) {
     if (f.falta > 0) pon(74, 'filamento', { id: f.color.id, ...f })
     else if (f.bajo && f.rollos.length) pon(42, 'filamento', { id: f.color.id, ...f })

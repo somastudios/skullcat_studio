@@ -86,7 +86,19 @@ export const panel = {
   termina: (id) => rpc('termina_pieza', { p_pieza: id }),
   falla: (id, gramos, nota) => rpc('falla_pieza', { p_pieza: id, p_gramos: gramos, p_nota: nota || '' }),
   cobra: (id, centavos, forma, nota) => rpc('cobra', { p_pedido: id, p_centavos: centavos, p_forma: forma, p_nota: nota || '' }),
-  devuelve: (id, centavos, nota) => rpc('devuelve', { p_pedido: id, p_centavos: centavos, p_nota: nota }),
+  /** Si se pagó con Mercado Pago, el dinero regresa solo. Lo demás se apunta. */
+  async devuelve(p, centavos, nota) {
+    const g = p.pagos.find((x) => x.forma === 'mercadopago' && x.estado === 'aprobado' && x.centavos >= centavos)
+    return g ? servidor('devuelve', { pago: g.id, centavos }) : rpc('devuelve', { p_pedido: p.id, p_centavos: centavos, p_nota: nota })
+  },
+  llaveAvisos: async () => (await servidor('llave_avisos')).llave,
+  async prendeAviso({ endpoint, keys }) {
+    await q(sb.from('celulares').delete().eq('liga', endpoint))
+    return q(sb.from('celulares').insert({ liga: endpoint, llave: keys.p256dh, secreto: keys.auth }))
+  },
+  apagaAviso: (liga) => q(sb.from('celulares').delete().eq('liga', liga)),
+  tieneAviso: async (liga) => (await q(sb.from('celulares').select('id').eq('liga', liga))).length > 0,
+  pruebaAviso: () => servidor('prueba_aviso'),
   revisaComprobante: (id, si, nota) => rpc('revisa_comprobante', { p_pago: id, p_si: si, p_nota: nota || '' }),
   async comprobanteUrl(ruta) {
     if (!ruta) return null

@@ -22,7 +22,7 @@ export const AJUSTES = {
   },
   cobro: { publico: false, valor: { anticipo_pct: 100, horas_apartado: 48 } },
   costos: { publico: false, valor: { ...COSTOS, ejemplo: true } },
-  impresora: { publico: false, valor: { nombre: 'Elegoo Centauri 2 Combo', cama: 240, radio_max: 120, alto_max: 245, velocidad: 75, caudal: 9, horario: { de: 8, a: 23 } } },
+  impresora: { publico: false, valor: { nombre: 'Elegoo Centauri 2 Combo', cama: 240, alto_max: 245, cuelga: 50, horario: { de: 8, a: 23 } } },
   mensajes: {
     publico: false,
     valor: {

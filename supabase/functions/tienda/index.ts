@@ -2,6 +2,7 @@
 import * as L from '../../../motor/index.js'
 import { reparo } from '../../../src/comun/palabras.js'
 import { ajustes, atiende, Aviso, base, lee, NUBE, origen, rpc } from '../_comun/base.ts'
+import { avisa, despues, pesos } from '../_comun/avisos.ts'
 import { cobro } from '../_comun/mercadopago.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-9a-f][0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -24,7 +25,8 @@ async function colores() {
 async function pedir(x: any, req: Request) {
   const llave = uuid(x.llave, 'Falta la llave del pedido')
   if (!Array.isArray(x.partidas) || !x.partidas.length || x.partidas.length > 12) throw new Aviso('Un pedido lleva de 1 a 12 lámparas distintas')
-  const [A, hay] = await Promise.all([ajustes('tarifas', 'costos', 'negocio'), colores()])
+  const [A, hay] = await Promise.all([ajustes('tarifas', 'costos', 'impresora'), colores()])
+  L.ponTopes(A.impresora)
   const ids = [...new Set(x.partidas.filter((q: any) => q?.tipo === 'modelo').map((q: any) => corto(q.modelo_id, 60)))] as string[]
   const M = ids.length ? await lee('modelos', `id=in.(${ids.map((i) => `"${i.replace(/["\\]/g, '')}"`).join(',')})&activo=is.true&select=id,nombre,codigo,diseno,colores,gramos,minutos`) : []
   const partidas = x.partidas.map((q: any) => {
@@ -54,6 +56,8 @@ async function pedir(x: any, req: Request) {
       regalo: r, nota: corto(x.nota, 500), partidas,
     },
   })
+  // se avisa cuando hay algo que hacer: en efectivo ya se puede empezar; lo demás avisa cuando cae el pago
+  if (p.forma === 'efectivo') await despues(avisa({ titulo: `Cayó un pedido, ${pesos(p.total)}`, texto: `${partidas[0].nombre || M.find((m: any) => m.id === partidas[0].modelo_id)?.nombre}, de ${corto(x.cliente?.nombre, 80).split(' ')[0]}. Paga cuando pase por ella.`, liga: `#/pedidos/${p.id}`, cual: p.folio }))
   // si Mercado Pago no contesta, el pedido ya está guardado y se paga desde su página
   const pagar_ = p.forma === 'mercadopago' ? await pagar({ token: p.token, sitio: x.sitio }, req).catch((e) => (console.error('cobro', (e as Error).message), null)) : null
   return { ...p, cobro: pagar_ }
@@ -109,11 +113,16 @@ async function comprobante_listo(x: any) {
   const hay = await base(`/storage/v1/object/info/comprobantes/${ruta}`).catch(() => null)
   if (!hay) throw new Aviso('La foto no llegó completa, súbela de nuevo', 409)
   await rpc('deja_comprobante', { p_token: token, p_ruta: ruta })
+  await despues((async () => {
+    const [p] = await lee('pedidos', `token=eq.${token}&select=id,folio,total_centavos,cliente:clientes(nombre)`)
+    await avisa({ titulo: `${p.cliente.nombre.split(' ')[0]} mandó su comprobante`, texto: `${pesos(p.total_centavos)} por transferencia, ${p.folio}. Revisa que haya caído.`, liga: `#/pedidos/${p.id}`, cual: p.folio })
+  })())
   return { bien: true }
 }
 
 async function publicar(x: any, req: Request) {
-  await colores()
+  const [A] = await Promise.all([ajustes('impresora'), colores()])
+  L.ponTopes(A.impresora)
   const d = L.descifra(corto(x.codigo, 1200))
   if (!d) throw new Aviso('Esa lámpara no se pudo leer')
   const nombre = limpio(x.nombre, 24)

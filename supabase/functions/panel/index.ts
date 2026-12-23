@@ -1,6 +1,7 @@
 /* Lo del panel que necesita la llave del servidor: la primera entrada, las claves de cobro y meter gente al equipo. */
 import { atiende, Aviso, base, lee, NUBE, origen, rpc, servicio } from '../_comun/base.ts'
-import { cuenta } from '../_comun/mercadopago.ts'
+import { avisa, llavePublica } from '../_comun/avisos.ts'
+import { apunta, cobro, cuenta, pago, regresa } from '../_comun/mercadopago.ts'
 
 async function quien(req: Request) {
   const t = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '')
@@ -74,13 +75,41 @@ atiende({
     let dijo: string
     try {
       const u = await cuenta(c.clave)
-      const mx = !u.site_id || u.site_id === 'MLM'
-      dijo = mx ? `Contestó bien, es la cuenta ${u.nickname || u.id}.${c.firma ? '' : ' Falta la clave de los avisos.'}` : 'Contestó, pero esa cuenta no es de México.'
+      if (u.site_id && u.site_id !== 'MLM') dijo = 'Contestó, pero esa cuenta no es de México.'
+      else {
+        // arma un cobro de $10 que no se le manda a nadie: así se sabe que la clave también sirve para cobrar
+        const r = await cobro(c.clave, { id: 0, folio: 'PRUEBA', centavos: 1000, titulo: 'Prueba de Skullcat Studio', regreso: `${NUBE}/`, aviso: `${NUBE}/functions/v1/aviso-pago` })
+        dijo = r.init_point ? `Contestó bien, es la cuenta ${u.nickname || u.id} y ya puede cobrar.${c.firma ? '' : ' Falta la clave de los avisos.'}` : 'Contestó, pero no pudo armar un cobro.'
+      }
     } catch (e) {
       dijo = (e as Error).message
     }
     await rpc('apunta_prueba', { p_forma: FORMA, p_dijo: dijo })
     return { dijo }
+  },
+  /** Regresa dinero por Mercado Pago. Lo que diga su servidor es lo que se apunta. */
+  async devuelve(x, req) {
+    await dueno(req)
+    const centavos = Math.round(+x.centavos)
+    const [g] = await lee('pagos', `id=eq.${Math.floor(+x.pago) || 0}&select=id,forma,estado,centavos,proveedor_id`)
+    if (!g || g.forma !== FORMA || g.estado !== 'aprobado' || !g.proveedor_id) throw new Aviso('Ese pago no se puede devolver desde aquí.')
+    if (!(centavos > 0) || centavos > g.centavos) throw new Aviso('Solo se puede devolver lo que se pagó.')
+    const c = await rpc('lee_clave', { p_forma: FORMA })
+    if (!c?.clave) throw new Aviso('Falta la clave de Mercado Pago.', 409)
+    await regresa(c.clave, g.proveedor_id, centavos, `dev-${g.id}-${g.centavos}-${centavos}`)
+    await apunta(await pago(c.clave, g.proveedor_id), g.proveedor_id, c.modo)
+    return { bien: true }
+  },
+  /** Los avisos al celular: la llave para darse de alta, y uno de prueba para quien lo pide. */
+  async llave_avisos(_x, req) {
+    await quien(req)
+    return { llave: await llavePublica() }
+  },
+  async prueba_aviso(_x, req) {
+    const e = await quien(req)
+    const n = await avisa({ titulo: 'Así te vamos a avisar', texto: 'Cuando caiga un pedido, este celular se entera.', liga: '#/hoy', cual: 'prueba' }, e.id)
+    if (!n) throw new Aviso('No se pudo mandar. Apaga los avisos y vuelve a prenderlos.', 409)
+    return { bien: true }
   },
   async quita_clave(_x, req) {
     await dueno(req)

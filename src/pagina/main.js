@@ -47,6 +47,7 @@ function ponTienda(t) {
   app.tienda = t
   // Un color nuevo del estudio entra al motor con su mismo número: así los códigos lo reconocen.
   L.agregaColores(t.colores)
+  L.ponTopes(t.topes)
   const activos = new Set(t.colores.filter((c) => c.activo).map((c) => c.id))
   app.modelos = t.modelos.map((m) => ({ ...m, diseno: m.codigo ? L.descifra(m.codigo) : null, colores: m.colores.filter((c) => activos.has(c)) }))
   for (const m of app.modelos) if (!m.colores.includes(app.elegido[m.id])) app.elegido[m.id] = m.diseno && m.colores.includes(m.diseno.colores[0]) ? m.diseno.colores[0] : m.colores[0]
