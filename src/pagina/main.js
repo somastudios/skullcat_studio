@@ -273,7 +273,12 @@ datos.tienda().then((t) => {
   }
 }, () => {})
 // El motor de lámparas se trae en un rato libre, cuando ya vas a media tienda
-oye('llega', (id) => ['mod-03', 'mod-04', 'mod-05', 'caja'].includes(id) && (globalThis.requestIdleCallback || setTimeout)(() => traeMotor()))
+let descansa = 0
+oye('llega', (id) => {
+  // abrirlo ocupa al celular un momento: se espera a que la hoja lleve rato quieta, para que no se sienta
+  clearTimeout(descansa)
+  if (['mod-03', 'mod-04', 'mod-05', 'caja'].includes(id)) descansa = setTimeout(() => (globalThis.requestIdleCallback || setTimeout)(() => traeMotor()), 1300)
+})
 new IntersectionObserver(([e], o) => e.isIntersecting && (o.disconnect(), traeMotor().then((m) => m || cargaGato())), { rootMargin: '150% 0px' }).observe($('#gato'))
 
 // ── Cuántos entran y cuántos dibujan ──

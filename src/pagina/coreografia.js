@@ -121,8 +121,11 @@ export function aplica({ ya = false } = {}) {
   const g = $('#gato')
   const top = g.getBoundingClientRect().top
   const q = tope(1 - top / innerHeight, 0, 1)
-  raiz.style.setProperty('--al-gato', q.toFixed(3))
-  app.cuaderno?.sombra(q)
+  if (q !== aplica.q) {
+    aplica.q = q
+    raiz.style.setProperty('--al-gato', q.toFixed(3))
+    app.cuaderno?.sombra(q)
+  }
   if (app.cuaderno) app.cuaderno.oculta = q >= 1 || !['normal', 'regalo'].includes(app.modo)
   const v = tope(0.35 + (0.65 * (scrollY - (g.offsetTop - innerHeight))) / (1.9 * innerHeight), 0, 1)
   const vuelo = q > 0 ? (calma ? 1 : v) : 0
@@ -137,7 +140,7 @@ export function aplica({ ya = false } = {}) {
 
 /** Si se quedó a media hoja, se acaba de voltear hacia donde iba. */
 function acomoda() {
-  if (conDedo || !S.length || app.ocupada || app.modo !== 'normal') return
+  if (conDedo || !S.length || !app.cuaderno || app.ocupada || app.modo !== 'normal') return
   const p = lugar()
   if (scrollY <= S[0].y || scrollY >= S[S.length - 1].y) return
   const f = p - Math.floor(p)
@@ -193,7 +196,7 @@ addEventListener('blur', () => (dejado = document.activeElement))
 addEventListener('focus', () => setTimeout(() => (dejado = null), 80))
 // Llegar a un botón de otra hoja la trae
 document.addEventListener('focusin', (e) => {
-  if (e.target === dejado) return
+  if (e.target === dejado || !app.cuaderno) return // sin cuaderno las hojas son una página normal: el navegador ya sabe llegar
   const f = e.target.closest?.('.ficha, .pagina')
   if (f && f.id !== app.aqui && S.some((x) => x.id === f.id)) irA(f.id, { ya: true })
 })

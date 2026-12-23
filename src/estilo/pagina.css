@@ -5,7 +5,9 @@
 @property --t2 { syntax: '<color>'; inherits: true; initial-value: #8a3b14; }
 @property --t3 { syntax: '<color>'; inherits: true; initial-value: #e0762a; }
 @property --t4 { syntax: '<color>'; inherits: true; initial-value: #ffcf8e; }
-:root { --t1: #30180c; --t2: #8a3b14; --t3: #e0762a; --t4: #ffcf8e; --paso: 92svh; --hoja-arriba: 82px; transition: --t1 0.7s, --t2 0.7s, --t3 0.7s, --t4 0.7s; }
+:root { --t1: #30180c; --t2: #8a3b14; --t3: #e0762a; --t4: #ffcf8e; --paso: 92svh; --hoja-arriba: 82px; }
+/* el cambio de tono se anima nomás donde se ve: puesto en la raíz, el navegador recalcula la página entera en cada cuadro */
+#pestanas, #notas, #nota-foco, .ficha.va .precio { transition: --t1 0.7s, --t2 0.7s, --t3 0.7s, --t4 0.7s; }
 html, body { background: #0b0709; }
 #mesa { position: fixed; inset: 0 0 auto; height: 100svh; overflow: hidden; }
 #mesa > * { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -37,7 +39,7 @@ header, main { transition: opacity 0.6s; }
 /* ── Las pestañas: salen de la orilla de arriba de la hoja, como en un cuaderno de verdad ── */
 header { position: fixed; z-index: 5; left: 0; right: 0; top: calc(var(--hoja-arriba) - 37px); height: 38px; display: flex; justify-content: center; align-items: flex-end; pointer-events: none; }
 #pestanas { width: min(var(--hoja-ancho, 94vw), 100vw - 24px); display: flex; align-items: flex-end; gap: 3px; padding: 0 clamp(8px, 2.6vw, 22px); }
-#pestanas a { position: relative; pointer-events: auto; flex: 1 1 34px; max-width: 58px; height: 32px; display: grid; place-items: center; font: 700 17px/1 Esténcil, Georgia, serif; text-decoration: none; color: #1c0d07; background: linear-gradient(180deg, var(--t2), var(--t1) 130%); border-radius: 8px 10px 0 0 / 10px 8px 0 0; box-shadow: inset 0 1px 0 rgb(255 236 205 / 0.28); transition: height 0.26s var(--salida), background-color 0.2s; -webkit-tap-highlight-color: transparent; }
+#pestanas a { position: relative; pointer-events: auto; flex: 1 1 34px; max-width: 58px; height: 32px; display: grid; place-items: center; font: 700 17px/1 Esténcil, Georgia, serif; text-decoration: none; color: #160904; background: linear-gradient(180deg, color-mix(in oklab, var(--t3) 58%, var(--t2)), color-mix(in oklab, var(--t2) 86%, var(--t3)) 100%); border-radius: 8px 10px 0 0 / 10px 8px 0 0; box-shadow: inset 0 1px 0 rgb(255 236 205 / 0.28); transition: height 0.26s var(--salida), background-color 0.2s; -webkit-tap-highlight-color: transparent; }
 #pestanas a::after { content: ''; position: absolute; inset: -9px -2px 0; } /* el dedo alcanza más de lo que se ve */
 #numeros { display: contents; }
 #pestanas { container-type: inline-size; }
@@ -88,7 +90,7 @@ h1 { font-size: clamp(25px, 6.7vw, 40px); line-height: 1.04; max-width: 17em; }
 .polaroid img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1.12; object-fit: cover; }
 .polaroid:active { transform: rotate(0) scale(1.08); }
 .ficha .que { align-self: center; }
-.ficha .dice { margin-top: 2px; font-size: 15.5px; line-height: 1.24; }
+.ficha .dice { margin-top: 2px; font-size: 15.5px; line-height: 1.24; min-height: 3.72em; } /* tres renglones siempre: el nombre no cambia de altura entre una hoja y otra */
 .precio { position: relative; justify-self: end; padding: 7px 13px 8px 25px; font: 700 25px/1 Esténcil, Georgia, serif; font-variant-numeric: tabular-nums; white-space: nowrap; color: #241008; background: radial-gradient(circle 3.4px at 13px 50%, #0b0709 96%, transparent) , linear-gradient(170deg, var(--t4), var(--t3) 170%); clip-path: polygon(13px 0, 100% 0, 100% 100%, 13px 100%, 0 70%, 0 30%); transform: rotate(-2.4deg); }
 .eleccion { grid-column: 1 / 3; display: flex; align-items: center; gap: 4px; min-height: 48px; }
 .eleccion .cual { line-height: 1.12; font-size: 15px; font-weight: 700; }
@@ -106,9 +108,9 @@ h1 { font-size: clamp(25px, 6.7vw, 40px); line-height: 1.04; max-width: 17em; }
 [data-va='portada'] #foco, [data-va='fuera'] #foco, [data-va='tuya'] #zona:not(.hecha) ~ #foco { pointer-events: none; }
 :root:not(.en-vivo) [data-va='tuya'] #foco { display: none; }
 .en-vivo #foco { cursor: grab; }
-#nota-foco { position: absolute; z-index: 1; left: 71%; top: calc(var(--hoja-arriba) + 25svh); font: 400 31px/1 Mano, cursive; color: #1c0d07; text-shadow: 0 0 9px var(--t3), 0 0 3px var(--t3); transform: rotate(-7deg); opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+#nota-foco { position: absolute; z-index: 1; left: 71%; top: calc(var(--hoja-arriba) + 25svh); font: 400 31px/1 Mano, cursive; color: #1c0d07; text-shadow: 0 0 9px var(--t3), 0 0 3px var(--t3); transform: rotate(-7deg); opacity: 0; pointer-events: none; }
 #nota-foco::before { content: ''; filter: drop-shadow(0 0 3px var(--t3)); position: absolute; right: 100%; top: 15px; width: 34px; height: 26px; margin-right: 4px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 26' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M32 3C24 2 10 8 3 22M13 20L3 22.500 1.500 12'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 26' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M32 3C24 2 10 8 3 22M13 20L3 22.500 1.500 12'/%3E%3C/svg%3E") center / contain no-repeat; }
-[data-va='lamparas'] #nota-foco:not(.ya) { opacity: 0.86; transition: opacity 0.5s 1.4s; }
+[data-va='lamparas'] #nota-foco:not(.ya) { opacity: 0.86; transition: opacity 0.5s 1.4s, --t3 0.7s; }
 
 /* la hoja en blanco */
 #zona { position: absolute; touch-action: none; cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cpath d='M3 31l3-9L25 3l6 6L12 28z' fill='%23f8e9ca' stroke='%232a160b' stroke-width='2'/%3E%3C/svg%3E") 3 31, crosshair; }
@@ -322,7 +324,7 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; font-wei
   .ficha .sello { order: 2; min-width: 148px; }
   .ficha .cual { min-width: 74px; }
   .polaroid { width: 74px; padding: 5px 5px 13px; margin-top: -26px; }
-  .ficha .dice { font-size: 17.5px; }
+  .ficha .dice { font-size: 17.5px; min-height: 0; }
   #nota-foco { left: 60%; top: calc(var(--hoja-arriba) + 15svh); font-size: 38px; }
   #pista { font-size: 33px; width: 130px; }
   #taller { left: auto; right: max(20px, 3vw); top: 4svh; bottom: 4svh; width: 440px; max-height: none; animation-name: entra-hoja; }

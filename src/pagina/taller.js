@@ -2,7 +2,7 @@
 import * as L from '../../motor/index.js'
 import { app, cambiaMia, disenoDe, oye } from './app.js'
 import { dibujaArriba } from './arriba.js'
-import { luz, repon } from './coreografia.js'
+import { repon } from './coreografia.js'
 import { denuevo, nace } from './dibujo.js'
 import { laDeHoy } from './hoy.js'
 import { mini, miniPlanta, pintaLamina, trazaDibujo } from './lamina.js'

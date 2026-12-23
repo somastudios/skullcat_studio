@@ -104,7 +104,7 @@ oye('cerca', async (id) => {
   if (id === 'tuya' && !app.dibujada) {
     if (viendo) quita()
     app.cuaderno?.preparaPueblo()
-    return void traeMotor()
+    return void setTimeout(traeMotor, 700) // cuando la hoja ya se asentó: abrirlo ocupa al celular un momento
   }
   const d = id === 'tuya' ? app.mio : disenoDe(id)
   if (!d) return

@@ -5,11 +5,10 @@ import { datos } from '../comun/datos/index.js'
 import { app, modeloDe, oye } from './app.js'
 import { bancos } from './banco.js'
 import { repon } from './coreografia.js'
-import { ENCUADRE } from './encuadres.js'
 import { mini } from './lamina.js'
 import { fotoDe, nombreColor } from './modelos.js'
 import { suena } from './sonido.js'
-import { $, $$, ancha, avisa, calma, escapa, espera, memoria, pesos, uuid, vibra } from './util.js'
+import { $, $$, calma, escapa, espera, memoria, pesos, uuid, vibra } from './util.js'
 import { ligaLetras, ligaSigue } from '../comun/ligas.js'
 import { cuenta, llego } from './llego.js'
 
@@ -130,7 +129,6 @@ export function abrePedido() {
   if (!d.open) d.showModal()
   d.scrollTop = 0
   if (caja.length) cuenta('abre')
-  if (app.escena && ancha()) app.escena.encuadra({ ...ENCUADRE.pedido() })
   suena.papel()
 }
 $('#abre-caja').onclick = abrePedido

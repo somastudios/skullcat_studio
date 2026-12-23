@@ -1,54 +1,59 @@
-/* Qué tan fluida va la página en un aparato malo. Uso: BASE=http://localhost:4173 node herramientas/fluidez.mjs [cuántas veces más lento, 6 de fábrica]
-   Corre sin tarjeta de video (el peor caso que hay) y con el procesador frenado. Mide dos cosas distintas:
-   · trabas: cada vez que la página se queda trabajando más de 50 ms y no atiende al dedo
-   · cuadros por segundo mientras una lámpara se vuelve otra */
+/* Qué tan fluida va la página en un celular malo. Uso: BASE=http://localhost:4173 node herramientas/fluidez.mjs [cuántas veces más lento, 4 de fábrica]
+   Para ir a 60 cuadros por segundo, cada cuadro tiene 16.6 ms. Con el procesador frenado se mide cuánto de eso gasta la página en cada
+   uno mientras se voltean todas las hojas, y cada vez que se queda trabajando más de 50 ms sin atender al dedo.
+   Lo que tarda la tarjeta de video no se puede medir aquí, porque esta computadora no tiene: con `sin-tarjeta` de segundo argumento las
+   órdenes de pintar se tiran, y queda nomás lo que gasta nuestro código. */
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)('playwright')
-const freno = +(process.argv[2] || 6)
+const freno = +(process.argv[2] || 4)
+const sinTarjeta = process.argv[3] === 'sin-tarjeta'
 const BASE = process.env.BASE || 'http://localhost:5173'
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
-const c = await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })
+const c = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true })
 await c.addInitScript(() => {
-  localStorage.setItem('sk-intro', '1')
+  localStorage.setItem('sk-cuaderno', '1')
   window.__t = []
   new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__t.push([e.startTime, e.duration]))).observe({ type: 'longtask', buffered: true })
-  window.__f = []
-  const f = (t) => (window.__f.push(t), requestAnimationFrame(f))
+  window.__f = 0
+  const f = () => (window.__f++, requestAnimationFrame(f))
   requestAnimationFrame(f)
 })
 const p = await c.newPage()
 const cdp = await c.newCDPSession(p)
+await cdp.send('Performance.enable')
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: freno })
 await p.goto(BASE + '/?ejemplo')
-await p.waitForFunction(() => window.listo, null, { timeout: 45000 })
-await p.waitForTimeout(5000)
-const ahora = () => p.evaluate(() => performance.now())
-const entre = (a, z) => p.evaluate(([a, z]) => {
-  const t = window.__t.filter(([s]) => s >= a && s < z).map((x) => x[1])
-  const f = window.__f.filter((x) => x >= a && x < z)
-  const d = f.slice(1).map((x, i) => x - f[i]).sort((x, y) => x - y)
-  return { trabas: t.length, peor: Math.round(Math.max(0, ...t)), total: Math.round(t.reduce((x, y) => x + y, 0)), cps: +((1000 * (f.length - 1)) / (f[f.length - 1] - f[0] || 1)).toFixed(1), lento: Math.round(d[Math.floor(d.length * 0.95)] || 0) }
-}, [a, z])
-const R = { carga: await entre(0, await ahora()) }
-const ids = await p.evaluate(() => [...document.querySelectorAll('[data-escena^=mod]')].map((e) => e.id))
-const lugares = await p.evaluate((ids) => {
-  const paso = document.querySelector('.paso')?.offsetHeight
-  return ids.map((id, i) => (paso ? paso * (i + 1) : document.getElementById(id).getBoundingClientRect().top + scrollY + innerHeight * 0.1))
-}, ids)
-let a = await ahora()
-for (const y of lugares) {
-  // como un dedo: el recorrido se parte en pedacitos
-  const de = await p.evaluate(() => scrollY)
-  for (let k = 1; k <= 8; k++) { await p.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), de + ((y - de) * k) / 8); await p.waitForTimeout(30) }
-  await p.waitForTimeout(1100)
+await p.waitForFunction(() => window.listo && demo.app.cuaderno.lista, null, { timeout: 60000 })
+const lee = async () => {
+  const m = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((x) => [x.name, x.value]))
+  return { ...(await p.evaluate(() => ({ t: performance.now(), f: window.__f }))), js: m.ScriptDuration, estilo: m.RecalcStyleDuration + m.LayoutDuration, todo: m.TaskDuration }
 }
-R.lamparas = await entre(a, await ahora())
-a = await ahora()
-const colores = await p.$$(`#${ids[ids.length - 1]} .tintas button`)
-for (const q of colores) { await q.evaluate((e) => e.click()); await p.waitForTimeout(1000) }
-R.color = await entre(a, await ahora())
-R.calidad = await p.evaluate(() => window.demo.app.escena.calidad || null)
+const R = {}
+async function mide(nombre, hace) {
+  const a = await lee()
+  await hace()
+  const z = await lee()
+  const n = Math.max(1, z.f - a.f)
+  const largas = await p.evaluate(([a, z]) => window.__t.filter(([s]) => s >= a && s < z).map((x) => Math.round(x[1])), [a.t, z.t])
+  R[nombre] = { 'cuadros': n, 'js por cuadro (ms)': +((1000 * (z.js - a.js)) / n).toFixed(2), 'estilos por cuadro (ms)': +((1000 * (z.estilo - a.estilo)) / n).toFixed(2), 'todo por cuadro (ms)': +((1000 * (z.todo - a.todo)) / n).toFixed(2), 'trabas de más de 50 ms': largas.length, 'la peor (ms)': Math.max(0, ...largas) }
+}
+// que acaben de llegar las cintas: lo que se mide es voltear hojas, no la descarga
+await p.waitForFunction(() => demo.app.cuaderno.cuentas.rollos.some((r) => /^portada-faro (\d+)\/\1$/.test(r)), null, { timeout: 60000 }).catch(() => {})
+await p.waitForTimeout(3000)
+if (sinTarjeta) await p.evaluate(() => { for (const n of ['drawArrays', 'drawElements', 'texImage2D', 'texSubImage2D', 'clear']) WebGL2RenderingContext.prototype[n] = () => {} })
+await mide('la portada, quieta', () => p.waitForTimeout(3000))
+await mide('voltear todas las hojas', () => p.evaluate(() => new Promise((ya) => {
+  // como un dedo que no se detiene: una hoja por segundo
+  dispatchEvent(new Event('touchstart'))
+  const alto = document.querySelector('.paso').getBoundingClientRect().height * 7
+  const t0 = performance.now()
+  const f = (t) => { const k = Math.min(1, (t - t0) / 9000); scrollTo({ top: alto * k, behavior: 'instant' }); k < 1 ? requestAnimationFrame(f) : ya() }
+  requestAnimationFrame(f)
+})))
+await p.evaluate(() => { dispatchEvent(Object.assign(new Event('touchend'), { touches: [] })); demo.irA('mod-02', { ya: true }) })
+await p.waitForTimeout(2500)
+await mide('cambiar de color tres veces', async () => { for (const x of ['gris', 'azul', 'purpura']) { await p.evaluate((x) => document.querySelector(`#mod-02 [data-color=${x}]`).click(), x); await p.waitForTimeout(900) } })
+await mide('apagar y prender', async () => { for (const _ of [1, 2]) { await p.evaluate(() => document.querySelector('#foco').click()); await p.waitForTimeout(900) } })
 await b.close()
-console.log(`${BASE}  (procesador ${freno} veces más lento, sin tarjeta de video)`)
-for (const k of ['carga', 'lamparas', 'color']) console.log(`  ${k.padEnd(9)} trabas ${String(R[k].trabas).padStart(3)}  la peor ${String(R[k].peor).padStart(4)} ms  en total ${String(R[k].total).padStart(5)} ms   ${String(R[k].cps).padStart(5)} cuadros/s, el 5 % más lento tarda ${R[k].lento} ms`)
-if (R.calidad) console.log('  terminó pintando al', Math.round(R.calidad.escala * 100) + ' % de la resolución')
+console.log(`Procesador ${freno} veces más lento${sinTarjeta ? ', sin contar la tarjeta de video' : ''}. Presupuesto: 16.6 ms por cuadro`)
+console.table(R)

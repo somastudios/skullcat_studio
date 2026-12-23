@@ -16,7 +16,7 @@ let mal = 0
 const bien = (si, que) => (console.log(si ? '  ✓' : '  ✗', que), si || mal++)
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const c = await b.newContext({ viewport: { width: 1024, height: 680 }, acceptDownloads: true })
-await c.addInitScript(() => localStorage.setItem('sk-intro', '1'))
+await c.addInitScript(() => localStorage.setItem('sk-cuaderno', '1'))
 const fallas = []
 const nueva = async () => {
   const p = await c.newPage()
@@ -37,11 +37,9 @@ console.log('En la página')
 const P = await nueva()
 await P.goto(BASE + '/?ejemplo')
 await P.waitForFunction(() => window.listo, null, { timeout: 30000 })
-const z = await P.evaluate(() => {
-  const e = demo.app.escena
-  e.acomoda()
-  return { a: e.proyecta(0, 50), b: e.proyecta(100, 250) }
-})
+await P.click('#pestanas a[href="#tuya"]')
+await P.waitForFunction(() => demo.app.aqui === 'tuya' && Math.abs(demo.app.cuaderno.pos - 6) < 0.01, null, { timeout: 20000 })
+const z = await P.evaluate(() => ({ a: demo.proyecta(0, 50), b: demo.proyecta(100, 250) }))
 const x = (r) => z.a[0] + ((z.b[0] - z.a[0]) * r) / 100
 const y = (h) => z.a[1] + ((z.b[1] - z.a[1]) * h) / 200
 const T = [[56, 4], [80, 30], [92, 62], [70, 100], [48, 130], [64, 176]]
@@ -51,10 +49,10 @@ for (const q of T.slice(1)) await P.mouse.move(x(q[0]), y(q[1]), { steps: 6 })
 await P.mouse.up()
 await P.waitForFunction(() => demo.app.dibujada && !demo.app.ocupada, null, { timeout: 60000 })
 bien(true, 'un trazo se volvió lámpara')
-await P.click('#pie-despues .sello')
-await P.waitForFunction(() => demo.app.aqui === 'taller', null, { timeout: 15000 })
+await P.click('#ajusta')
+await P.waitForSelector('#taller:not([hidden]) #panel')
 await P.fill('#nombre', 'La de oro')
-await P.click('#pedir')
+await P.click('#panel [data-pedir]')
 await P.waitForSelector('#pedido[open] form')
 await P.fill('#f-nombre', 'Persona de Prueba')
 await P.fill('#f-telefono', '341 000 0077')

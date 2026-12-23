@@ -21,7 +21,7 @@ const fallas = []
 const PASAN = ['apikey', 'authorization', 'content-type', 'accept', 'prefer', 'origin', 'x-client-info', 'range']
 async function ventana(tam) {
   const c = await b.newContext({ viewport: tam })
-  await c.addInitScript(() => localStorage.setItem('sk-intro', '1'))
+  await c.addInitScript(() => localStorage.setItem('sk-cuaderno', '1'))
   await c.route(/supabase\.co|mp\.ejemplo/, async (ruta) => {
     const q = ruta.request()
     if (q.url().startsWith('https://mp.ejemplo')) {
@@ -52,7 +52,7 @@ const T = { timeout: 20000 }
 async function pide(p, forma, nombre, tel, liga = '') {
   await p.goto(BASE + '/' + liga)
   await p.waitForFunction(() => window.listo && demo.app.tienda.cobros.length, null, T)
-  await p.evaluate(() => document.querySelector('[data-hoy]').click())
+  await p.evaluate(() => document.querySelector('#mod-02 [data-compra]').click())
   await p.waitForSelector('#pedido[open] form', T)
   await p.fill('#f-nombre', nombre)
   await p.fill('#f-telefono', tel)

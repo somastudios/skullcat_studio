@@ -163,7 +163,7 @@ async function sinFotos() {
   let pedidas = 0
   p.on('request', (r) => /\.mp4$/.test(r.url()) && pedidas++)
   await espera(5000)
-  bien(pedidas < 14, `y se vuelven a pedir con calma (${pedidas} en 5 segundos)`)
+  bien(pedidas < 21, `y se vuelven a pedir con calma (${pedidas} en 5 segundos, son diez)`)
   await p.click('#mod-01 [data-compra]')
   bien(await p.waitForSelector('#pedido[open] form', { timeout: 8000 }).then(() => true, () => false), 'y la hoja de pedido abre')
   await cierra(p)

@@ -36,7 +36,7 @@ bien(!JS.some((f) => /[;{}]static\s*\{/.test(readFileSync(path.join(D, 'assets',
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const c = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true })
-await c.addInitScript(() => { try { localStorage.setItem('sk-intro', '1') } catch {} }) // la página de «no hay internet» no deja
+await c.addInitScript(() => { try { localStorage.setItem('sk-cuaderno', '1') } catch {} }) // la página de «no hay internet» no deja
 const p = await c.newPage()
 const fallas = []
 p.on('pageerror', (e) => fallas.push(e.message))
@@ -49,23 +49,30 @@ await c.setOffline(true)
 const antes = pedidas
 await p.goto(BASE + '?ejemplo', { timeout: 15000 }).catch((e) => fallas.push(e.message))
 await p.waitForFunction(() => window.listo, null, { timeout: 20000 }).catch(() => {})
-bien(await p.evaluate(() => !!window.listo && !!window.demo.app.escena), 'sin internet abre, con todo y su escena')
+bien(await p.waitForFunction(() => window.listo && demo.app.cuaderno?.lista, null, { timeout: 15000 }).then(() => true, () => false), 'sin internet abre, con todo y su cuaderno')
 bien(await p.evaluate(async () => (await document.fonts.ready, [...document.fonts].filter((f) => f.status === 'loaded').length >= 3)), 'con sus letras')
-await p.evaluate(() => demo.irA('mod-03', { ya: true }))
-await p.waitForTimeout(900)
-bien((await p.evaluate(() => demo.app.aqui)) === 'mod-03', 'y se pueden ver las lámparas')
+await p.evaluate(() => demo.irA('mod-01', { ya: true }))
+await p.waitForTimeout(1500)
+bien(await p.evaluate(() => demo.app.aqui === 'mod-01' && demo.app.cuaderno.lista), 'y se pueden ver las lámparas')
 bien(pedidas === antes, 'sin pedirle nada a la red')
 await p.goto(BASE + 'letras/', { timeout: 6000 }).then(() => p.title()).then((t) => bien(/Skullcat|letras/i.test(t), 'las letras chicas, si no se habían visto, esperan a la red'), () => bien(true, 'lo que nunca se visitó dice que no hay internet, como debe'))
 await c.setOffline(false)
 
-// Se publica una versión nueva. `publica` le cambia el nombre a un archivo, como hace la construcción de verdad
+// Se publica una versión nueva. Como en la construcción de verdad, cambia de nombre el archivo y también los que lo mencionan
 let cual = JS.find((f) => f.startsWith('pagina-'))
 function publica(huella) {
-  const nuevo = `pagina-${huella}.js`
-  writeFileSync(path.join(D, 'assets', nuevo), readFileSync(path.join(D, 'assets', cual)))
+  const A = path.join(D, 'assets')
+  const nombres = new Map([[cual, `pagina-${huella}.js`]])
+  const todos = readdirSync(A).filter((f) => f.endsWith('.js'))
+  for (let antes = 0; antes !== nombres.size;) {
+    antes = nombres.size
+    for (const f of todos) if (!nombres.has(f) && [...nombres.keys()].some((n) => readFileSync(path.join(A, f), 'utf8').includes(n))) nombres.set(f, f.replace(/-[\w-]{8}\.js$/, `-${huella}.js`))
+  }
+  const cambia = (t) => [...nombres].reduce((x, [a, b]) => x.replaceAll(a, b), t)
+  for (const [a, b] of nombres) writeFileSync(path.join(A, b), cambia(readFileSync(path.join(A, a), 'utf8')))
   const h = path.join(D, 'index.html')
-  writeFileSync(h, readFileSync(h, 'utf8').replaceAll(cual, nuevo))
-  cual = nuevo
+  writeFileSync(h, cambia(readFileSync(h, 'utf8')))
+  cual = nombres.get(cual)
 }
 const abre = async () => {
   await p.goto(BASE + '?ejemplo', { timeout: 20000 }).catch((e) => fallas.push(e.message))
