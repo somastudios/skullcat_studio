@@ -391,7 +391,7 @@ export function desdeVoz(muestras, frecuencia, resto = {}, T = TOPES) {
 // ── Al azar, con gusto ──────────────────────────────────────────────────────────────────────
 /** Un azar que se puede repetir: la misma semilla da la misma lámpara. */
 export function azar(semilla) {
-  let s = (semilla >>> 0) || 1
+  let s = (semilla >>> 0) || 0x5bd1e995 // el cero también tiene lo suyo
   return () => {
     s = (s + 0x6d2b79f5) >>> 0
     let t = Math.imul(s ^ (s >>> 15), 1 | s)

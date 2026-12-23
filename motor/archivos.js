@@ -232,9 +232,9 @@ function torno(perfil, a0 = 0, a1 = TAU, pasos = 128, forma = null) {
     }
   }
   if (!entero)
-    for (const [i, dir] of [[0, 1], [m - 1, -1]]) {
-      for (let j = 1; j < n - 1; j++) C.push(...(dir > 0 ? [i * n, i * n + j + 1, i * n + j] : [i * n, i * n + j, i * n + j + 1]))
-    }
+    // las dos tapas, en abanico desde el último punto: es el rincón, y desde ahí se ve todo el perfil
+    for (const i of [0, m - 1])
+      for (let j = 0; j < n - 2; j++) C.push(i * n + n - 1, i * n + j + (i ? 1 : 0), i * n + j + (i ? 0 : 1))
   return derecho({ puntos: Float32Array.from(P), caras: Uint32Array.from(C) })
 }
 

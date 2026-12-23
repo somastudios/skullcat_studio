@@ -179,6 +179,14 @@ function acomodaFoco(A, d, T, focos) {
   return { ...f, sube: mejorTira.y, centro: mejorTira.y + mide * 0.6, largo: mide, escala: (f.radio + f.holgura) / Math.max(3, mejorTira.r) }
 }
 
+/** Lo que pesa la base ya impresa: su volumen por lo macizo que la deja el laminador (medido con las cinco, a dos paredes y 12 %). */
+function pesaBase(tipo, R, H) {
+  const plato = (r, alto) => Math.PI * Math.max(0, r * r - 400) * alto
+  const vaso = (r) => 2 * Math.PI * r * 2.4 * H + plato(r, 3)
+  const mm3 = { disco: plato(R, 5) * 0.41, patas: (plato(R * 0.9, 5) + 4500) * 0.53, cilindro: vaso(R * 0.95) * 0.7, bloque: vaso(R * 0.95) * 0.59, cono: vaso(R * 0.605) * 0.78 }[tipo]
+  return (mm3 / 1000) * 1.27
+}
+
 /** Cómo se imprime y se arma. Se guarda por diseño: pedirlo dos veces no cuesta nada. */
 export function planea(d, T = TOPES, focos = FOCOS) {
   const guardado = planes.get(d)
@@ -274,7 +282,7 @@ export function planea(d, T = TOPES, focos = FOCOS) {
   }
   const gPantalla = piezas.reduce((s, p) => s + p.gramos, 0) + 70 // con foco y socket
   const hPantalla = altoBase + mAltura / (mPantalla || 1)
-  const gBase = Math.max(40, base * base * 0.0125 + altoBase * base * 0.02)
+  const gBase = pesaBase(d.base, base, altoBase)
   const apoyo = d.base === 'cono' ? base * 0.65 : base * 0.95
   const quiere = Math.tan((13 * Math.PI) / 180)
   const h = apoyo / quiere // el centro de peso puede estar hasta esta altura
