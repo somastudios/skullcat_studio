@@ -55,7 +55,8 @@ header.sobre-papel { opacity: 0; visibility: hidden; transition: opacity 0.2s, v
 /* ── Portada ── */
 main { position: relative; z-index: 1; overflow-x: clip; }
 #portada { display: flex; flex-direction: column; justify-content: space-between; padding: calc(88px + env(safe-area-inset-top, 0px)) var(--margen) calc(26px + env(safe-area-inset-bottom, 0px)); }
-h1 { position: relative; font-size: clamp(38px, 10.6vw, 92px); line-height: 0.98; letter-spacing: -0.012em; max-width: 10.5em; color: var(--letra); pointer-events: none; }
+/* --chico lo pone ponTitulo() cuando el mensaje es largo */
+h1 { --t: clamp(32px, 10.4vw, 92px); --a: 10.5em; position: relative; font-size: calc(var(--t) * var(--chico, 1)); line-height: 0.98; letter-spacing: -0.012em; max-width: calc(var(--a) / var(--chico, 1)); color: var(--letra); pointer-events: none; }
 #titulo { display: block; transition: opacity 0.22s; }
 /* al terminar la apertura, la tinta lo escribe */
 @property --escrito { syntax: '<percentage>'; inherits: false; initial-value: 116%; }
@@ -246,7 +247,7 @@ dd { margin: 0; }
 .dudas dt { font-size: 21px; margin-top: 14px; }
 @media (min-width: 760px) { .dudas dl { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 16px 40px; } .dudas dt { margin: 0; } }
 footer { margin-top: clamp(56px, 8vw, 100px); padding: 20px 0 10px; border-top: 2px solid var(--tinta); display: grid; gap: 4px; }
-footer { position: relative; padding-bottom: 66px; } /* abajo de las ligas queda lugar para el sello */
+footer { position: relative; padding-bottom: 104px; } /* abajo de las ligas queda lugar para el sello */
 @media (min-width: 720px) { footer { padding-bottom: 10px; } footer .sello-final { bottom: 26px; width: clamp(180px, 21vw, 260px); } }
 .sello-final { position: absolute; right: 0; bottom: 8px; width: 150px; height: auto; mix-blend-mode: multiply; pointer-events: none; opacity: 0.84; transform: rotate(-10deg); }
 .por-caer .sello-final { opacity: 0; }
@@ -332,7 +333,7 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; font-wei
   body { font-size: 19px; }
   .marca img { width: 74px; }
   #portada { padding-top: 132px; padding-bottom: 48px; }
-  #portada h1 { max-width: 5.2em; }
+  #portada h1 { --a: 5.2em; }
   .pie { gap: 12px 22px; }
   #teatro { --paso: 68svh; }
   .ficha .texto { inset: auto auto max(17svh, 128px) var(--margen); width: min(30vw, 430px); }
@@ -373,12 +374,15 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; font-wei
   .marca:hover img { transform: rotate(4deg) scale(1.05); }
   .polaroid:hover { transform: rotate(0deg) scale(1.06); }
 }
+/* en un celular chico, «Ver las cinco» sobra: arriba ya dice «Lámparas», y ese lugar es para la lámpara */
+@media (max-height: 620px) and (max-width: 559px) { #pie-antes .liga { display: none; } #portada { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); } }
 @media (max-height: 700px) and (max-width: 899px) { #taller .hueco { flex-basis: 34svh; } [role='tabpanel'] { min-height: 170px; } }
 
 /* ── El celular acostado: como en pantalla ancha, con la mitad de alto ── */
 @media (min-width: 560px) and (max-height: 519px) and (min-aspect-ratio: 13/10) {
   #portada { padding-top: 66px; padding-bottom: 16px; }
-  h1 { font-size: min(7.6vw, 15svh); }
+  h1 { --t: min(7.6vw, 15svh); }
+  [data-modo^='regalo'] #portada h1 { --t: min(6vw, 12svh); --a: 7.6em; }
   .marca img { width: 50px; }
   .ficha .texto { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); width: 42vw; }
   .ficha h2 { font-size: 40px; }

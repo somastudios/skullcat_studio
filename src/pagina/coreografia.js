@@ -22,8 +22,23 @@ const tipo = (id) => (ENCUADRE[id] ? id : 'modelo')
 const esLampara = (id) => !!modeloDe(id)
 const conEscena = () => !!app.escena
 
+/** Lo que queda libre en la portada entre el título y lo de abajo. Con la lámpara ya dibujada no cambia: se queda donde la dibujaste. */
+function mideHueco() {
+  if (ancha() || !conEscena()) return
+  const antes = $('#pie-antes')
+  const pie = $('#pie-regalo') || antes
+  const h = app.hueco
+  if (pie.hidden && h && h.w === innerWidth && Math.abs(h.h - innerHeight) < 0.25 * h.h) return
+  const era = pie.hidden
+  pie.hidden = false
+  const y = (e, donde) => e.getBoundingClientRect()[donde] - $('.escenario').getBoundingClientRect().top
+  app.hueco = { arriba: y($('#portada h1'), 'bottom'), abajo: y(pie, 'top'), w: innerWidth, h: innerHeight }
+  pie.hidden = era
+  if (!h || Math.abs(h.arriba - app.hueco.arriba) + Math.abs(h.abajo - app.hueco.abajo) > 2) di('hueco')
+}
 export function mideSecciones() {
   H = innerHeight
+  mideHueco()
   const arriba = (e) => e.getBoundingClientRect().top + scrollY
   S = []
   const teatro = $('#teatro')

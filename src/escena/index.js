@@ -813,6 +813,21 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       tmp.set(x * mm, y * mm, z * mm).project(camara)
       return [((tmp.x + 1) / 2) * W, ((1 - tmp.y) / 2) * H]
     },
+    /** Dónde caerían unos puntos con otro encuadre, sin mover nada de lo que se ve. */
+    supone(e, puntos) {
+      const era = [{ ...vista }, { ...ladea }, vuelo, cine, empuje]
+      Object.assign(vista, { x: 0, y: 0, zoom: 1, ...e })
+      Object.assign(ladea, { x: 0, y: 0 })
+      vuelo = cine = null
+      empuje = 0
+      acomoda()
+      const r = puntos.map(([x, y]) => api.proyecta(x, y))
+      Object.assign(vista, era[0])
+      Object.assign(ladea, era[1])
+      ;[vuelo, cine, empuje] = era.slice(2)
+      acomoda()
+      return r
+    },
     /** De un pixel a [distancia al eje, altura] en milímetros, en el plano de la lámpara. */
     aMundo(px, py) {
       tmp.set((px / W) * 2 - 1, 1 - (py / H) * 2, 0.5).unproject(camara).sub(camara.position)

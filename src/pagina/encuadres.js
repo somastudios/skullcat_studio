@@ -14,18 +14,28 @@ function enMedio({ alto = 2.76, ancho = innerWidth > 599 ? 3 : 2.78, arriba = in
   const base = Math.max(4.25, 3.5 / (W / H))
   return { x: 0, y: 0.5 - (arriba + abajo) / 2 / H - (0.02 * k) / H, zoom: (k * base) / H }
 }
-const vertical = () => {
+/** En la portada de un celular: entre el título y los botones, la más alta que se puede dibujar cabe entera. Si sobra lugar se queda
+    con la cámara de la película, y así al acabar la apertura ni se mueve. */
+const SOBRE = 1.75 // de la mira a la boca de la más alta, en unidades de la escena
+const BAJO = 1.42 // y de la mira a la orilla de enfrente de su base
+function enHueco() {
   const [W, H] = cuadro()
-  return W / H > 0.62 || innerHeight < 700
+  const T = TOMAS.vertical.encuadre
+  const base = Math.max(4.25, 3.5 / (W / H))
+  const { arriba, abajo } = app.hueco || { arriba: 0.22 * H, abajo: 0.82 * H }
+  const [y0, y1] = [arriba + 6, abajo - 14]
+  const k = Math.min((H * T.zoom) / base, Math.max((y1 - y0) / (SOBRE + BAJO), H * 0.11))
+  const mira = Math.min(y1 - BAJO * k, Math.max(y0 + SOBRE * k, (0.5 - T.y) * H)) // si de plano no cabe, manda la base
+  return { x: T.x, y: 0.5 - mira / H, zoom: (k * base) / H }
 }
 
 export const ENCUADRE = {
-  portada: () => (ancha() ? TOMAS.horizontal.encuadre : vertical() ? { x: 0, y: -0.075, zoom: 1.12 } : TOMAS.vertical.encuadre),
+  portada: () => (ancha() ? TOMAS.horizontal.encuadre : enHueco()),
   modelo: () => (ancha() ? { x: tope(0.36 - 0.13 * (innerWidth / innerHeight), 0.12, 0.2), y: 0.005, zoom: 1.08 } : enMedio()),
   // en el celular, lo que deja libre la hoja de controles
   taller: () => (ancha() ? (innerWidth < 900 ? { x: -0.29, y: 0.01, zoom: 0.9 } : { x: -0.16, y: 0, zoom: 1.06 }) : enMedio({ alto: 2.6, ancho: 2.6, arriba: innerWidth > 599 ? 96 : 66, abajo: Math.max(216, innerHeight - (document.getElementById('panel')?.offsetHeight || 560) + 10) })),
   gato: () => (ancha() ? { x: 0.1, y: 0, zoom: 1 } : { x: 0, y: 0.05, zoom: 1 }),
-  regalo: () => (ancha() ? { x: 0.12, y: 0.02, zoom: 1.02 } : { x: 0, y: 0.03, zoom: 1.16 }),
+  regalo: () => (ancha() ? { x: 0.12, y: 0.02, zoom: 1.02 } : enHueco()),
   pedido: () => (ancha() ? { x: -0.2, y: 0, zoom: 0.96 } : { x: 0, y: 0.33, zoom: 0.62 }),
   buro: () => ({ x: 0, y: 0, zoom: 1.12 }),
 }

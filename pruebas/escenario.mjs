@@ -1,4 +1,4 @@
-/* El escenario: los textos no se mueven al bajar y ninguno tapa una lámpara. En cinco pantallas a la vez, una de ellas un celular acostado.
+/* El escenario: los textos no se mueven al bajar y ninguno tapa una lámpara. En ocho pantallas: celulares con y sin la barra del navegador, uno acostado, tableta y compu.
    También que subir y bajar de golpe termine donde debe, y que la repisa, el teclado y un toque a la lámpara hagan lo suyo.
    Uso: node pruebas/escenario.mjs [carpeta para las capturas]     Necesita el servidor de desarrollo corriendo. */
 import { createRequire } from 'node:module'
@@ -63,18 +63,77 @@ async function pantalla(tam) {
         else if (JSON.stringify(partes.map(caja)) !== antes) mueven.push(m.nombre)
       }
     }
-    return { tapan, mueven, ilegibles, n: app.modelos.length, ancho: document.documentElement.scrollWidth - innerWidth }
+    // la portada: con su puro foco, y con la lámpara más alta que se puede dibujar
+    const portada = []
+    irA('portada', { ya: true })
+    await espera(60)
+    for (const caso of ['el foco', 'la más alta']) {
+      if (caso === 'la más alta') {
+        app.mio = demo.L.sanea({ ...demo.L.MODELOS[4].diseno, alto: 245 })
+        app.dibujada = true
+        document.querySelector('#pie-antes').hidden = true
+        document.querySelector('#pie-despues').hidden = false
+      }
+      demo.repon({ ya: true })
+      demo.ya()
+      const e = app.escena
+      const q = e.medidas
+      const r = caso === 'el foco' ? 72 : q.radio * 100
+      const [x0] = e.proyecta(-r, 0)
+      const [x1, y0] = e.proyecta(r, caso === 'el foco' ? 158 : q.alto * 100)
+      const y1 = e.proyecta(0, 0, 70)[1] // la orilla de enfrente de la base
+      const linea = document.createRange()
+      linea.selectNodeContents(document.querySelector('#titulo'))
+      const partes = [...[...linea.getClientRects()].map((c) => ['el título', c]), ...[...document.querySelectorAll('#portada .pie:not([hidden]) > *')].map((t) => [t.textContent.trim(), t.getBoundingClientRect()])]
+      for (const [n, k] of partes) {
+        if (!k.width) continue
+        const alto = Math.min(k.bottom, y1) - Math.max(k.top, y0)
+        if (Math.min(k.right, x1) - Math.max(k.left, x0) > 2 && alto > 3) portada.push(`${caso} con «${n}» (${Math.round(alto)} px)`)
+        if (k.bottom > innerHeight || k.right > innerWidth) portada.push(`«${n}» se sale`)
+      }
+    }
+    return { tapan, mueven, ilegibles, portada, n: app.modelos.length, ancho: document.documentElement.scrollWidth - innerWidth }
   })
+  bien(!r.portada.length, `en la portada tampoco${r.portada.length ? ': ' + [...new Set(r.portada)].join(', ') : ''}`)
   bien(!r.tapan.length, `ningún texto tapa a las ${r.n} lámparas${r.tapan.length ? ': ' + r.tapan.join(', ') : ''}`)
   bien(!r.mueven.length, `los textos no se mueven al bajar${r.mueven.length ? ': ' + r.mueven.join(', ') : ''}`)
   bien(!r.ilegibles.length, `todo cabe en la pantalla${r.ilegibles.length ? ': ' + r.ilegibles.join(', ') : ''}`)
   bien(r.ancho <= 0, 'nada empuja la página de lado')
+  if (carpeta) await p.screenshot({ path: `${carpeta}/${tam.join('x')}-portada.png` })
   if (carpeta) for (const id of ['mod-02', 'mod-05', 'hoy']) {
     await p.evaluate((id) => demo.irA(id, { ya: true }), id)
     await p.waitForTimeout(80)
     await p.evaluate(() => { demo.repon({ ya: true }); demo.ya() })
-    await p.screenshot({ path: `${carpeta}/${tam[0]}-${id}.png` })
+    await p.screenshot({ path: `${carpeta}/${tam.join('x')}-${id}.png` })
   }
+  bien(!p.fallas.length, 'sin errores' + (p.fallas.length ? ': ' + p.fallas[0] : ''))
+  await p.context().close()
+}
+
+// Una lámpara de regalo con el mensaje más largo que se puede escribir
+async function regalo(tam) {
+  const bien = (si, que) => (dice.push(['regalo ' + tam.join('×'), si, que]), si || mal++)
+  const p = await abre('/?ejemplo', tam)
+  const d = await p.evaluate(() => demo.L.codifica(demo.L.sanea({ ...demo.L.MODELOS[4].diseno, alto: 245 })))
+  await p.goto(`${BASE}/?${new URLSearchParams({ ejemplo: '', d, n: 'Medusa', p: 'Ana', m: 'Feliz cumpleaños. La dibujé pensando en la silueta de la tetera de la abuela, préndela cuando quieras platicar y yo la veo desde acá.' })}`)
+  await p.waitForFunction(() => window.listo && demo.app.alJalar)
+  await p.waitForTimeout(700)
+  await p.evaluate(() => document.querySelector('#apagador').click())
+  await p.waitForSelector('#hacer-mia')
+  await p.waitForTimeout(3200)
+  const r = await p.evaluate(() => {
+    const e = demo.app.escena
+    const q = e.medidas
+    const [x0] = e.proyecta(-q.radio * 100, 0)
+    const [x1, y0] = e.proyecta(q.radio * 100, q.alto * 100)
+    const y1 = e.proyecta(0, 0, 70)[1]
+    const linea = document.createRange()
+    linea.selectNodeContents(document.querySelector('#titulo'))
+    const partes = [...linea.getClientRects(), ...[...document.querySelectorAll('.firma, #hacer-mia, #quiero-esta')].map((t) => t.getBoundingClientRect())]
+    return { tapan: partes.filter((k) => Math.min(k.right, x1) - Math.max(k.left, x0) > 2 && Math.min(k.bottom, y1) - Math.max(k.top, y0) > 3).length, fuera: partes.filter((k) => k.bottom > innerHeight || k.right > innerWidth).length, alto: Math.round(y1 - y0) }
+  })
+  bien(!r.tapan && !r.fuera, `el mensaje más largo cabe sin tapar la lámpara, que mide ${r.alto} px (${r.tapan} encima, ${r.fuera} afuera)`)
+  if (carpeta) await p.screenshot({ path: `${carpeta}/${tam.join('x')}-regalo.png` })
   bien(!p.fallas.length, 'sin errores' + (p.fallas.length ? ': ' + p.fallas[0] : ''))
   await p.context().close()
 }
@@ -108,7 +167,12 @@ async function manos() {
   await p.context().close()
 }
 
-await Promise.all([...[[320, 568], [390, 844], [844, 390], [768, 1024], [1440, 900]].map(pantalla), manos()])
+// Los celulares van dos veces: con la pantalla completa, y con la barra del navegador puesta, que es como abren de verdad
+const TAMANOS = [[320, 568], [390, 844], [390, 664], [375, 553], [360, 560], [844, 390], [768, 1024], [1440, 900]]
+await Promise.all(TAMANOS.slice(0, 4).map(pantalla))
+await Promise.all(TAMANOS.slice(4).map(pantalla))
+await Promise.all([regalo([390, 664]), regalo([360, 560]), regalo([844, 390])])
+await manos()
 await b.close()
 for (const de of [...new Set(dice.map((d) => d[0]))]) {
   console.log(de)

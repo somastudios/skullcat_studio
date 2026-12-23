@@ -4,8 +4,8 @@ import * as L from '../../motor/index.js'
 import { datos, EJEMPLO } from '../comun/datos/index.js'
 import { app, cambiaMia, di, oye } from './app.js'
 import { dibujaArriba } from './arriba.js'
-import { irA, luz, repon } from './coreografia.js'
-import { borra, denuevo, dice, nace, titulo, yaTocaron } from './dibujo.js'
+import { irA, luz, mideSecciones, repon } from './coreografia.js'
+import { borra, denuevo, dice, nace, ponTitulo, titulo, yaTocaron } from './dibujo.js'
 import { ENCUADRE, VELO } from './encuadres.js'
 import { mini, pintaLamina } from './lamina.js'
 import { suena } from './sonido.js'
@@ -169,12 +169,13 @@ export async function recibe() {
   $('#pista').style.opacity = 0
   borra()
   const t = $('#titulo')
-  t.textContent = x.autores ? `${x.autores} hicieron una lámpara.` : x.de ? `${x.de} te mandó una lámpara.` : 'Te mandaron una lámpara.'
+  ponTitulo(x.autores ? `${x.autores} hicieron una lámpara.` : x.de ? `${x.de} te mandó una lámpara.` : 'Te mandaron una lámpara.')
   const pie = document.createElement('div')
   pie.id = 'pie-regalo'
   pie.className = 'pie regalo'
   pie.innerHTML = '<p class="jala">Está apagada. Jala la cadena.</p>'
   $('#portada').append(pie)
+  mideSecciones()
   const e = app.escena
   if (e) {
     e.pon(dis, { ms: 0 })
@@ -199,7 +200,7 @@ export async function recibe() {
     await espera(700)
     t.classList.add('sale')
     await espera(240)
-    t.textContent = x.mensaje || x.nombre || 'Ya hay luz.'
+    ponTitulo(x.mensaje || x.nombre || 'Ya hay luz.')
     t.classList.remove('sale')
     pie.innerHTML = `${x.mensaje && (x.nombre || x.de) ? `<p class="firma">${escapa([x.nombre && `Se llama ${x.nombre}.`, x.de && `De parte de ${x.de}.`].filter(Boolean).join(' '))}</p>` : ''}<div class="pie"><button class="sello" type="button" id="hacer-mia">Hacer la mía</button><button class="raya" type="button" id="quiero-esta">La quiero en mi casa</button></div>`
     await espera(500)

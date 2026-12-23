@@ -1,7 +1,7 @@
 /* Dibujar: la línea se acomoda, da la vuelta, se imprime en tinta, se va la luz del cuarto y se prende la suya */
 import * as L from '../../motor/index.js'
-import { app, cambiaMia, di } from './app.js'
-import { irA, luz, repon } from './coreografia.js'
+import { app, cambiaMia, di, oye } from './app.js'
+import { irA, luz, mideSecciones, repon } from './coreografia.js'
 import { ENCUADRE } from './encuadres.js'
 import { corre, pluma, trazador } from './pluma.js'
 import { suena } from './sonido.js'
@@ -12,18 +12,14 @@ const tinta = $('#tinta')
 const cx = tinta.getContext('2d')
 const PIEL = { textura: 'tejida', densidad: 90, relieve: 1.2, pliegue: 1, base: 'cilindro' }
 let tocada = false
+let eje = null // de dónde a dónde va la raya punteada
 
 export function acomodaZona() {
   const e = app.escena
   if (!e) return
-  e.encuadra(ENCUADRE.portada(), true)
-  e.vuelo(null)
-  e.acomoda()
-  e.ya()
-  // Donde cabe la lámpara más grande, con aire para el dedo.
-  const [x0] = e.proyecta(-125, 0)
-  const [x1, y1] = e.proyecta(125, 30)
-  const [, yA] = e.proyecta(0, 298)
+  // Donde cabe la lámpara más grande, con aire para el dedo. Se calcula con la cámara de la portada aunque ahorita esté en otro lado
+  const [[x0], [x1, y1], [, yA], [, py], [vidrio], g0, g1] = e.supone(ENCUADRE.portada(), [[-125, 0], [125, 30], [0, 298], [66, L.ALTO_BASE.cilindro + 4], [30, 90], [0, 172], [0, 292]])
+  eje = [g0, g1]
   const caja = { left: x0 + 'px', width: x1 - x0 + 'px', top: yA + 'px', height: y1 - yA + 'px', right: 'auto', bottom: 'auto' }
   Object.assign(zona.style, caja)
   Object.assign(tinta.style, caja)
@@ -31,11 +27,19 @@ export function acomodaZona() {
   tinta.width = (x1 - x0) * k
   tinta.height = (y1 - yA) * k
   cx.setTransform(k, 0, 0, k, -x0 * k, -yA * k) // se dibuja en coordenadas de la ventana
-  const [, py] = e.proyecta(66, L.ALTO_BASE.cilindro + 4)
-  $('#pista').style.bottom = y1 - py + 2 + 'px'
+  const p = $('#pista')
+  p.style.bottom = y1 - py + 2 + 'px'
+  p.style.right = 'auto'
+  p.style.left = Math.max(vidrio + 9, x1 - p.offsetWidth) - x0 + 'px' // al lado del foco, nunca encima
   if (!app.dibujada && app.modo === 'normal') guia()
   else borra()
 }
+// Cambió lo que queda libre (otro título, otros botones, la letra que apenas llegó): el papel y la cámara se van juntos a su lugar
+oye('hueco', () => {
+  if (app.trazando) return
+  acomodaZona()
+  if (app.escena && app.aqui === 'portada' && app.modo === 'normal' && !app.ocupada) app.escena.encuadra(ENCUADRE.portada())
+})
 export const borra = () => {
   cx.save()
   cx.setTransform(1, 0, 0, 1, 0, 0)
@@ -46,9 +50,8 @@ export const borra = () => {
 /** El eje punteado, como en un plano. */
 export function guia(alfa = 1) {
   borra()
-  const e = app.escena
-  const [x, y] = e.proyecta(0, 172)
-  const [, ya] = e.proyecta(0, 292)
+  if (!eje) return
+  const [[x, y], [, ya]] = eje
   cx.save()
   cx.globalAlpha = 0.6 * alfa
   cx.strokeStyle = '#2a160b'
@@ -72,15 +75,22 @@ export function titulo(texto) {
   if (t.textContent === texto) return
   t.classList.add('sale')
   setTimeout(() => {
-    t.textContent = texto
+    ponTitulo(texto)
     t.classList.remove('sale')
+    mideSecciones()
   }, calma ? 0 : 230)
+}
+/** Un mensaje puede traer hasta 140 letras: entre más largo, más chico, para que le deje su lugar a la lámpara. */
+export function ponTitulo(texto) {
+  const t = $('#titulo')
+  t.textContent = texto
+  t.parentElement.style.setProperty('--chico', texto.length > 38 ? Math.max(0.46, Math.sqrt(38 / texto.length) * 0.96).toFixed(3) : 1)
 }
 
 trazador(zona, {
   puede: () => !app.ocupada && !app.dibujada && !!app.escena && app.modo === 'normal',
   alEmpezar() {
-    tocada = true
+    app.trazando = tocada = true
     guia()
     $('#pista').style.opacity = 0
   },
@@ -92,6 +102,7 @@ trazador(zona, {
     suena.raya(trazo[trazo.length - 1].v || 0)
   },
   alTerminar(linea) {
+    app.trazando = false
     suena.raya(0)
     const ys = linea.map((p) => p.y)
     if (Math.max(...ys) - Math.min(...ys) < 70) return dice('Te quedó muy corta, súbele un poco más.')
@@ -204,7 +215,7 @@ export async function nace(d, { linea = null, texto = 'Esa lámpara no existía 
   luz(true)
   suena.clic()
   vibra([12, 30, 18])
-  $('#titulo').textContent = texto
+  ponTitulo(texto)
   await espera(260)
   $('#titulo').classList.remove('sale')
   $('#pie-antes').hidden = true
