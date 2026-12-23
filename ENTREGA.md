@@ -58,7 +58,7 @@ Y lo que Shopify sí hacía, resuelto: clientes, pedidos, existencias, etiquetas
 | En la calle | Sin 3D, girar el celular, volver de otra pestaña, detener la página con el dedo, saltarse la apertura con una imagen colgada, puro teclado. Salió de una revisión del código con ojos frescos: 17 de estas 22 comprobaciones fallaban | `node pruebas/calle.mjs` |
 | Las letras | En 320, 390, 768 y 1440 px, y en un celular acostado, ningún texto toca ninguna de las seis lámparas y ninguno se mueve al bajar | `node pruebas/escenario.mjs` |
 | Velocidad | Imitando un celular de gama media con 4G: lo principal en 0.64 s, sin brincos, 441 KB, 3D listo en 3.8 s | `npx vite build && node herramientas/velocidad.mjs` |
-| La apertura | El último cuadro de Blender y el primero de la página difieren 4.3 de 255 en promedio. Pesa 598 KB en AV1, 853 en HEVC para iPhone y 1.5 MB en H.264, según lo que el aparato lea con su chip | `pulido/3-…jpg` |
+| La apertura | El último cuadro de Blender y el primero de la página difieren 4.1 de 255 en promedio en compu y 5.1 en celular. Pesa 598 KB en AV1, 853 en HEVC para iPhone y 1.5 MB en H.264, según lo que el aparato lea con su chip | `pulido/3-…jpg` |
 
 Las del navegador necesitan `npm run dev` corriendo y Playwright.
 

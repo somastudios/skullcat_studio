@@ -232,7 +232,7 @@ export const PAPEL_F = /* glsl */ `
   uniform float uAncho5[5];
   uniform vec4 uCuerpo; // radio, alto de la pantalla, alto de la base, radio de la base
   uniform float uLente; // 1: el foco está en la lámpara y la pared se ve suave
-  uniform float uCuarto, uDesnudo; // uDesnudo: qué tanto se le ve el foco porque le falta pantalla
+  uniform float uCuarto, uRebote, uDesnudo; // uDesnudo: qué tanto se le ve el foco porque le falta pantalla
   uniform sampler2D uRot; uniform vec4 uRotCel, uRotLugar; uniform vec2 uRotVa; // el letrero de la pared: celdas, dónde va, y cuánto lleva
   uniform vec4 uSombra; // densidad, lados, cuánto se marcan, giro
   uniform vec4 uGato; // dónde cae la sombra (x, y), tamaño y fuerza
@@ -290,7 +290,8 @@ export const PAPEL_F = /* glsl */ `
     // lejos se va a negro, como en una foto. Un poco por color y un poco pareja: si no, el naranja se vuelve carmín.
     noche *= mix(noche / (noche + .50), vec3(fuerte / (fuerte + .50)), .22);
     // con el foco pelón, a la sombra solo le llega lo que rebota en la pared: de frente, nada
-    float rebota = mix(.24, .72, smoothstep(1.02, 1.34, d / Rb)) * mix(1., .03, smoothstep(.1, 1., vP.z / max(d, .001)));
+    float cercas = smoothstep(1.02, 1.34, d / Rb), defrente = smoothstep(.1, 1., vP.z / max(d, .001));
+    float rebota = mix(mix(.24, .72, cercas) * mix(1., .03, defrente), mix(.46, .72, cercas) * mix(1., .7, defrente), uRebote);
     hondo = mix(1., mix(rebota, 1., tapa), uDesnudo * piso);
     noche *= mix(pow(papel, vec3(1.15)), vec3(.016, .008, .005), pinta) * mix(mix(.10, .014 * rebota, uDesnudo), 1., tapa) * (1. + (.10 * rayas + gordas) * piso * (1. - uDesnudo));
     // la sombra del gato en la pared
@@ -344,7 +345,7 @@ export const OSCURO_F = /* glsl */ `
   varying vec3 vP, vN;
   uniform vec4 uEmite[5];
   uniform vec4 uCuerpo;
-  uniform float uDesnudo;
+  uniform float uDesnudo, uRebote; // uRebote: en la película horizontal hay más mesa enfrente y le regresa más luz
   void main() {
     onda();
     vec3 N = normalize(vN), V = normalize(cameraPosition - vP), S = normalize(vec3(-.52, .74, .62));
@@ -366,7 +367,7 @@ export const OSCURO_F = /* glsl */ `
     if (uDesnudo > .001) {
       float r = length(vP.xz) / uCuerpo.w, sube = clamp(vP.y / uCuerpo.z, 0., 1.), plana = smoothstep(.5, .9, N.y);
       vec3 encima = vec3(.146, .0536, .0081) * exp(-(r - .28) * 2.09) * mix(1., 1.95, smoothstep(.765, .79, r));
-      vec3 costado = vec3(.0364, .0121, .0011) * pow(sube * .97 + .03, 2.2) * mix(.45, 1., nv);
+      vec3 costado = mix(vec3(.0364, .0121, .0011) * pow(sube * .97 + .03, 2.2) * mix(.45, 1., nv), vec3(.0571, .0199, .0021) * pow(sube * .65 + .35, 2.2) * mix(.8, 1., nv), uRebote);
       vec3 pelon = mix(costado, encima, plana) + vec3(.11, .062, .022) * smoothstep(.25, .6, N.y) * (1. - smoothstep(.8, .97, N.y)) * max(N.z, 0.);
       noche = mix(noche, pelon * mix(1., .16, smoothstep(1.02, 1.15, r)), uDesnudo); // más allá de la base solo queda el cable
     }

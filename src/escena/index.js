@@ -61,7 +61,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     uTiempo: { value: 0 },
     uAfuera: { value: new Vector2(1, 0) },
     uOnda: { value: v4(0, 0, -1, 1) },
-    uDesnudo: { value: 0 },
+    uRebote: { value: 0 }, uDesnudo: { value: 0 },
     uLente: { value: 0 },
     uPolilla: { value: v4(0, 0, 1, 0) },
     uPolillaG: { value: new Vector2(0, 1) },
@@ -269,6 +269,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     gl.setPixelRatio(dpr)
     gl.setSize(W, H, false)
     foto.mide(W * dpr, H * dpr)
+    U.uRebote.value = W / H > 0.86 ? 1 : 0 // la misma raya con la que index.html escoge la película
     pide()
   }
 
