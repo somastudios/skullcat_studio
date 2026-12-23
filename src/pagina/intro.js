@@ -38,12 +38,18 @@ export async function intro() {
     addEventListener('wheel', f, { once: true, passive: true })
     addEventListener('touchmove', f, { once: true, passive: true })
   })
-  // Un tirón de red de más de cuatro décimas ya se nota: mejor se sigue de largo
+  // Si la película se queda trabada se sigue de largo. Se ve si el video avanzó, no si llegó algún aviso: mientras la página carga,
+  // los avisos llegan tarde aunque el video vaya bien
   const atorada = new Promise((r) => {
-    let t
-    v.addEventListener('waiting', () => (t = setTimeout(() => r('atorada'), 420)))
-    v.addEventListener('playing', () => clearTimeout(t))
-    v.addEventListener('timeupdate', () => clearTimeout(t))
+    let antes = -1
+    let quieta = 0
+    const ojo = setInterval(() => {
+      if (!raiz.classList.contains('intro')) return clearInterval(ojo)
+      if (!peli() || document.hidden) return
+      if (v.currentTime > antes + 0.02) quieta = 0
+      else if (++quieta > 2) clearInterval(ojo), r('atorada')
+      antes = v.currentTime
+    }, 280)
   })
   if (!e) {
     if (peli()) await Promise.race([acabo, saltar, atorada, espera(8500)])
