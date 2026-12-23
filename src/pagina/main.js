@@ -274,7 +274,8 @@ cuidaElDia(() => {
   setTimeout(va, 6000)
 }
 // ── Cuántos entran y cuántos dibujan ──
-setTimeout(() => !document.hidden && cuenta('entra'), 2500)
+const entra = () => (document.hidden ? document.addEventListener('visibilitychange', entra, { once: true }) : cuenta('entra'))
+setTimeout(entra, 2500)
 oye('nacio', () => cuenta('dibuja'))
 void suena
 window.demo = { app, L, repon, luz, ya: () => app.escena?.ya() }

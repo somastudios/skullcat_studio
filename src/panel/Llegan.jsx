@@ -12,15 +12,16 @@ const dia = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
 
 export function Llegan({ desde }) {
   const { b, haz, pregunta, di } = useMesa()
-  const [V, setV] = useState(null)
+  const [V, setV] = useState(null) // { k: desde cuándo, v: lo contado }
   const [abre, setAbre] = useState(null)
   const k = dia(desde)
   useEffect(() => {
     let vivo = true
-    datos.afluencia(k).then((v) => vivo && setV(v || {}), () => vivo && setV({}))
+    datos.afluencia(k).then((v) => vivo && setV({ k, v: v || {} }), (e) => vivo && setV((antes) => antes || { k, v: {}, mal: e.message }))
     return () => void (vivo = false)
   }, [k, b])
-  const { filas, total, mayor } = deDonde(b, desde, V || {})
+  const { filas, total, mayor } = deDonde(b, desde, V?.v || {})
+  const listo = V?.k === k
   const nueva = () => pregunta({
     titulo: 'Una liga para cada lugar', dice: 'Un café, un bazar, un volante. Cada uno con la suya, para saber cuál sí vende.', campo: '¿Dónde la vas a poner?', boton: 'Hacerla',
     si: async (t) => {
@@ -34,14 +35,14 @@ export function Llegan({ desde }) {
   return (
     <section className="tarjeta llegan">
       <h2>De dónde llegan</h2>
-      <p>{V ? lecturaDeLlegada(filas, total) : 'Contando…'}</p>
-      {filas.length > 0 && <>
+      <p>{!listo ? 'Contando…' : V.mal ? `No se pudo contar. ${V.mal}` : lecturaDeLlegada(filas, total)}</p>
+      {V && !V.mal && filas.length > 0 && <div className={listo ? '' : 'viejo'}>
         <p className="leyenda"><i className="p3" />Pidieron<i className="p2" />Solo dibujaron<i className="p1" />Solo entraron</p>
         <table>
           <thead><tr><th scope="col">Lugar</th><th scope="col" aria-label="En barras" /><th scope="col">Entraron</th><th scope="col">Dibujaron</th><th scope="col">Pidieron</th><th scope="col">Vendido</th></tr></thead>
           <tbody>{filas.map((f) => <Fila key={f.clave} f={f} mayor={mayor} abre={() => setAbre(f)} />)}</tbody>
         </table>
-      </>}
+      </div>}
       <div className="fila"><Boton icono="mas" onClick={nueva}>Otra liga</Boton></div>
       <Cajon abierto={!!abre} onCierra={() => setAbre(null)} titulo={abre?.nombre} ancho={480}>{abre && <Liga l={abre} cierra={() => setAbre(null)} />}</Cajon>
     </section>

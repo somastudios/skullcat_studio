@@ -5,13 +5,13 @@ import { raizDe } from '../ligas.js'
 class Fallo extends Error {}
 const espera = (ms) => new Promise((r) => setTimeout(r, ms))
 
-async function pide(ruta, cuerpo, { intentos = 1, ms = 15000 } = {}) {
+async function pide(ruta, cuerpo, { intentos = 1, ms = 15000, sigue = false } = {}) {
   for (let i = 1; ; i++) {
     const c = new AbortController()
     const t = setTimeout(() => c.abort(), ms)
     let r
     try {
-      r = await fetch(NUBE.url + ruta, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: NUBE.llave }, body: JSON.stringify(cuerpo ?? {}), signal: c.signal })
+      r = await fetch(NUBE.url + ruta, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: NUBE.llave }, body: JSON.stringify(cuerpo ?? {}), signal: c.signal, keepalive: sigue })
     } catch {
       clearTimeout(t)
       if (i < intentos) {
@@ -44,7 +44,7 @@ export const pagina = {
   gusta: (id, visitante) => rpc('me_gusta', { p_id: id, p_visitante: visitante }),
   reporta: (id, visitante, motivo) => rpc('reportar', { p_id: id, p_visitante: visitante, p_motivo: motivo }),
   sigue: (token) => rpc('seguir', { p_token: token }, { intentos: 2 }),
-  pasa: (paso, de) => rpc('pasa', { p_paso: paso, p_de: de }),
+  pasa: (paso, de) => rpc('pasa', { p_paso: paso, p_de: de }, { sigue: true }), // llega aunque la persona ya se haya ido a otra página
   publica: (x) => servidor('publicar', x),
   // la llave hace que un reintento sea el mismo pedido
   pide: (x) => servidor('pedir', { ...x, sitio: sitio() }, { intentos: 3, ms: 25000 }),

@@ -7,4 +7,4 @@ export const ligaSigue = (token, { raiz = raizDe(), mas = '' } = {}) => `${raiz}
 export const ligaInicio = (mas = '') => raizDe() + IND + mas
 export const ligaLetras = (cual = '') => `${raizDe()}letras/${IND}${cual}`
 /** Una liga que dice de dónde llegó quien la abre: la de un café, la de una historia. */
-export const ligaDesde = (de, raiz = raizDe()) => `${raiz}?de=${de}`
+export const ligaDesde = (de, raiz = raizDe()) => `${raiz}${IND}?de=${de}`

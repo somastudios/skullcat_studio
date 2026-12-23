@@ -355,7 +355,8 @@ blockquote { margin: 0; padding: 14px 18px; border-radius: 18px; background: rgb
 .llegan .p2 { background: #c77a33; }
 .llegan .p3 { background: #ffc985; }
 .llegan .leyenda i:first-child { margin-left: 0; }
-.llegan .leyenda { max-width: 340px; }
+.llegan .leyenda { max-width: 340px; margin-bottom: 10px; }
+.llegan .viejo { opacity: 0.45; }
 .liga-qr { display: grid; gap: 16px; padding: 26px; }
 .liga-qr > svg { width: min(100%, 260px); border-radius: 16px; background: #fff; }
 .liga-qr code { padding: 12px 14px; border-radius: 14px; background: var(--hundido); overflow-wrap: anywhere; }
