@@ -14,6 +14,13 @@ header p { color: rgb(246 230 200 / 0.74); }
 main { position: relative; flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(70px, 7vw, 130px); align-items: center; padding: 26px clamp(20px, 3.4vw, 60px) 16px; }
 section { position: relative; display: grid; gap: 12px; }
 h2 { font-size: 21px; color: rgb(246 230 200 / 0.8); }
+.alto { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#grande { min-height: 44px; margin: -11px 0; padding: 0 2px; border: 0; background: none; color: #ffcf8a; font-size: 17px; font-weight: 700; white-space: nowrap; text-decoration: underline; text-underline-offset: 0.22em; }
+[data-grande] { overflow: hidden; }
+[data-grande] .celular { position: fixed; z-index: 20; inset: 0; width: 100vw; height: 100dvh; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
+[data-grande] .celular iframe { width: 100%; height: 100%; }
+[data-grande] #grande { position: fixed; z-index: 21; left: 50%; bottom: 16px; margin: 0; padding: 0 22px; border-radius: 99px; background: linear-gradient(180deg, #4a3527, #2a1d14); color: #f6e6c8; box-shadow: inset 0 1px 0 rgb(255 232 196 / 0.22), 0 3px 0 #0c0705, 0 14px 24px -10px #000; text-decoration: none; translate: -50%; transition: translate 0.14s var(--sale), box-shadow 0.14s var(--sale); }
+[data-grande] #grande:active { translate: -50% 3px; box-shadow: inset 0 1px 0 rgb(255 232 196 / 0.22), 0 0 0 #0c0705; }
 iframe { display: block; border: 0; transform-origin: 0 0; background: #17100b; }
 .celular, .pantalla { position: relative; overflow: hidden; background: #0c0705; box-shadow: inset 0 0 0 1px rgb(255 232 196 / 0.16), 0 0 0 9px #0c0705, 0 0 0 10px rgb(255 232 196 / 0.15), 0 40px 80px -30px #000; }
 .celular { height: min(calc(100dvh - 250px), 844px); aspect-ratio: 390 / 844; border-radius: 40px; }
@@ -45,7 +52,7 @@ nav { display: none; }
 }
 @media (max-width: 1059px) {
   html, body { height: 100%; overflow: hidden; }
-  header, .nota, h2, #cable, #cayo { display: none; }
+  header, .nota, .alto, h2, #cable, #cayo { display: none; }
   main { position: fixed; inset: 0 0 calc(62px + env(safe-area-inset-bottom, 0px)); padding: 0; display: block; }
   section { position: absolute; inset: 0; visibility: hidden; }
   [data-lado='gente'] #lado-gente, [data-lado='estudio'] #lado-estudio { visibility: visible; }

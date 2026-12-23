@@ -90,7 +90,10 @@ app.escena = pide.has('sin3d') ? null : crea($('#escena'), {
     if (app.modo === 'cuarto') pintaCuarto(e)
   },
 })
-if (app.escena) app.ciudad = hazCiudad(app.escena)
+if (app.escena) {
+  app.ciudad = hazCiudad(app.escena)
+  Promise.all([app.escena.texturas, app.escena.compila()]).then(() => setTimeout(app.escena.estrena, 120))
+}
 else {
   // Sin WebGL la página es pura tinta: los mismos dibujos, quietos, y todo se puede comprar igual.
   document.body.classList.add('sin-3d')

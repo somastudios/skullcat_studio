@@ -113,7 +113,7 @@ function cruzo() {
 }
 
 /** Lo llama la escena en cada cuadro. */
-export const sigueLaOnda = (e) => raiz.classList.contains('onda') && e.onda > 0.64 && cruzo()
+export const sigueLaOnda = (e) => raiz.classList.contains('onda') && e.onda > (ancha() ? 0.77 : 0.64) && cruzo() // en ancho los textos quedan más lejos de la lámpara
 
 const disenoEn = (id) => (id === 'portada' ? (app.dibujada ? app.mio : null) : esLampara(id) ? disenoDe(id) : app.mio)
 

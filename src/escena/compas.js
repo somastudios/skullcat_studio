@@ -16,6 +16,9 @@ export function hazCompas({ minima = 0.42, inicial = 1, florece = 1 } = {}) {
   return {
     get escala() { return escala },
     get florece() { return florece },
+    /** Lo menos que se vale pintar. Depende de la pantalla: la misma parte de una grande son muchos más pixeles. */
+    set minima(v) { minima = v },
+    get minima() { return minima },
     /** Se detuvo la animación: lo medido hasta aquí ya no cuenta. */
     olvida() {
       tiempos.length = 0

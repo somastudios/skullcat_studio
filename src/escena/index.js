@@ -241,7 +241,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   let golpe = 0 // al terminar de cambiar, la luz se pasa tantito y regresa
   const letras = { paso: 1, dur: 0.9, fuerza: 0, meta: 0 }
   // La resolución se ajusta sola para nunca bajar de velocidad
-  const compas = hazCompas({ minima: ligera ? 0.5 : 0.42, inicial: manual ? 1 : ligera ? 0.7 : detalle > 0.7 ? 1 : 0.8, florece: ligera ? 0 : 1 })
+  const compas = hazCompas({ minima: ligera ? 0.5 : 0.42, inicial: manual ? 1 : ligera ? 0.5 : detalle > 0.7 ? 1 : 0.8, florece: ligera ? 0 : 1 })
   let ultimoToque = performance.now()
   let alterna = false
   let capa = null // otra escena que se dibuja encima o en lugar de esta (el gato de luz)
@@ -269,6 +269,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     gl.setPixelRatio(dpr)
     gl.setSize(W, H, false)
     foto.mide(W * dpr, H * dpr)
+    compas.minima = tope(Math.sqrt((ligera ? 1e5 : 2.3e5) / (W * H * dpr * dpr)), 0.3, ligera ? 0.5 : 0.42) // hasta cien mil pixeles sin tarjeta de video, y el doble con una floja
     U.uRebote.value = W / H > 0.86 ? 1 : 0 // la misma raya con la que index.html escoge la película
     pide()
   }
@@ -577,6 +578,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
 
   const donde = new Vector3()
   let toco = 0
+  let callado = false // se está dibujando algo que nadie debe ver
   let compilada = null // la promesa de que ya están los materiales
   let yaCompilo = manual
   let punto = 0 // para una foto, las líneas van más gruesas que un pixel
@@ -607,7 +609,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     polvo.visible = an.dia < 0.6 && an.luz > 0.05 && !quieto
     capa?.antes(camara, { W, H, dpr: k })
     foto.pinta(escena, camara, { escala: e, florece: compas.florece * (onda ? 1 : (1 - an.dia) * tope(an.luz * 1.4, 0, 1)) })
-    alPintar(api)
+    if (!callado) alPintar(api)
   }
 
   const tmp = new Vector3()
@@ -867,6 +869,30 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
           pide()
         })
       })())
+    },
+    /** La primera vez que dibuja un material, la tarjeta termina de prepararlo, y eso es un tirón. En el primer cambio le tocarían ocho
+        juntos, justo cuando se quema el papel. Aquí se dibujan todos una vez, chiquitos, en un rato en que nada se mueve, y encima va el
+        cuadro de verdad en el mismo instante: nadie los ve. */
+    estrena() {
+      if (manual) return
+      if (!yaCompilo || !B || (marco && vivo)) return void setTimeout(api.estrena, 300)
+      const era = { ...an }
+      const [o, impreso] = [onda, PU.uImpreso.value]
+      const piezas = [boquilla, polilla?.malla, capa?.grupo].filter(Boolean).map((m) => [m, m.visible])
+      Object.assign(an, { dia: 0, luz: 1, impreso: 0.6 })
+      PU.uImpreso.value = 0.6
+      onda = { p: 0.5, va: 1, dur: 1, adentro: { dia: 0, luz: 1 }, afuera: { dia: 1, luz: 0 } }
+      ponMeta()
+      for (const [m] of piezas) m.visible = true
+      callado = true
+      pinta(0.08)
+      callado = false
+      Object.assign(an, era)
+      onda = o
+      PU.uImpreso.value = impreso
+      for (const [m, si] of piezas) m.visible = si
+      ponMeta()
+      pinta()
     },
     get calidad() { return { escala: compas.escala, florece: compas.florece, dpr, ligera } },
     /** Se cumple cuando terminó de imprimirse, aunque el celular vaya lento. */

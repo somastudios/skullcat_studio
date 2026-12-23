@@ -374,6 +374,7 @@ export function hazCiudad(escena) {
       }
       return m
     },
+    grupo,
     /** Lo único que no vive en la escena grande: el mapa de luz. */
     compila(gl) {
       gl.setRenderTarget(mapa)

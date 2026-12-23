@@ -40,8 +40,14 @@ r = corre({ inicial: 0.8 }, (e, f) => pantalla(3 + 54 * e * e + 3 * f, 60))
 bien(r.cps === 60 && r.lentos < 1.5, `celular malo: ${dice(r)}, ${r.lentos.toFixed(1)} % de cuadros lentos`)
 r = corre({}, () => 33.4)
 bien(r.escala === 1 && r.florece === 1 && !r.brincos, `iPhone en ahorro de batería, va a 30 porque quiere: ${dice(r)}`)
-r = corre({ minima: 0.5, inicial: 0.7, florece: 0 }, (e) => 8 + 160 * e * e)
+r = corre({ minima: 0.5, inicial: 0.5, florece: 0 }, (e) => 8 + 160 * e * e)
 bien(r.cps >= 20 && !r.brincos, `sin tarjeta de video: ${dice(r)}`)
+{
+  // en una pantalla grande se vale pintar una parte más chica que en un celular
+  const pesa = (e) => pantalla(4 + 95 * e * e, 60)
+  const [celular, grande] = [corre({ minima: 0.42 }, pesa), corre({ minima: 0.3 }, pesa)]
+  bien(celular.cps < 60 && grande.cps === 60, `compu grande con tarjeta floja: ${dice(grande)} (con el tope del celular, ${celular.cps})`)
+}
 {
   // algo lo traba tres segundos y luego se va: tiene que regresar a verse bien
   const c = hazCompas({})

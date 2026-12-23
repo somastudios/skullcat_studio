@@ -71,6 +71,7 @@ export async function intro() {
   // Mientras corre, abajo se deja listo todo lo que sigue. Nada de esto detiene a quien quiere saltársela
   await Promise.race([saltar, Promise.race([e.texturas, espera(4000)]).then(() => e.compila())])
   e.ya()
+  if (!salto) e.estrena()
   // La escena no dibuja mientras: la tarjeta es toda para el video
   e.pausa(true)
   let como = peli() ? 'corre' : 'nada'

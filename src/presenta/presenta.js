@@ -8,7 +8,8 @@ const raiz = document.body.dataset.raiz
 const IND = import.meta.env.VITE_INDICE || ''
 const gente = $('#lado-gente iframe')
 const estudio = $('#lado-estudio iframe')
-gente.src = `${raiz}${IND}?ejemplo`
+// aquí la apertura corre siempre, aunque ya la hayas visto: esta hoja es para enseñar
+const abre = () => (gente.src = `${raiz}${IND}?ejemplo${matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : '&intro'}`)
 estudio.src = `${raiz}panel/${IND}?ejemplo#/hoy`
 
 // ── Las dos pantallas a su tamaño de verdad, encogidas para que quepan ──
@@ -16,8 +17,8 @@ const JUNTOS = matchMedia('(min-width: 1060px)')
 function acomoda() {
   const caja = $('.pantalla')
   const c = $('.celular')
-  if (!JUNTOS.matches) {
-    for (const f of [gente, estudio]) f.style.cssText = ''
+  if (!JUNTOS.matches || 'grande' in document.body.dataset) {
+    for (const f of JUNTOS.matches ? [gente] : [gente, estudio]) f.style.cssText = ''
     return
   }
   for (const [d, f, w] of [[c, gente, 390], [caja, estudio, Math.max(1120, caja.clientWidth)]]) {
@@ -40,6 +41,15 @@ addEventListener('resize', acomoda)
 JUNTOS.addEventListener('change', acomoda)
 document.fonts.ready.then(acomoda)
 acomoda()
+abre()
+
+// ── En grande: la página sola, a todo lo ancho, como se ve en una computadora ──
+$('#grande').onclick = (e) => {
+  const si = document.body.toggleAttribute('data-grande')
+  e.currentTarget.textContent = si ? 'Regresar' : 'Verla en grande'
+  acomoda()
+  if (si) abre() // empieza otra vez, con la apertura horizontal
+}
 
 // ── Lo que cae ──
 const lee = () => {

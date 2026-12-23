@@ -37,6 +37,7 @@ export async function cargaGato() {
     await espera(16)
   }
   if (c && !viendo) c.parate(siguiente(), { ya: true })
+  app.escena?.estrena() // sus lamparitas también, antes de que llegues
 }
 const siguiente = () => Math.max(0, ...luces.map((l) => l.puesto)) + 1
 function cuenta() {

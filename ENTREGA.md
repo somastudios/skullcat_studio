@@ -11,7 +11,7 @@ npm run dev
 
 | Dirección | Qué es |
 |---|---|
-| `localhost:5173/presenta/` | La página y el panel lado a lado. **Es la que hay que enseñar**: se pide de un lado y cae del otro |
+| `localhost:5173/presenta/` | La página y el panel lado a lado. **Es la que hay que enseñar**: abre con la película, se pide de un lado y cae del otro. «Verla en grande» la pone a toda pantalla |
 | `localhost:5173/?ejemplo` | La página, con datos de ejemplo |
 | `localhost:5173/panel/?ejemplo` | El panel, con un negocio inventado |
 | `localhost:5173/` y `/panel/` | Lo mismo, contra el Supabase de verdad |
@@ -57,8 +57,8 @@ Y lo que Shopify sí hacía, resuelto: clientes, pedidos, existencias, etiquetas
 | Sin internet | Se visita una vez, se corta la red y abre completa, con su escena y sus letras. Si se publica algo nuevo y llega a medias, sigue abriendo la de antes | `node pruebas/sin-red.mjs` |
 | En la calle | Sin 3D, girar el celular, volver de otra pestaña, detener la página con el dedo, saltarse la apertura con una imagen colgada, puro teclado. Salió de una revisión del código con ojos frescos: 17 de estas comprobaciones fallaban | `node pruebas/calle.mjs` |
 | Las letras | En ocho pantallas de 320 a 1440 px, con y sin la barra del navegador y en un celular acostado, ningún texto toca una lámpara: ni las seis, ni la más alta que se puede dibujar, ni un regalo con el mensaje más largo. Y ninguno se mueve al bajar | `node pruebas/escenario.mjs` |
-| Velocidad | Imitando un celular de gama media con 4G: lo principal en 0.63 s, sin brincos, 469 KB, 3D listo en 3.9 s | `npx vite build && node herramientas/velocidad.mjs` |
-| Fluidez | En el peor aparato que hay, uno sin tarjeta de video: cambiar de lámpara pasó de 3.7 a 12.4 cuadros por segundo, y cambiar de color de 3.5 a 20.9 | `node herramientas/fluidez.mjs 1` |
+| Velocidad | Imitando un celular de gama media con 4G: lo principal en 0.65 s, sin brincos, 469 KB, 3D listo en 4.1 s | `npx vite build && node herramientas/velocidad.mjs` |
+| Fluidez | En el peor aparato que hay, uno sin tarjeta de video: cambiar de lámpara pasó de 3.7 a 12 cuadros por segundo y su peor tirón, de 528 a 120 ms. Cambiar de color, de 3.5 a 20 | `node herramientas/fluidez.mjs 1` |
 | La apertura | El último cuadro de Blender y el primero de la página difieren 4.1 de 255 en promedio en compu y 5.1 en celular. Pesa 598 KB en AV1, 853 en HEVC para iPhone y 1.5 MB en H.264, según lo que el aparato lea con su chip | `pulido/3-…jpg` |
 
 Las del navegador necesitan `npm run dev` corriendo y Playwright.
