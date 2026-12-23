@@ -44,7 +44,7 @@ Y lo que Shopify sí hacía, resuelto: clientes, pedidos, existencias, etiquetas
 
 | Qué | Resultado | Cómo repetirlo |
 |---|---|---|
-| Todo lo que no necesita navegador | 229 comprobaciones en 14 segundos, desde un clon limpio | `npm run pruebas` |
+| Todo lo que no necesita navegador | 242 comprobaciones en 15 segundos | `npm run pruebas` |
 | Forma | 330 trazos raros: 327 se mueven menos del 2 %, el peor 2.4 %. Todos regresan igual desde su código | `node pruebas/motor.mjs` |
 | Impresión | Las 330 pasaron por PrusaSlicer sin error y caben en la cama | `npm run pruebas:laminador -- 30 0 96` |
 | Base y permisos | 96 de 96. Sin cuenta no se lee ningún pedido, cliente, visita ni clave | Va en `npm run pruebas` |
@@ -57,13 +57,13 @@ Y lo que Shopify sí hacía, resuelto: clientes, pedidos, existencias, etiquetas
 | Sin internet | Se visita una vez, se corta la red y abre completa, con su escena y sus letras | `node pruebas/sin-red.mjs` |
 | Las letras | En 320, 390, 768 y 1440 px, y en un celular acostado, ningún texto toca ninguna de las seis lámparas y ninguno se mueve al bajar | `node pruebas/escenario.mjs` |
 | Velocidad | Imitando un celular de gama media con 4G: lo principal en 0.64 s, sin brincos, 441 KB, 3D listo en 3.8 s | `npx vite build && node herramientas/velocidad.mjs` |
-| La intro | El último cuadro de Blender y el primero de la página difieren 7.7 de 255 en promedio, y el cambio cae en un parpadeo | `pulido/3-…jpg` |
+| La apertura | El último cuadro de Blender y el primero de la página difieren 4.3 de 255 en promedio. Pesa 598 KB en AV1, 853 en HEVC para iPhone y 1.5 MB en H.264, según lo que el aparato lea con su chip | `pulido/3-…jpg` |
 
 Las del navegador necesitan `npm run dev` corriendo y Playwright.
 
 En el Supabase de verdad se comprobó: entrar con el código, guardar y borrar una clave en Vault, un pedido con el precio alterado, subir un comprobante, contar una visita y que nadie lea lo que no debe. Todo se borró, menos un archivo de 28 bytes en la carpeta privada `comprobantes`, que se quita desde el tablero.
 
-Capturas del antes y después en `pulido/`.
+Capturas del antes y después en `pulido/`. Las que cuentan este cambio: `8` las letras, `9` el papel que se quema, `10` una lámpara que se vuelve otra, `4` la apertura cuadro por cuadro.
 
 ## Qué no se probó
 

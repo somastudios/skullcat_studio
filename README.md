@@ -2,7 +2,9 @@
 
 Dibujas una línea y se vuelve lámpara.
 
-![La intro, cuadro por cuadro](pulido/4-la-intro-cuadro-por-cuadro.jpg)
+![La apertura, cuadro por cuadro](pulido/4-la-intro-cuadro-por-cuadro.jpg)
+
+![Al bajar, el papel se quema y se prende la primera lámpara](pulido/9-el-papel-se-quema.jpg)
 
 ```bash
 npm install
