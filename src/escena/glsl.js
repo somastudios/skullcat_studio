@@ -270,7 +270,7 @@ export const PAPEL_F = /* glsl */ `
     if (uRotVa.y > .002) pinta = letrero(vP.xy, h) * uRotVa.y * (1. - piso);
 
     // De noche: cada quinta parte de la pantalla alumbra con su color.
-    vec3 noche = vec3(0.);
+    vec3 noche = vec3(0.); float hondo = 1.;
     if (LUZ * uCuarto > .0004) {
     for (int i = 0; i < 5; i++) {
       vec3 c = vec3(0., uEmite[i].w, 0.);
@@ -289,7 +289,10 @@ export const PAPEL_F = /* glsl */ `
     noche *= 2.15; float fuerte = max(noche.r, max(noche.g, noche.b));
     // lejos se va a negro, como en una foto. Un poco por color y un poco pareja: si no, el naranja se vuelve carmín.
     noche *= mix(noche / (noche + .50), vec3(fuerte / (fuerte + .50)), .22);
-    noche *= mix(pow(papel, vec3(1.15)), vec3(.016, .008, .005), pinta) * mix(mix(.10, .014, uDesnudo), 1., tapa) * (1. + (.10 * rayas + gordas) * piso * (1. - uDesnudo));
+    // con el foco pelón, a la sombra solo le llega lo que rebota en la pared: de frente, nada
+    float rebota = mix(.24, .72, smoothstep(1.02, 1.34, d / Rb)) * mix(1., .03, smoothstep(.1, 1., vP.z / max(d, .001)));
+    hondo = mix(1., mix(rebota, 1., tapa), uDesnudo * piso);
+    noche *= mix(pow(papel, vec3(1.15)), vec3(.016, .008, .005), pinta) * mix(mix(.10, .014 * rebota, uDesnudo), 1., tapa) * (1. + (.10 * rayas + gordas) * piso * (1. - uDesnudo));
     // la sombra del gato en la pared
     if (uGato.w > .001) {
       vec2 q = (vP.xy - uGato.xy) / uGato.z + .5;
@@ -328,7 +331,7 @@ export const PAPEL_F = /* glsl */ `
     tostado *= 1. - uPulso.w * exp(-dot(dq, dq) / max(uPulso.z * uPulso.z, .0001)) * vec3(.22, .36, .5);
     claro = mix(tostado * dia * 1.34, TINTA, max(rayado * .86, pinta * .90));
     }
-    vec3 c = claro * DIA + noche * LUZ * uCuarto + papel * vec3(.0048, .0024, .0008) * (1. - DIA);
+    vec3 c = claro * DIA + noche * LUZ * uCuarto + papel * vec3(.0048, .0024, .0008) * (1. - DIA) * hondo;
     gl_FragColor = vec4(conOrilla(aPantalla(c)), 1.);
   }`
 
@@ -358,8 +361,16 @@ export const OSCURO_F = /* glsl */ `
     vec3 H = normalize(normalize(l) + V);
     float canto = 1. / (1. + 22. * length(fwidth(N))); // en un filo de un pixel el brillo se vuelve puntitos
     float espejo = pow(max(dot(N, H), 0.), 26.) * .05 * canto * canto;
-    vec3 noche = arriba * (tapa * .15 * canto + pow(1. - nv, 3.5) * .022 + filo * .020 + mesa * .009 + espejo) + vec3(.019, .0076, .0008) * uDesnudo / (1. + d2 * .3); // con el foco pelón, lo que rebota en el papel la calienta
-    gl_FragColor = vec4(conOrilla(mix(aPantalla(noche * LUZ + vec3(.0016)), pow(dia, vec3(.4545)), DIA)), 1.);
+    vec3 noche = arriba * (tapa * .15 * canto + pow(1. - nv, 3.5) * .022 + filo * .020 + mesa * .009 + espejo);
+    // con el foco pelón: la tapa con su borde y el costado que se pierde hacia la mesa. Medido en el último cuadro de la película
+    if (uDesnudo > .001) {
+      float r = length(vP.xz) / uCuerpo.w, sube = clamp(vP.y / uCuerpo.z, 0., 1.), plana = smoothstep(.5, .9, N.y);
+      vec3 encima = vec3(.146, .0536, .0081) * exp(-(r - .28) * 2.09) * mix(1., 1.95, smoothstep(.765, .79, r));
+      vec3 costado = vec3(.0364, .0121, .0011) * pow(sube * .97 + .03, 2.2) * mix(.45, 1., nv);
+      vec3 pelon = mix(costado, encima, plana) + vec3(.11, .062, .022) * smoothstep(.25, .6, N.y) * (1. - smoothstep(.8, .97, N.y)) * max(N.z, 0.);
+      noche = mix(noche, pelon * mix(1., .16, smoothstep(1.02, 1.15, r)), uDesnudo); // más allá de la base solo queda el cable
+    }
+    gl_FragColor = vec4(conOrilla(mix(aPantalla(noche * LUZ + vec3(.0016) * (1. - .96 * uDesnudo * LUZ)), pow(dia, vec3(.4545)), DIA)), 1.);
   }`
 
 export const FOCO_F = /* glsl */ `
@@ -374,7 +385,7 @@ export const FOCO_F = /* glsl */ `
     float hilos = tinta(abs(fract(yy * 26.) - .5) * 2., .5, .3) * rosca;
     vec3 dia = mix(vec3(.93, .82, .60), TINTA, clamp(max(contorno, hilos), 0., 1.));
     float centro = smoothstep(.2, 1., nv);
-    vec3 noche = mix(vec3(1., .72, .38) * mix(1.4, 5.2, centro), vec3(.021, .010, .004), rosca) * LUZ + vec3(.01);
+    vec3 noche = mix(vec3(1., .72, .38) * mix(1.4, 5.2, centro), vec3(.086, .029, .0022) * mix(1.12, .94, nv), rosca) * LUZ + mix(vec3(.01), vec3(.003, .002, .001), rosca);
     gl_FragColor = vec4(conOrilla(mix(aPantalla(noche), pow(dia, vec3(.4545)), DIA)), 1.);
   }`
 
