@@ -13,6 +13,7 @@ export default defineConfig({
         pagina: resolve(import.meta.dirname, 'index.html'),
         sigue: resolve(import.meta.dirname, 'sigue/index.html'),
         regalo: resolve(import.meta.dirname, 'l/index.html'),
+        panel: resolve(import.meta.dirname, 'panel/index.html'),
       },
     },
   },

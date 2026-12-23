@@ -49,7 +49,7 @@ export async function intro() {
   e.gato({ ...T.gato, fuerza: 0.86, suave: 0.075, ya: true })
   await e.texturas
   e.ya()
-  const puede = v.canPlayType('video/webm; codecs="av01.0.05M.08"') ? 'webm' : 'mp4'
+  const puede = v.canPlayType('video/webm; codecs="av01.0.05M.10"') ? 'webm' : 'mp4'
   v.src = `./intro/${cual}.${puede}`
   const empezo = new Promise((r) => {
     v.addEventListener('playing', () => r(true), { once: true })

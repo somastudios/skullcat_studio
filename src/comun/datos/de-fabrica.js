@@ -40,8 +40,8 @@ export const AJUSTES = {
 
 export const COBROS = [
   { forma: 'mercadopago', activo: false, publico: { dice: 'Tarjeta, OXXO o SPEI' } },
-  { forma: 'transferencia', activo: false, publico: { dice: 'Transferencia', banco: '', clabe: '', titular: '' } },
-  { forma: 'efectivo', activo: true, publico: { dice: 'Efectivo, cuando pases por ella' } },
+  { forma: 'transferencia', activo: false, publico: { dice: 'Te damos la CLABE y nos mandas la foto', banco: '', clabe: '', titular: '' } },
+  { forma: 'efectivo', activo: true, publico: { dice: 'Cuando pases por ella' } },
 ]
 
 const NOMBRES = { 5: 'Fogata', 6: 'Buenas noches', 7: 'La sentada', 9: 'Hongo de sala', 12: 'Mandarina', 13: 'Vestido largo', 15: 'Faro', 18: 'Medio vaso', 19: 'Acordeón', 20: 'Reloj de arena', 22: 'Almohadas', 23: 'Escamas', 24: 'Champiñón', 26: 'Servilleta', 28: 'Trompo', 31: 'Medusa', 33: 'Abrazo', 35: 'Tres lonjas', 36: 'Algodón', 39: 'Pulpo', 40: 'Chicle', 42: 'Falda', 44: 'Martes', 45: 'Platillo volador', 46: 'Carrusel', 47: 'Calabacita' }

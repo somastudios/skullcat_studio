@@ -33,8 +33,8 @@ on conflict (id) do nothing;
 
 insert into public.cobros (forma, activo, publico) values
   ('mercadopago', false, '{"dice":"Tarjeta, OXXO o SPEI"}'::jsonb),
-  ('transferencia', false, '{"dice":"Transferencia","banco":"","clabe":"","titular":""}'::jsonb),
-  ('efectivo', true, '{"dice":"Efectivo, cuando pases por ella"}'::jsonb)
+  ('transferencia', false, '{"dice":"Te damos la CLABE y nos mandas la foto","banco":"","clabe":"","titular":""}'::jsonb),
+  ('efectivo', true, '{"dice":"Cuando pases por ella"}'::jsonb)
 on conflict (forma) do nothing;
 
 -- Las primeras luces del gato son del estudio y así se dicen

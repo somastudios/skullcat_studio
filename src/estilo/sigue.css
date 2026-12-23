@@ -16,7 +16,7 @@ main > * { pointer-events: auto; }
 .cuales button { min-height: 44px; padding: 4px 14px; border: 2px solid currentColor; border-radius: 12px 15px 11px 16px / 15px 11px 16px 12px; background: none; font-weight: 700; }
 .cuales button[aria-pressed='true'] { background: var(--letra); color: #3a2010; }
 :root[data-luz='dia'] .cuales button[aria-pressed='true'] { color: var(--crema); }
-.hoja { margin-top: 46svh; }
+.hoja { margin-top: 48svh; }
 .hoja h2 { font-size: clamp(30px, 8vw, 40px); }
 .camino { list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); margin: 16px 0 0; padding: 0; font-size: 14px; line-height: 1.1; }
 .camino li { position: relative; padding: 22px 4px 0 0; hyphens: auto; }

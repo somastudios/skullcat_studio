@@ -90,7 +90,7 @@ function ponLampara() {
   if (!d) return
   const k = orden[p.estado] ?? 0
   const avance = p.estado === 'cancelado' ? 0.0 : k >= 3 || (q.piezas && q.listas === q.piezas) || !q.capas ? 1 : k < 2 && !q.capa ? 0 : Math.max(0.02, q.capa / q.capas)
-  escena.encuadra(ancha() ? { x: -0.16, y: 0, zoom: 1.02 } : { x: 0.02, y: 0.2, zoom: innerHeight < 760 ? 0.8 : 0.98 }, !dibujada)
+  escena.encuadra(ancha() ? { x: -0.16, y: 0, zoom: 1.02 } : { x: 0.02, y: innerHeight < 760 ? 0.1 : 0.075, zoom: innerHeight < 760 ? 0.72 : 0.86 }, !dibujada)
   escena.velo(ancha() ? { izquierda: 0.001, fuerza: 0 } : { arriba: 0.3, fuerza: 0.7 })
   if (dibujada !== q.codigo) escena.pon(L.resuelve(d), { ms: dibujada ? 900 : 0 })
   // Mientras no está lista es un dibujo sobre papel; cuando ya se puede prender, se prende

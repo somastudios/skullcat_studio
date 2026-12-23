@@ -37,7 +37,8 @@ export function pintaModelos() {
   buscaLetras()
   mideSecciones()
 }
-export const fotoDe = (f) => (/^https?:|^data:|^blob:/.test(f) ? f : `./fotos/${f}.webp`)
+export { fotoDe } from '../comun/fotos.js'
+import { fotoDe } from '../comun/fotos.js'
 
 /** Parte de una lámpara que ya existe y la lleva al taller. */
 export function parteDe(d, { nombre = '', padre = null, mueve = true } = {}) {

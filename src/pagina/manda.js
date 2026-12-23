@@ -5,7 +5,7 @@ import { datos, EJEMPLO } from '../comun/datos/index.js'
 import { app, cambiaMia, di, oye } from './app.js'
 import { dibujaArriba } from './arriba.js'
 import { luz, repon } from './coreografia.js'
-import { denuevo, dice, nace, titulo, yaTocaron } from './dibujo.js'
+import { borra, denuevo, dice, nace, titulo, yaTocaron } from './dibujo.js'
 import { ENCUADRE, VELO } from './encuadres.js'
 import { mini, pintaLamina } from './lamina.js'
 import { suena } from './sonido.js'
@@ -167,6 +167,7 @@ export async function recibe() {
   $('#nombre').value = x.nombre
   $('#pie-antes').hidden = true
   $('#pista').style.opacity = 0
+  borra()
   const t = $('#titulo')
   t.textContent = x.autores ? `${x.autores} hicieron una lámpara.` : x.de ? `${x.de} te mandó una lámpara.` : 'Te mandaron una lámpara.'
   const pie = document.createElement('div')

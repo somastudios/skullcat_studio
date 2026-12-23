@@ -21,6 +21,6 @@ export const VELO = {
 }
 /** Las dos tomas de la película, las mismas de blender/exporta.mjs */
 export const TOMAS = {
-  horizontal: { ancho: 1280, alto: 720, encuadre: { x: 0.12, y: 0.02, zoom: 1.02 }, gato: { x: -2.62, y: 2.34, tam: 2.5 } },
-  vertical: { ancho: 720, alto: 1280, encuadre: { x: 0, y: -0.1, zoom: 1.12 }, gato: { x: -0.04, y: 3.62, tam: 2.45 } },
+  horizontal: { ancho: 1280, alto: 720, encuadre: { x: 0.12, y: 0.02, zoom: 1.02 }, gato: { x: -2.62, y: 2.39, tam: 3 } },
+  vertical: { ancho: 720, alto: 1280, encuadre: { x: 0, y: -0.1, zoom: 1.12 }, gato: { x: -0.01, y: 3.68, tam: 2.94 } },
 }

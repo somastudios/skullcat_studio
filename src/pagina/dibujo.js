@@ -1,7 +1,7 @@
 /* Dibujar: la línea se acomoda, da la vuelta, se imprime en tinta, se va la luz del cuarto y se prende la suya */
 import * as L from '../../motor/index.js'
-import { app, cambiaMia, di, oye } from './app.js'
-import { aplica, luz, repon } from './coreografia.js'
+import { app, cambiaMia, di } from './app.js'
+import { luz, repon } from './coreografia.js'
 import { ENCUADRE } from './encuadres.js'
 import { corre, pluma, trazador } from './pluma.js'
 import { suena } from './sonido.js'
@@ -33,7 +33,8 @@ export function acomodaZona() {
   cx.setTransform(k, 0, 0, k, -x0 * k, -yA * k) // se dibuja en coordenadas de la ventana
   const [, py] = e.proyecta(66, L.ALTO_BASE.cilindro + 4)
   $('#pista').style.bottom = y1 - py + 2 + 'px'
-  if (!app.dibujada) guia()
+  if (!app.dibujada && app.modo === 'normal') guia()
+  else borra()
 }
 export const borra = () => {
   cx.save()
@@ -260,5 +261,4 @@ export async function ensaya() {
   }
 }
 export const yaTocaron = () => (tocada = true)
-oye('mio', () => app.dibujada && aplica)
 if (manual) tocada = true

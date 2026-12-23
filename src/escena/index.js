@@ -20,7 +20,7 @@ export const MIRA = 1.28
 export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false, manual = false, detalle = 1 } = {}) {
   let gl
   try {
-    gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+    gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: manual })
   } catch {
     return null // sin WebGL la página es pura tinta
   }
@@ -90,7 +90,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     escena.add(m)
     return m
   }
-  const halos = [halo(0.16, 1, -0.4), halo(0.026, 9, 1.4)]
+  const halos = [halo(0.1, 1, -0.4), halo(0.022, 9, 1.4)]
 
   // — La pantalla
   const lampara = new Group()
@@ -694,6 +694,11 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       prende = adapta = vel = 0
       boquilla.visible = false
       ponMeta()
+      pinta()
+    },
+    /** Avanza y dibuja un cuadro a mano: para grabar video. */
+    cuadroManual(dt) {
+      avanza(dt)
       pinta()
     },
     /** Una foto de lo que se ve, para compartir. */

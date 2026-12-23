@@ -227,8 +227,10 @@ export const PAPEL_F = /* glsl */ `
     float rayas = cos(fi * uSombra.x) * (1. - smoothstep(1., 2.6, px * uSombra.x)) * exp(-d * .42);
     rayas += .6 * cos(fi * uSombra.x * .5 + 2.1) * exp(-d * .30);
     float gordas = cos(fi * uSombra.y) * uSombra.z * .46 * exp(-d * .26);
-    noche *= 1.5; noche = noche * noche / (noche + .62); // lejos se va a negro, como en una foto
-    noche *= pow(papel, vec3(1.15)) * mix(.10, 1., tapa) * (1. + (.17 * rayas + gordas) * piso);
+    noche *= 2.15; float fuerte = max(noche.r, max(noche.g, noche.b));
+    // lejos se va a negro, como en una foto. Un poco por color y un poco pareja: si no, el naranja se vuelve carmín.
+    noche *= mix(noche / (noche + .50), vec3(fuerte / (fuerte + .50)), .22);
+    noche *= pow(papel, vec3(1.15)) * mix(.10, 1., tapa) * (1. + (.10 * rayas + gordas) * piso);
     // la sombra del gato en la pared
     if (uGato.w > .001) {
       vec2 q = (vP.xy - uGato.xy) / uGato.z + .5;
@@ -256,7 +258,7 @@ export const PAPEL_F = /* glsl */ `
     // donde se queda el dedo, el papel se tuesta
     vec2 dq = (vP.xy - uPulso.xy) * (N0.y > .5 ? vec2(1.) : vec2(1.));
     tostado *= 1. - uPulso.w * exp(-dot(dq, dq) / max(uPulso.z * uPulso.z, .0001)) * vec3(.22, .36, .5);
-    vec3 c = mix(tostado * dia * 1.34, TINTA, rayado * .86) * uDia + noche * uLuz * uCuarto + papel * vec3(.020, .014, .011) * (1. - uDia);
+    vec3 c = mix(tostado * dia * 1.34, TINTA, rayado * .86) * uDia + noche * uLuz * uCuarto + papel * vec3(.0048, .0024, .0008) * (1. - uDia);
     gl_FragColor = vec4(aPantalla(c), 1.);
   }`
 

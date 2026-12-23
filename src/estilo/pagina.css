@@ -192,7 +192,7 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; font-wei
 #fotos h2 { flex: none; font-size: 30px; padding: 0; }
 #fotos .cuenta { flex: 1; margin: 0; }
 #fotos .cierra { color: var(--crema); }
-.cajon { width: min(100%, 560px); max-height: none; height: 100dvh; margin: 0 0 0 auto; padding: 0; border-radius: 0; }
+.cajon { width: min(100%, 560px); max-width: none; max-height: none; height: 100dvh; margin: 0 0 0 auto; padding: 0; border-radius: 0; }
 .cajon[open] { animation: cajon 0.42s var(--salida); }
 @keyframes cajon { from { transform: translateX(40px); opacity: 0; } }
 .orden { position: relative; min-height: 100%; padding: 28px clamp(20px, 6vw, 40px) calc(28px + env(safe-area-inset-bottom, 0px)); }

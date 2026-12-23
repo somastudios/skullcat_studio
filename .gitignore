@@ -13,3 +13,5 @@ puente/trabajos/
 # Privado del equipo: nunca se publica
 INSTRUCCIONES_DE_ALEX.md
 privado/
+# lo que exporta el sitio para Blender, se vuelve a generar con blender/exporta.mjs
+blender/datos/

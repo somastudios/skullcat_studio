@@ -1,0 +1,6 @@
+/* Las letras: Esténcil para lo grande, Texto para leer, Mano para lo que se apunta */
+@font-face { font-family: Esténcil; src: url(/fuentes/stardos-stencil-latin-700-normal.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: Esténcil; src: url(/fuentes/stardos-stencil-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: Texto; src: url(/fuentes/alegreya-sans-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: Texto; src: url(/fuentes/alegreya-sans-latin-700-normal.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: Mano; src: url(/fuentes/reenie-beanie-latin-400-normal.woff2) format('woff2'); font-display: swap; }

@@ -1,0 +1,62 @@
+/* Lo que piensa el panel, con el negocio de ejemplo. Uso: node pruebas/panel.mjs */
+const guardado = {}
+globalThis.localStorage = { getItem: (k) => guardado[k] ?? null, setItem: (k, v) => (guardado[k] = v) }
+const { panel, pagina } = await import('../src/comun/datos/local.js')
+const G = await import('../src/panel/logica.js')
+let mal = 0
+const bien = (si, que) => (console.log(si ? '  ✓' : '  ✗', que), si || mal++)
+const falla = async (f, texto, que) => {
+  try {
+    await f()
+    bien(false, que)
+  } catch (e) {
+    bien(e.message.includes(texto), `${que}: «${e.message}»`)
+  }
+}
+let b = await panel.carga()
+const H = G.hoy(b)
+const C = G.cola(b)
+console.log('Hoy:', H.map((h) => h.tipo + (h.manda ? ':' + h.manda : '')).join(', '))
+console.log('Cola:', C.grupos.map((g) => `${g.clave}(${g.piezas.length}${g.puesto ? ', puesto' : ''})`).join(' '))
+console.log(G.lectura(b, H, C))
+bien(H[0].tipo === 'comprobante', 'lo primero es el comprobante que espera')
+bien(H.some((h) => h.tipo === 'revisa'), 'hay un dibujo por revisar')
+bien(!H.some((h) => h.tipo === 'imprime'), 'con la impresora ocupada no pide empezar otra')
+bien(C.piezas.every((z, i, a) => !i || z.empieza >= a[i - 1].termina), 'las horas de la cola no se enciman')
+bien(new Set(C.grupos.map((g) => g.clave)).size === C.grupos.length, 'cada color se imprime de corrido')
+const m = G.cuentas(b, new Date(Date.now() - 100 * 864e5))
+bien(m.ventas > 0 && m.gana > 0 && m.gana < m.ventas, `ganancia calculada: $${m.gana / 100} de $${m.ventas / 100}`)
+// el camino completo de un pedido
+const p = b.pedidos.find((x) => x.estado === 'pagado')
+await falla(() => panel.pasaA(p.id, 'entregado'), 'no puede pasar', 'no se entrega lo que no se imprimió')
+await panel.pasaA(p.id, 'en_cola')
+await falla(() => panel.pasaA(p.id, 'listo'), 'piezas sin imprimir', 'no queda lista con piezas pendientes')
+const viva = b.pedidos.flatMap((x) => x.partidas.flatMap((q) => q.piezas)).find((z) => z.estado === 'imprimiendo')
+await panel.termina(viva.id)
+for (;;) {
+  b = await panel.carga()
+  const z = b.pedidos.find((x) => x.id === p.id).partidas[0].piezas.find((k) => k.estado === 'en_cola')
+  if (!z) break
+  await panel.empieza(z.id, null)
+  await panel.termina(z.id)
+}
+b = await panel.carga()
+bien(b.pedidos.find((x) => x.id === p.id).estado === 'acabados', 'al salir la última pieza pasa sola a acabados')
+await panel.pasaA(p.id, 'listo')
+b = await panel.carga()
+const w = G.mensaje(b, 'listo', b.pedidos.find((x) => x.id === p.id), 'https://ejemplo.mx/')
+bien(w.liga.startsWith('https://wa.me/52341') && !w.texto.includes('{'), `el mensaje sale escrito: «${w.texto}»`)
+await panel.mensaje({ cliente_id: p.cliente_id, pedido_id: p.id, tipo: 'listo', texto: w.texto })
+b = await panel.carga()
+bien(!G.hoy(b).some((h) => h.pedido?.id === p.id && h.manda === 'listo'), 'ya avisado, deja de pedirlo')
+await falla(() => panel.cobra(p.id, 100, 'efectivo'), 'Faltan', 'no se cobra de más')
+await falla(() => panel.pasaA(b.pedidos[0].id, 'cancelado', ''), 'por qué', 'cancelar pide una razón')
+// existencias
+await panel.modelo({ id: 'mod-02', existencias: 1 })
+const v = await panel.pedidoAMano({ origen: 'bazar', cliente: { nombre: 'Bazar', telefono: '3410009999' }, entrega: 'mano', forma: 'efectivo', partidas: [{ tipo: 'modelo', modelo_id: 'mod-02', color: 'azul', cantidad: 1 }], cobrado: 30000, entregado: true })
+b = await panel.carga()
+bien(b.pedidos.find((x) => x.id === v.id).estado === 'entregado' && b.modelos.find((x) => x.id === 'mod-02').existencias === 0, 'una venta de bazar cobra, entrega y baja del estante en un paso')
+await falla(() => pagina.pide({ llave: 'x', cliente: { nombre: 'Otra', telefono: '3410008888' }, entrega: 'recoger', forma: 'efectivo', partidas: [{ tipo: 'modelo', modelo_id: 'mod-02', color: 'azul', cantidad: 1 }] }), 'Se acabó', 'la página ya no la vende')
+bien(G.propuestas(3).every((x) => x.d.linea.length > 2), 'propone diez lámparas para la semana')
+console.log(mal ? `${mal} fallaron` : 'Todo pasó.')
+process.exit(mal ? 1 : 0)
