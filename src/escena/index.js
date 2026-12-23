@@ -62,6 +62,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     uAfuera: { value: new Vector2(1, 0) },
     uOnda: { value: v4(0, 0, -1, 1) },
     uDesnudo: { value: 0 },
+    uLente: { value: 0 },
     uPolilla: { value: v4(0, 0, 1, 0) },
     uPolillaG: { value: new Vector2(0, 1) },
   }
@@ -226,6 +227,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   const vista = { x: 0, y: 0, zoom: 1 }
   const ladea = { x: 0, y: 0, mx: 0, my: 0 } // el paralaje del mouse o del celular
   const velo = v4(0.001, 0.001, 0.001, 0) // a dónde va lo que se oscurece
+  let lente = 0
   let empuje = 0
   let empujeMeta = 0
   let cine = null // { alto, k, cx, cy } de la película, y cuánto manda
@@ -520,6 +522,11 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
         sigue = true
       }
     }
+    if (Math.abs(lente - U.uLente.value) < 0.004) U.uLente.value = lente
+    else {
+      U.uLente.value += (lente - U.uLente.value) * (1 - Math.exp(-dt * 4))
+      sigue = true
+    }
     if (Math.abs(empujeMeta - empuje) < 0.001) empuje = empujeMeta
     else {
       empuje += (empujeMeta - empuje) * (1 - Math.exp(-dt * 5))
@@ -722,6 +729,12 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       if (ya || quieto) U.uVelo.value.copy(velo)
       pide()
     },
+    /** 1: la lámpara enfocada y la pared suave. 0: todo nítido. */
+    enfoca(k, ya = false) {
+      lente = k
+      if (ya || quieto) U.uLente.value = k
+      pide()
+    },
     /** Un acercamiento leve que va con el dedo, de −0.5 a 0.5. */
     empuja(q) {
       if (q === empujeMeta) return
@@ -874,6 +887,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       Object.assign(vista, encuadre)
       onda = null
       U.uVelo.value.copy(velo)
+      U.uLente.value = lente
       empuje = empujeMeta
       letras.paso = 1
       letras.fuerza = letras.meta

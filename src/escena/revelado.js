@@ -41,7 +41,7 @@ const LISTA_F = /* glsl */ `
   uniform sampler2D uFoto, uBrillo; uniform vec2 uParte; uniform vec4 uPixel; uniform float uFlorece, uGrano, uAzar;
   float azar(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   void main() {
-    vec2 q = min(vUv * uParte, uParte - uPixel.xy * .5);
+    vec2 q = clamp(vUv * uParte, uPixel.xy * 1.5, uParte - uPixel.xy * 1.5); // el último renglón del lienzo sale a medias: se repite el anterior
     vec3 c = texture2D(uFoto, q).rgb;
     // si la foto viene chica, se le devuelve el filo que perdió al crecer
     if (uPixel.z > 0.) {

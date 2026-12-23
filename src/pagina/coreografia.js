@@ -129,6 +129,7 @@ function monta(id, { ya = false, de = null } = {}) {
   e.velo(VELO[tipo(id)](), ya)
   const m = modeloDe(id)
   const d = disenoEn(id)
+  e.enfoca(d && !app.apagado ? 1 : 0, ya)
   e.letrero(m && d ? mitades(m.hoy ? 'hoy' : m.nombre) : null, { ya, lugar: lugarDelLetrero() })
   $('#tinta').style.visibility = id === 'portada' ? '' : 'hidden'
   $('#notas').classList.remove('ver')

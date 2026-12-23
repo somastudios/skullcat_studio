@@ -230,6 +230,7 @@ export const PAPEL_F = /* glsl */ `
   uniform vec4 uEmite[5]; // color y altura de la luz que sale por cada quinta parte de la pantalla
   uniform float uAncho5[5];
   uniform vec4 uCuerpo; // radio, alto de la pantalla, alto de la base, radio de la base
+  uniform float uLente; // 1: el foco está en la lámpara y la pared se ve suave
   uniform float uCuarto, uDesnudo; // uDesnudo: qué tanto se le ve el foco porque le falta pantalla
   uniform sampler2D uRot; uniform vec4 uRotCel, uRotLugar; uniform vec2 uRotVa; // el letrero de la pared: celdas, dónde va, y cuánto lleva
   uniform vec4 uSombra; // densidad, lados, cuánto se marcan, giro
@@ -248,16 +249,17 @@ export const PAPEL_F = /* glsl */ `
     vec2 fuera = step(abs(q - .5), vec2(.5));
     float a = celda(mix(uRotCel.x, uRotCel.y, lado), q), b = celda(mix(uRotCel.z, uRotCel.w, lado), q);
     float d = mix(a, b, smoothstep(0., .10, uRotVa.x * 1.22 - .06 - q.y + (fibra - .5) * .10));
-    float aa = fwidth(d) * .8 + .012;
+    float aa = fwidth(d) * .8 + .012 + uLente * .075;
     float pinta = smoothstep(.5 - aa, .5 + aa, d + (fibra - .5) * .07) * (.80 + .20 * smoothstep(.2, .75, fibra));
     return max(pinta, smoothstep(.16, .5, d) * .20) * fuera.x * fuera.y; // la brisa que se cuela por la orilla
   }
   void main() {
     onda();
-    vec3 papel = texture2D(uPapel, vUv).rgb;
-    float e = 1. / 700., h = texture2D(uArrugas, vUv).r;
-    vec2 g = vec2(texture2D(uArrugas, vUv + vec2(e, 0.)).r - h, texture2D(uArrugas, vUv + vec2(0., e)).r - h);
     vec3 N0 = normalize(vN), T = vec3(1., 0., 0.), B = normalize(cross(N0, T));
+    float suave = uLente * smoothstep(-.1, -2.2, vP.z) * 2.6; // cuántos niveles más chica se lee la textura: así sale el desenfoque, gratis
+    vec3 papel = texture2D(uPapel, vUv, suave).rgb;
+    float e = 1. / 700., h = texture2D(uArrugas, vUv, suave).r;
+    vec2 g = vec2(texture2D(uArrugas, vUv + vec2(e, 0.), suave).r - h, texture2D(uArrugas, vUv + vec2(0., e), suave).r - h);
     vec3 N = normalize(N0 - (T * g.x + B * g.y) * 5.5);
     float R = uCuerpo.x, H = uCuerpo.y, A = uCuerpo.z, Rb = uCuerpo.w;
     float d = length(vP.xz);
