@@ -22,7 +22,7 @@ Los colores de las lámparas vienen de `COLORES` en `lampara.js`: `plastico` apa
 | Alegreya Sans | Todo lo que se lee | Tiene mano de calígrafo y se lee bien en chico |
 | Reenie Beanie | Medidas y notas al margen | Lo que el estudio escribiría a lápiz sobre el plano. Nunca para información necesaria |
 
-Las tres están en `demo/fuentes`, sin pedirle nada a otro servidor.
+Las tres están en `public/fuentes`, sin pedirle nada a otro servidor.
 
 ## Forma
 
@@ -54,6 +54,10 @@ Voz de quien hace las cosas con las manos: corta, literal y sin presumir. Pasan 
 
 320, 360, 375, 390, 412, 768 y 1440 px. En pantallas de menos de 800 px de alto la lámpara se hace chica y desaparece la medida de ancho, para que el nombre y el precio queden libres.
 
+## Las piezas
+
+La base está en `src/estilo/base.css`: `.sello` es el botón principal, `.raya` los demás, `.liga` un enlace suelto, `.hoja` el papel de orilla rota. El panel tiene las suyas en `panel.css`, porque ahí se trabaja de noche y con prisa.
+
 ## Licencias
 
-Stardos Stencil, Alegreya Sans y Reenie Beanie son SIL Open Font License: se pueden usar y servir desde el sitio. Three.js es MIT; su aviso va incluido en `three.recorte.js` y debe seguir en lo que publiques. La textura del papel y el trazo del sello se hicieron para este proyecto; el diseño del gato es del estudio.
+Al construir se arma `licencias.txt` con la de cada programa que terminó en el sitio. Las letras son SIL Open Font License y su texto está en `public/fuentes/OFL.txt`. La textura del papel y el trazo del sello se hicieron para este proyecto. El diseño del gato es del estudio.

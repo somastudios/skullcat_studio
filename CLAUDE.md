@@ -6,8 +6,11 @@ Sitio, panel y motor de lámparas de Skullcat Studio. Si vas a seguir el trabajo
 |---|---|
 | `motor/` | La lámpara: forma, trazo, código, plan de impresión y archivos. Sin librerías y sin tocar la página: corre igual en el navegador, en Node y en el servidor |
 | `src/escena/` | Lo que se ve en 3D |
-| `src/pagina/` | El sitio público |
+| `index.html`, `src/pagina/` | El sitio público |
+| `sigue/`, `l/`, `letras/` | El pedido de cada quien, la lámpara que te mandan y las letras chicas |
 | `panel/`, `src/panel/` | El panel del estudio, en React |
+| `presenta/` | La página y el panel lado a lado, para enseñarlo |
+| `src/comun/` | Lo que comparten: datos, ligas y reglas. `datos/local.js` es el negocio de ejemplo, `nube*.js` el de verdad |
 | `supabase/` | Migraciones y funciones del servidor |
 | `puente/` | El programa que habla con la impresora |
 | `blender/` | La intro |
@@ -21,3 +24,5 @@ Sitio, panel y motor de lámparas de Skullcat Studio. Si vas a seguir el trabajo
 - Cada regla vive en un solo lugar, el más bajo que no se pueda saltar: la base antes que el servidor, el servidor antes que la página.
 - No digas que algo funciona sin haberlo corrido hoy.
 - Terminado incluye 320, 390, 768 y 1440 px, teclado, «reducir movimiento» y sin WebGL.
+- Una migración aplicada no se toca: se escribe otra.
+- `npm run pruebas` antes de cada commit. Son 14 segundos.
