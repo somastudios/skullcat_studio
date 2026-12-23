@@ -92,6 +92,8 @@ export async function intro() {
   luz(false)
   await espera(salto ? 260 : 460)
   termina()
+  raiz.classList.add('recien')
+  setTimeout(() => raiz.classList.remove('recien'), 2600)
   repon()
   return true
 }

@@ -57,6 +57,12 @@ main { position: relative; z-index: 1; overflow-x: clip; }
 #portada { display: flex; flex-direction: column; justify-content: space-between; padding: calc(88px + env(safe-area-inset-top, 0px)) var(--margen) calc(26px + env(safe-area-inset-bottom, 0px)); }
 h1 { position: relative; font-size: clamp(38px, 10.6vw, 92px); line-height: 0.98; letter-spacing: -0.012em; max-width: 10.5em; color: var(--letra); pointer-events: none; }
 #titulo { display: block; transition: opacity 0.22s; }
+/* al terminar la apertura, la tinta lo escribe */
+@property --escrito { syntax: '<percentage>'; inherits: false; initial-value: 116%; }
+.recien #titulo { -webkit-mask: linear-gradient(98deg, #000 calc(var(--escrito) - 15%), transparent var(--escrito)); mask: linear-gradient(98deg, #000 calc(var(--escrito) - 15%), transparent var(--escrito)); animation: escribe 1.25s 0.12s cubic-bezier(0.4, 0.1, 0.3, 1) both; }
+@keyframes escribe { from { --escrito: 0%; } to { --escrito: 116%; } }
+.recien #pista { animation: asoma2 0.5s 1.2s both; }
+@keyframes asoma2 { from { opacity: 0; } }
 #titulo.sale { opacity: 0; }
 #zona:not([style]) { visibility: hidden; } /* hasta saber dónde queda la base */
 #zona { position: absolute; inset: 0; margin: auto; touch-action: none; cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M3 29l3-9L22 4l6 6L12 26z' fill='%23f3dca8' stroke='%232a160b' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M3 29l1.5-4.5L7.500 27.500z' fill='%232a160b'/%3E%3C/svg%3E") 3 29, crosshair; }
