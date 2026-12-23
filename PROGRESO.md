@@ -38,7 +38,7 @@ El detalle y quién hace cada cosa: `ENTREGA.md`.
 |---|---|
 | `npm run dev` | Todo, en `localhost:5173` |
 | `npm run pruebas` | Motor, fluidez, panel, base, respaldo y servidor. 15 segundos, sin navegador |
-| `npm run pruebas:navegador` | El escenario, la página, el teclado, las historias y el modo de verdad. Necesita `npm run dev` corriendo y Playwright |
+| `npm run pruebas:navegador` | El escenario, lo que pasa en la calle, sin internet, la página, el teclado, las historias y el modo de verdad. Necesita `npm run dev` corriendo y Playwright |
 | `npm run pruebas:completa` | De un trazo a un archivo que el laminador abre |
 | `npm run pruebas:impresora` | El puente contra una impresora de mentiras |
 | `node herramientas/recorre-pagina.mjs capturas 390x844` | Capturas de toda la página a un ancho, y qué se sale o queda chico |

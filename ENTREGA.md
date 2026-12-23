@@ -55,16 +55,17 @@ Y lo que Shopify sí hacía, resuelto: clientes, pedidos, existencias, etiquetas
 | Impresora | Sube, cuenta capas, aguanta sin internet, retoma tras un apagón, detiene | `npm run pruebas:impresora` |
 | Accesible | Teclado completo, sin 3D y con «reducir movimiento» | Va en `npm run pruebas:navegador` |
 | Sin internet | Se visita una vez, se corta la red y abre completa, con su escena y sus letras. Si se publica algo nuevo y llega a medias, sigue abriendo la de antes | `node pruebas/sin-red.mjs` |
-| En la calle | Sin 3D, girar el celular, volver de otra pestaña, detener la página con el dedo, saltarse la apertura con una imagen colgada, puro teclado. Salió de una revisión del código con ojos frescos: 17 de estas 22 comprobaciones fallaban | `node pruebas/calle.mjs` |
-| Las letras | En 320, 390, 768 y 1440 px, y en un celular acostado, ningún texto toca ninguna de las seis lámparas y ninguno se mueve al bajar | `node pruebas/escenario.mjs` |
-| Velocidad | Imitando un celular de gama media con 4G: lo principal en 0.64 s, sin brincos, 441 KB, 3D listo en 3.8 s | `npx vite build && node herramientas/velocidad.mjs` |
+| En la calle | Sin 3D, girar el celular, volver de otra pestaña, detener la página con el dedo, saltarse la apertura con una imagen colgada, puro teclado. Salió de una revisión del código con ojos frescos: 17 de estas comprobaciones fallaban | `node pruebas/calle.mjs` |
+| Las letras | En ocho pantallas de 320 a 1440 px, con y sin la barra del navegador y en un celular acostado, ningún texto toca una lámpara: ni las seis, ni la más alta que se puede dibujar, ni un regalo con el mensaje más largo. Y ninguno se mueve al bajar | `node pruebas/escenario.mjs` |
+| Velocidad | Imitando un celular de gama media con 4G: lo principal en 0.63 s, sin brincos, 469 KB, 3D listo en 3.9 s | `npx vite build && node herramientas/velocidad.mjs` |
+| Fluidez | En el peor aparato que hay, uno sin tarjeta de video: cambiar de lámpara pasó de 3.7 a 12.4 cuadros por segundo, y cambiar de color de 3.5 a 20.9 | `node herramientas/fluidez.mjs 1` |
 | La apertura | El último cuadro de Blender y el primero de la página difieren 4.1 de 255 en promedio en compu y 5.1 en celular. Pesa 598 KB en AV1, 853 en HEVC para iPhone y 1.5 MB en H.264, según lo que el aparato lea con su chip | `pulido/3-…jpg` |
 
 Las del navegador necesitan `npm run dev` corriendo y Playwright.
 
 En el Supabase de verdad se comprobó: entrar con el código, guardar y borrar una clave en Vault, un pedido con el precio alterado, subir un comprobante, contar una visita y que nadie lea lo que no debe. Todo se borró, menos un archivo de 28 bytes en la carpeta privada `comprobantes`, que se quita desde el tablero.
 
-Capturas del antes y después en `pulido/`. Las que cuentan este cambio: `8` las letras, `9` el papel que se quema, `10` una lámpara que se vuelve otra, `4` la apertura cuadro por cuadro.
+Capturas del antes y después en `pulido/`. Las que cuentan este cambio: `8` las letras, `9` el papel que se quema, `10` una lámpara que se vuelve otra, `4` y `12` la apertura cuadro por cuadro, `11` la portada en un iPhone con la barra puesta.
 
 ## Qué no se probó
 
