@@ -1,0 +1,314 @@
+-- Se corre sin internet: node herramientas/sql_lab.mjs supabase/migrations --pruebas pruebas/base.sql
+-- Vault no existe en el laboratorio: aquí va uno de mentiras, con las mismas puertas.
+create schema if not exists vault;
+create table if not exists vault.secrets (id uuid primary key default gen_random_uuid(), name text, secret text);
+create or replace view vault.decrypted_secrets as select id, name, secret as decrypted_secret from vault.secrets;
+create or replace function vault.create_secret(s text, n text default null, d text default '') returns uuid language sql as $$ insert into vault.secrets (name, secret) values (n, s) returning id $$;
+create or replace function vault.update_secret(i uuid, s text) returns void language sql as $$ update vault.secrets set secret = s where id = i $$;
+insert into auth.users (id, email) values (soma.id('duena'), 'duena@ejemplo.mx'), (soma.id('taller'), 'taller@ejemplo.mx'), (soma.id('vecino'), 'vecino@ejemplo.mx') on conflict do nothing;
+insert into public.equipo (id, nombre, rol) values (soma.id('duena'), 'Dirección', 'dueno'), (soma.id('taller'), 'Taller', 'taller');
+update public.cobros set activo = true where forma in ('transferencia', 'mercadopago');
+update public.cobros set publico = '{"dice":"Transferencia","banco":"Banco","clabe":"012345678901234567","titular":"Estudio"}' where forma = 'transferencia';
+insert into public.rollos (color_id, gramos, quedan, costo_centavos, ranura) values ('naranja', 1000, 900, 38000, 1), ('blanco', 1000, 60, 38000, 2);
+create table public.apuntes (k text primary key, v text);
+grant all on public.apuntes to anon, authenticated, service_role;
+alter table public.apuntes enable row level security;
+create policy t on public.apuntes for all using (true) with check (true);
+create function soma.pedido(p_llave int, p_extra jsonb default '{}') returns jsonb language sql as $$
+  select jsonb_build_object('llave', ('00000000-0000-0000-0000-' || lpad(p_llave::text, 12, '0')), 'cliente', jsonb_build_object('nombre', 'Persona de prueba', 'telefono', '341 000 ' || lpad(p_llave::text, 4, '0')),
+    'entrega', 'recoger', 'forma', 'transferencia', 'partidas', jsonb_build_array(jsonb_build_object('tipo', 'modelo', 'modelo_id', 'mod-05', 'colores', jsonb_build_array('naranja'), 'gramos', 200, 'minutos', 300, 'costo', 21000,
+      'piezas', jsonb_build_array(jsonb_build_object('nombre', 'Pantalla', 'colores', jsonb_build_array('naranja'), 'gramos', 200, 'minutos', 300, 'capas', 850))))) || p_extra
+$$;
+
+-- ═══ El público ═══
+-- como: anonimo
+-- prueba: la tienda se abre con cinco modelos y sin decir lo privado
+-- espera: 5|false
+select jsonb_array_length(t -> 'modelos') || '|' || (t::text ~ 'kiloFilamento|clave|012345678901234567') from public.tienda() t;
+-- prueba: el gato arranca con las luces del estudio, en orden
+-- espera: 42|1|true
+select jsonb_array_length(g) || '|' || (g -> 0 ->> 'p') || '|' || (g -> 0 ->> 'e') from public.gato() g;
+-- falla: el público no ve clientes
+-- error: 42501
+select * from public.clientes;
+-- falla: ni pedidos
+-- error: 42501
+select * from public.pedidos;
+-- falla: ni ajustes por la puerta de atrás
+-- error: 42501
+select * from public.ajustes;
+-- falla: ni cómo se cobra
+-- error: 42501
+select * from public.cobros;
+-- falla: no puede crear un pedido sin pasar por el servidor
+-- error: 42501
+select public.crea_pedido(soma.pedido(1));
+-- falla: ni leer una clave de cobro
+-- error: 42501
+select public.lee_clave('mercadopago');
+-- falla: ni declararse pagado
+-- error: 42501
+select public.registra_pago(1, 'mercadopago', 'x', 'aprobado', 1, 'real', 'x', '{}');
+-- falla: ni meterse al equipo
+-- error: 42501
+select public.mete_al_equipo(soma.id('vecino'), 'Colado', 'dueno');
+-- falla: ni tocar las funciones de adentro
+-- error: 42501
+select privado.crea(soma.pedido(1));
+
+-- como: vecino
+-- prueba: alguien con cuenta pero fuera del equipo no ve nada
+-- espera: 0
+select (select count(*) from public.clientes) + (select count(*) from public.pedidos) + (select count(*) from public.ajustes) + (select count(*) from public.modelos) + (select count(*) from public.cobros);
+-- falla: ni puede mover un pedido
+-- error: 42501
+select public.pasa_a(1, 'en_cola');
+-- falla: ni apuntar un gasto
+-- error: 42501
+insert into public.gastos (concepto, centavos) values ('colado', 100);
+
+-- ═══ Pedir ═══
+-- como: service
+-- prueba: el precio lo pone la base aunque manden otro
+-- espera: SK-0001|45000|nuevo
+select (r ->> 'folio') || '|' || (r ->> 'total') || '|' || (r ->> 'estado') from public.crea_pedido(soma.pedido(1, '{"total":1,"descuento":44000}')) r;
+-- prueba: si el envío se repite, es el mismo pedido
+-- espera: SK-0001
+select r ->> 'folio' from public.crea_pedido(soma.pedido(1)) r;
+-- prueba: con envío se cobra el envío
+-- espera: 60000
+select r ->> 'total' from public.crea_pedido(soma.pedido(2, '{"entrega":"envio","direccion":{"calle":"Reforma 10","cp":"49000"}}')) r;
+-- prueba: desde mil pesos el envío es gratis
+-- espera: 135000
+select r ->> 'total' from public.crea_pedido(jsonb_set(soma.pedido(3, '{"entrega":"envio","direccion":{"calle":"Reforma 10","cp":"49000"}}'), '{partidas,0,cantidad}', '3')) r;
+-- prueba: tres lámparas forman tres piezas en la cola
+-- espera: 3
+select count(*) from public.piezas z join public.partidas x on x.id = z.partida_id join public.pedidos p on p.id = x.pedido_id where p.folio = 'SK-0003';
+-- falla: envío sin dirección no se vale
+-- error: P0422
+select public.crea_pedido(soma.pedido(4, '{"entrega":"envio"}'));
+-- falla: ni un color que no existe en ese modelo
+-- error: P0422
+select public.crea_pedido(jsonb_set(soma.pedido(4), '{partidas,0,colores,0}', '"azul"'));
+-- falla: ni un teléfono a medias
+-- error: P0422
+select public.crea_pedido(jsonb_set(soma.pedido(4), '{cliente,telefono}', '"341"'));
+-- falla: ni cantidades negativas
+-- error: P0422
+select public.crea_pedido(jsonb_set(soma.pedido(4), '{partidas,0,cantidad}', '-1'));
+-- falla: ni una lámpara a la medida sin código de verdad
+-- error: P0422
+select public.crea_pedido(jsonb_set(soma.pedido(4), '{partidas}', '[{"tipo":"medida","precio":55000,"codigo":"hola","colores":["rosa"]}]'));
+-- prueba: a la medida entra con su código y su precio calculado en el servidor
+-- espera: 110000
+select r ->> 'total' from public.crea_pedido(jsonb_set(soma.pedido(5), '{partidas}', '[{"tipo":"medida","precio":55000,"cantidad":2,"codigo":"SK2-ABC","nombre":"La de mi buró","colores":["rosa"],"diseno":{"a":1},"piezas":[{"nombre":"Pieza A","colores":["rosa"],"gramos":80,"minutos":90,"capas":400},{"nombre":"Pieza B","colores":["rosa"],"gramos":70,"minutos":80,"capas":300}]}]')) r;
+
+-- como: admin
+update public.modelos set existencias = 2 where id = 'mod-02';
+insert into public.apuntes select 'token1', token::text from public.pedidos where folio = 'SK-0001';
+-- como: service
+-- prueba: lo que hay en el estante se aparta
+-- espera: 0
+do $$ begin perform public.crea_pedido(jsonb_set(soma.pedido(6), '{partidas}', '[{"tipo":"modelo","modelo_id":"mod-02","colores":["azul"],"cantidad":2}]')); end $$;
+select existencias from public.modelos where id = 'mod-02';
+-- falla: el siguiente ya no alcanza
+-- error: P0409
+select public.crea_pedido(jsonb_set(soma.pedido(7), '{partidas}', '[{"tipo":"modelo","modelo_id":"mod-02","colores":["azul"],"cantidad":1}]'));
+
+-- ═══ Seguir ═══
+-- como: anonimo
+-- prueba: con la liga se ve el pedido, sin teléfono ni dirección
+-- espera: SK-0001|Persona|false
+select (s ->> 'folio') || '|' || (s ->> 'nombre') || '|' || (s::text ~ '3410000001|telefono|calle') from public.seguir((select v::uuid from public.apuntes where k = 'token1')) s;
+-- prueba: con una liga inventada no se ve nada
+-- espera: true
+select public.seguir(gen_random_uuid()) is null;
+
+-- ═══ Cobrar ═══
+-- como: service
+-- prueba: el aviso de pago marca el pedido
+-- espera: pagado
+do $$ begin perform public.registra_pago(2, 'mercadopago', 'mp-1', 'aprobado', 60000, 'prueba', 'ev-1', '{}'); end $$;
+select estado from public.pedidos where id = 2;
+-- prueba: el mismo aviso otra vez no cuenta
+-- espera: repetido
+select public.registra_pago(2, 'mercadopago', 'mp-1', 'aprobado', 60000, 'prueba', 'ev-1', '{}');
+-- prueba: un aviso viejo que llega tarde no regresa el pago
+-- espera: llegó tarde|aprobado
+select r || '|' || (select estado from public.pagos where proveedor_id = 'mp-1') from public.registra_pago(2, 'mercadopago', 'mp-1', 'pendiente', 60000, 'prueba', 'ev-2', '{}') r;
+-- prueba: un pago por menos no marca nada
+-- espera: el monto no cuadra|nuevo
+select r || '|' || (select estado from public.pedidos where id = 3) from public.registra_pago(3, 'mercadopago', 'mp-2', 'aprobado', 100, 'prueba', 'ev-3', '{}') r;
+-- prueba: el aviso puede llegar antes que nada y de un pedido que no existe
+-- espera: sin pedido
+select public.registra_pago(999, 'mercadopago', 'mp-3', 'aprobado', 100, 'prueba', 'ev-4', '{}');
+-- prueba: la clave se guarda cifrada y solo se ven sus últimos cuatro
+-- espera: 1234
+do $$ begin perform public.guarda_clave('mercadopago', 'APP_USR-secreto-1234', 'firma-abc'); end $$;
+select clave_termina from public.cobros where forma = 'mercadopago';
+-- prueba: el servidor sí la puede leer
+-- espera: APP_USR-secreto-1234|firma-abc
+select (c ->> 'clave') || '|' || (c ->> 'firma') from public.lee_clave('mercadopago') c;
+-- prueba: el cliente deja su comprobante
+-- espera: en_revision
+do $$ begin perform public.deja_comprobante((select v::uuid from public.apuntes where k = 'token1'), 'comprobantes/x.jpg'); end $$;
+select estado from public.pagos where pedido_id = 1;
+
+-- como: duena
+-- falla: ni quien administra puede leer en qué cajón está la clave
+-- error: 42501
+select clave_id from public.cobros;
+-- falla: ni la clave
+-- error: 42501
+select public.lee_clave('mercadopago');
+-- prueba: aprueba el comprobante y el pedido queda pagado
+-- espera: pagado
+do $$ begin perform public.revisa_comprobante((select id from public.pagos where pedido_id = 1), true); end $$;
+select estado from public.pedidos where id = 1;
+-- falla: aprobarlo dos veces no se puede
+-- error: P0409
+select public.revisa_comprobante((select id from public.pagos where pedido_id = 1), true);
+-- falla: no se cobra de más
+-- error: P0422
+select public.cobra(1, 100, 'efectivo');
+
+-- ═══ Imprimir ═══
+-- como: taller
+-- falla: nadie entrega algo que no se ha impreso
+-- error: P0409
+select public.pasa_a(1, 'entregado');
+-- prueba: pasa a la cola
+-- espera: en_cola
+do $$ begin perform public.pasa_a(1, 'en_cola'); end $$;
+select estado from public.pedidos where id = 1;
+-- falla: no se puede marcar listo con piezas pendientes
+-- error: P0409
+select public.pasa_a(1, 'listo');
+-- falla: un rollo que no alcanza no arranca
+-- error: P0409
+select public.empieza_pieza((select z.id from public.piezas z join public.partidas x on x.id = z.partida_id where x.pedido_id = 1), 2);
+-- prueba: empieza y el pedido se entera
+-- espera: imprimiendo
+do $$ begin perform public.empieza_pieza((select z.id from public.piezas z join public.partidas x on x.id = z.partida_id where x.pedido_id = 1), 1); end $$;
+select estado from public.pedidos where id = 1;
+-- prueba: si falla se apunta lo tirado y se forma otra
+-- espera: 850.0|2
+do $$ begin perform public.falla_pieza((select z.id from public.piezas z join public.partidas x on x.id = z.partida_id where x.pedido_id = 1 and z.estado = 'imprimiendo'), 50, 'se despegó'); end $$;
+select (select quedan from public.rollos where id = 1) || '|' || max(z.intento) from public.piezas z join public.partidas x on x.id = z.partida_id where x.pedido_id = 1;
+-- prueba: al terminar baja el filamento y el pedido pasa a acabados
+-- espera: 650.0|acabados
+do $$ declare z bigint := (select q.id from public.piezas q join public.partidas x on x.id = q.partida_id where x.pedido_id = 1 and q.estado = 'en_cola'); begin perform public.empieza_pieza(z, 1); perform public.termina_pieza(z); end $$;
+select (select quedan from public.rollos where id = 1) || '|' || (select estado from public.pedidos where id = 1);
+-- prueba: listo y entregado, con su historial completo
+-- espera: entregado|true
+do $$ begin perform public.pasa_a(1, 'listo'); perform public.pasa_a(1, 'entregado'); end $$;
+select estado || '|' || (select count(*) >= 8 from public.historial where pedido_id = 1) from public.pedidos where id = 1;
+-- prueba: cancelar regresa lo apartado al estante
+-- espera: 2
+do $$ begin perform public.pasa_a((select id from public.pedidos where llave = '00000000-0000-0000-0000-000000000006'), 'cancelado', 'Se arrepintió'); end $$;
+select existencias from public.modelos where id = 'mod-02';
+-- falla: cancelar sin decir por qué no se vale
+-- error: P0422
+select public.pasa_a(2, 'cancelado');
+-- falla: el taller no cambia los ajustes
+-- error: 42501
+insert into public.ajustes (clave, valor) values ('otro', '{}');
+-- prueba: ni puede prender una forma de cobro
+-- espera: true
+update public.cobros set activo = false where forma = 'efectivo';
+select activo from public.cobros where forma = 'efectivo';
+-- falla: el filamento no se corrige por fuera
+-- error: 42501
+update public.rollos set quedan = 1000 where id = 1;
+-- prueba: se ajusta con su renglón
+-- espera: 700.0|ajuste
+do $$ begin perform public.ajusta_rollo(1, 700, 'lo pesé'); end $$;
+select (select quedan from public.rollos where id = 1) || '|' || (select tipo from public.rollo_movimientos order by id desc limit 1);
+-- prueba: una venta de bazar queda cobrada y entregada en un paso, y baja del estante
+-- espera: entregado|1
+do $$ begin perform public.pedido_a_mano(jsonb_set(soma.pedido(20), '{partidas}', '[{"tipo":"modelo","modelo_id":"mod-02","colores":["azul"],"cantidad":1}]') || '{"origen":"bazar","entrega":"mano","forma":"efectivo","cobrado":30000,"entregado":true}'); end $$;
+select (select estado from public.pedidos where llave = '00000000-0000-0000-0000-000000000020') || '|' || (select existencias from public.modelos where id = 'mod-02');
+
+-- ═══ La impresora ═══
+-- falla: sin puente encendido no se manda nada
+-- error: P0409
+select public.manda_imprimir(1, 1, true);
+-- falla: solo quien administra da de alta la computadora
+-- error: 42501
+select public.crea_puente('Compu');
+-- como: duena
+insert into public.apuntes select 'puente', public.crea_puente('Compu del taller');
+-- como: service
+-- prueba: el puente late y todavía no tiene nada que hacer
+-- espera: true
+select public.puente_late((select v from public.apuntes where k = 'puente'), '{"cama":24}') is null;
+-- falla: un puente que nadie dio de alta no entra
+-- error: 42501
+select public.puente_late('puente_falso', '{}');
+-- como: taller
+do $$ begin perform public.pasa_a(2, 'en_cola'); end $$;
+-- falla: nunca arranca sin confirmar la cama
+-- error: P0422
+select public.manda_imprimir((select z.id from public.piezas z join public.partidas x on x.id = z.partida_id where x.pedido_id = 2), 1, false);
+-- prueba: con la cama limpia, sí
+-- espera: pedida
+do $$ begin perform public.manda_imprimir((select z.id from public.piezas z join public.partidas x on x.id = z.partida_id where x.pedido_id = 2), 1, true); end $$;
+select estado from public.ordenes;
+-- como: service
+-- prueba: el puente se la lleva con su código y su ranura
+-- espera: SK-0002|1
+select (o ->> 'folio') || '|' || (o #>> '{ranuras,naranja}') from public.puente_late((select v from public.apuntes where k = 'puente'), '{}') o;
+-- prueba: cuenta por qué capa va
+-- espera: 400
+do $$ begin perform public.puente_cuenta((select v from public.apuntes where k = 'puente'), 1, 'imprimiendo', 400, 850); end $$;
+select capa from public.piezas z join public.partidas x on x.id = z.partida_id where x.pedido_id = 2;
+-- prueba: y al terminar cierra todo solo
+-- espera: acabados|terminada
+do $$ begin perform public.puente_cuenta((select v from public.apuntes where k = 'puente'), 1, 'terminada', 850, 850); end $$;
+select (select estado from public.pedidos where id = 2) || '|' || (select estado from public.ordenes where id = 1);
+
+-- ═══ El gato ═══
+-- prueba: publicar prende la siguiente luz
+-- espera: 43
+select r ->> 'puesto' from public.publica('{"codigo":"SK2-X","diseno":{"a":1},"nombre":"Mía","autor":"Yo"}') r;
+insert into public.apuntes select 'luz', id::text from public.disenos where puesto = 43;
+-- como: anonimo
+-- prueba: un me gusta por persona, y se puede quitar
+-- espera: 1|0|1
+select (public.me_gusta(v::uuid, 'visitante-numero-uno') ->> 'gustos') || '|' || (public.me_gusta(v::uuid, 'visitante-numero-uno') ->> 'gustos') || '|' || (public.me_gusta(v::uuid, 'visitante-numero-dos') ->> 'gustos') from public.apuntes where k = 'luz';
+-- prueba: con tres reportes se esconde sola
+-- espera: 42
+do $$ declare q text; begin foreach q in array array['persona-que-reporta-1', 'persona-que-reporta-2', 'persona-que-reporta-3', 'persona-que-reporta-3'] loop perform public.reportar((select v::uuid from public.apuntes where k = 'luz'), q, 'grosero'); end loop; end $$;
+select jsonb_array_length(public.gato());
+-- como: taller
+-- prueba: el estudio la ve, la revisa y la regresa
+-- espera: 43
+update public.disenos set visible = true, revisado = true where puesto = 43;
+select jsonb_array_length(public.gato());
+
+-- ═══ Quién entra ═══
+-- como: admin
+insert into public.ajustes (clave, valor) values ('arranque', jsonb_build_object('hash', encode(sha256(convert_to('CLAVE-UNICA', 'UTF8')), 'hex')));
+-- como: service
+-- falla: si ya hay quien administre, el código de arranque no sirve
+-- error: P0409
+select public.arranca(soma.id('vecino'), 'Colado', 'clave-unica');
+-- como: admin
+delete from public.equipo where rol = 'dueno';
+-- como: service
+-- falla: con otro código tampoco
+-- error: P0403
+select public.arranca(soma.id('vecino'), 'Colado', 'otra');
+-- prueba: con el bueno sí, y se gasta
+-- espera: dueno|0
+do $$ begin perform public.arranca(soma.id('duena'), 'Dirección', 'clave-unica'); end $$;
+select (select rol from public.equipo where id = soma.id('duena')) || '|' || (select count(*) from public.ajustes where clave = 'arranque');
+
+-- ═══ Lo que se vence ═══
+-- como: admin
+update public.pedidos set creado_en = now() - interval '3 days' where estado = 'nuevo';
+-- como: taller
+-- prueba: los que no se pagaron a tiempo se cancelan solos
+-- espera: 0
+do $$ begin perform public.pone_al_dia(); end $$;
+select count(*) from public.pedidos where estado = 'nuevo';

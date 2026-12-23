@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es-MX" data-luz="dia">
+<head>
+<meta charset="utf-8">
+<title>Skullcat Studio, lámparas que dibujas tú</title>
+<meta name="description" content="Dibuja una línea con el dedo y se vuelve una lámpara de verdad. La imprimimos en Ciudad Guzmán y te llega a tu casa.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#cdb27c">
+<meta property="og:title" content="Dibuja una línea, se vuelve lámpara.">
+<meta property="og:description" content="Skullcat Studio imprime la lámpara que dibujes, con todo y sus chuecos.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="./img/compartir.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="./img/sello.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./img/icono-180.png">
+<link rel="preload" href="./fuentes/stardos-stencil-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+  // La intro sale solo la primera vez, y nunca si pediste menos movimiento o ya vienes a algo.
+  try {
+    var q = location.search, h = document.documentElement
+    if (q.indexOf('intro') > 0 || (!localStorage.getItem('sk-intro') && !location.hash && !/quieto|kiosco|[?&](l|d|duo|pago)=/.test(q) && !matchMedia('(prefers-reduced-motion: reduce)').matches)) h.classList.add('intro')
+  } catch (e) {}
+</script>
+</head>
+<body>
+<canvas id="escena" aria-hidden="true"></canvas>
+<svg id="notas" aria-hidden="true"><path id="cota"/><text id="cota-alto"></text><text id="cota-ancho"></text></svg>
+
+<div id="intro" hidden>
+  <video muted playsinline preload="auto" tabindex="-1" aria-hidden="true"></video>
+  <button type="button" id="saltar">Saltar</button>
+</div>
+
+<a class="salta" href="#contenido">Ir al contenido</a>
+<header>
+  <a class="marca" href="#portada" aria-label="Skullcat Studio, volver al inicio"><img src="./img/sello.svg" alt="" width="58" height="50"></a>
+  <nav aria-label="Principal">
+    <a href="#mod-01">Lámparas</a>
+    <a href="#taller">Haz la tuya</a>
+    <a href="#gato" class="solo-ancho">El gato</a>
+    <button id="abre-caja" type="button" hidden>Caja <span id="cuantas"></span></button>
+  </nav>
+  <button id="apagador" type="button" aria-pressed="false"><svg viewBox="0 0 60 96" aria-hidden="true"><path/><circle r="6.5"/></svg><span>Prender</span></button>
+</header>
+
+<main id="contenido">
+  <section id="portada" data-escena="portada" aria-labelledby="titulo">
+    <h1><span id="titulo" class="alumbrada">Dibuja una línea, se vuelve lámpara.</span></h1>
+    <div id="zona" role="img" aria-label="Papel para dibujar la silueta de tu lámpara"><canvas id="tinta"></canvas>
+      <p id="pista"><svg viewBox="0 0 60 70" aria-hidden="true"><path d="M50 4C54 30 38 50 12 58M23 46L10 59l17 6"/></svg><span>empieza aquí<br>y sube</span></p>
+    </div>
+    <div class="pie" id="pie-antes">
+      <button class="raya" type="button" data-voz>Hacerla con una voz</button>
+      <button class="raya" type="button" data-duo>Entre dos</button>
+      <a class="liga" href="#mod-01">Ver las cinco</a>
+    </div>
+    <div class="pie" id="pie-despues" hidden>
+      <a class="sello" href="#taller">Seguir con esta</a>
+      <button class="raya" type="button" id="otra">Dibujar otra</button>
+    </div>
+  </section>
+
+  <div id="modelos"></div>
+
+  <section id="taller" data-escena="taller" aria-labelledby="t-taller">
+    <div class="hueco"></div>
+    <div class="hoja" id="panel">
+      <div class="cabeza"><h2 id="t-taller">Haz la tuya</h2><p id="medida" aria-live="polite"></p></div>
+      <div class="lenguetas" role="tablist" aria-label="Qué quieres cambiar">
+        <button role="tab" id="l-linea" aria-controls="p-linea" aria-selected="true">Línea</button>
+        <button role="tab" id="l-arriba" aria-controls="p-arriba" aria-selected="false" tabindex="-1">Desde arriba</button>
+        <button role="tab" id="l-textura" aria-controls="p-textura" aria-selected="false" tabindex="-1">Textura</button>
+        <button role="tab" id="l-color" aria-controls="p-color" aria-selected="false" tabindex="-1">Color</button>
+        <button role="tab" id="l-alto" aria-controls="p-alto" aria-selected="false" tabindex="-1">Tamaño</button>
+      </div>
+      <div role="tabpanel" id="p-linea" aria-labelledby="l-linea">
+        <div class="fila"><button class="raya" type="button" id="redibuja">Dibujar otra línea</button><button class="raya" type="button" data-voz>Usar una voz</button><button class="raya" type="button" id="dado">Que salga lo que sea</button></div>
+        <p class="etiqueta">O empieza desde una nuestra</p>
+        <div class="miniaturas" id="miniaturas"></div>
+      </div>
+      <div role="tabpanel" id="p-arriba" aria-labelledby="l-arriba" hidden>
+        <div class="plantas" id="plantas" role="radiogroup" aria-label="Cómo se ve desde arriba"></div>
+        <div data-si="lados"><label for="lados">Lados <output id="o-lados"></output></label><input type="range" id="lados" min="2" max="12" step="1"></div>
+        <div data-si="marca"><label for="marca">Qué tanto se marcan <output id="o-marca"></output></label><input type="range" id="marca" min="0" max="100" step="1"></div>
+        <label for="giro">Giro <output id="o-giro"></output></label><input type="range" id="giro" min="-180" max="180" step="6">
+      </div>
+      <div role="tabpanel" id="p-textura" aria-labelledby="l-textura" hidden>
+        <div class="opciones" id="texturas" role="radiogroup" aria-label="Textura"></div>
+        <label for="densidad">Líneas <output id="o-densidad"></output></label><input type="range" id="densidad" min="12" max="120" step="2">
+        <label for="relieve">Relieve <output id="o-relieve"></output></label><input type="range" id="relieve" min="3" max="30" step="1">
+      </div>
+      <div role="tabpanel" id="p-color" aria-labelledby="l-color" hidden>
+        <div class="franjas" id="franjas" role="group" aria-label="Colores de tu lámpara, de abajo hacia arriba"></div>
+        <div class="tintas" id="colores" role="radiogroup" aria-label="Color"></div>
+        <p class="cual" id="cual-color"></p>
+        <label class="interruptor" id="mezcla-si" hidden><input type="checkbox" role="switch" id="mezcla"><span>Que un color se vaya volviendo el otro</span></label>
+      </div>
+      <div role="tabpanel" id="p-alto" aria-labelledby="l-alto" hidden>
+        <label for="alto">Alto de la pantalla <output id="o-alto"></output></label><input type="range" id="alto" min="90" max="245" step="5">
+        <p class="etiqueta">Base</p>
+        <div class="opciones" id="basesOp" role="radiogroup" aria-label="Base"></div>
+      </div>
+      <p id="armado"><span id="armado-dice"></span> <button class="liga" type="button" id="ver-piezas" aria-pressed="false" hidden>Ver cómo se arma</button></p>
+      <p id="aviso" role="status"></p>
+      <div class="fila ideas"><button class="liga" type="button" id="en-cuarto">Ponla en tu cuarto</button><button class="liga" type="button" id="mandar">Mandársela a alguien</button><button class="liga" type="button" id="de-buro">Dejarla prendida</button></div>
+      <div class="cierre">
+        <label class="nombre" for="nombre"><span>¿Cómo se llama?</span><input id="nombre" maxlength="24" autocomplete="off" placeholder="La de mi buró"></label>
+        <button class="sello" type="button" id="pedir">Pedirla</button>
+      </div>
+      <p class="chico" id="nota-precio"></p>
+    </div>
+  </section>
+
+  <section id="gato" data-escena="gato" aria-labelledby="t-gato">
+    <div class="cielo">
+      <div class="gato-dice">
+        <h2 id="t-gato" class="alumbrada">Entre todos prendemos al gato.</h2>
+        <p id="gato-van"></p>
+        <div class="fila"><button class="sello" type="button" id="poner-mia">Poner la mía</button><button class="raya" type="button" id="recorrer">Dar una vuelta</button></div>
+      </div>
+      <div id="etiqueta-gato" hidden></div>
+      <div id="ficha-gato" hidden></div>
+      <button class="raya" type="button" id="salir-gato" hidden>Volver a verlo completo</button>
+    </div>
+  </section>
+
+  <section id="llega" class="pliego" aria-labelledby="t-llega">
+    <div class="ancho">
+      <h2 id="t-llega">Qué pasa después</h2>
+      <ol class="pasos">
+        <li><img src="./img/cuaderno.webp" alt="El cuaderno del estudio con el gato de Skullcat sellado en tinta roja" width="599" height="449" loading="lazy"><h3>Abrimos tu dibujo</h3><p>Tu lámpara viaja en un código. Lo revisamos y la mandamos a imprimir.</p></li>
+        <li><img src="./img/detalle.webp" alt="Textura de la MOD 05 prendida, vista de cerca" width="700" height="525" loading="lazy"><h3>Sale capa por capa</h3><p>Te damos una liga para verla crecer. Prepararla toma de 1 a 10 días hábiles, después sigue la paquetería.</p></li>
+        <li><canvas id="muestra" width="700" height="525" role="img" aria-label="Lámina de papel con el dibujo de una lámpara y el sello rojo"></canvas><h3>Llega con su lámina</h3><p>Tu línea dibujada en papel, con el sello puesto a mano.</p></li>
+      </ol>
+      <div class="dudas">
+        <h2>Dudas</h2>
+        <dl id="dudas"></dl>
+      </div>
+      <footer>
+        <p class="donde">Skullcat Studio, Ciudad Guzmán, Jalisco.</p>
+        <p class="ligas"><a href="https://www.instagram.com/skullcat_studio/" target="_blank" rel="noopener">Instagram</a> <a id="wa" href="#" target="_blank" rel="noopener" hidden>WhatsApp</a> <a href="?intro">Ver la intro otra vez</a></p>
+        <p class="ligas"><a href="https://alexnan77.github.io/somastudio/?de=skullcat" target="_blank" rel="noopener">Hecho por SOMA</a></p>
+        <p class="chico" id="nota-demo" hidden></p>
+      </footer>
+    </div>
+  </section>
+</main>
+
+<dialog id="voz" aria-labelledby="t-voz">
+  <button class="cierra" type="button" aria-label="Cerrar" data-cierra>×</button>
+  <h2 id="t-voz" tabindex="-1" autofocus>Una voz también sirve.</h2>
+  <p>El volumen dibuja la silueta y el tono decide cuántos lados tiene.</p>
+  <canvas id="onda-voz" width="640" height="150" aria-hidden="true"></canvas>
+  <p id="voz-dice" role="status"></p>
+  <div class="fila"><button class="sello" type="button" id="graba">Grabar 3 segundos</button><label class="raya boton" for="nota">Subir una nota de voz<input type="file" id="nota" accept="audio/*,video/mp4,.opus,.ogg"></label></div>
+</dialog>
+
+<dialog id="pedido" class="cajon" aria-labelledby="t-pedido"></dialog>
+<dialog id="manda" aria-labelledby="t-manda"></dialog>
+<dialog id="fotos" aria-label="Fotos de la lámpara"></dialog>
+
+<div id="arriba" hidden>
+  <canvas id="tinta-arriba"></canvas>
+  <p id="arriba-dice" role="status">Dibújala como si la vieras desde el techo.</p>
+  <div class="pie"><button class="sello" type="button" id="arriba-listo" hidden>Así se queda</button><button class="raya" type="button" id="arriba-no">Cancelar</button></div>
+</div>
+<div id="cuarto" hidden></div>
+<div id="buro" hidden><p>Déjala junto a tu cama, no se va a apagar sola.</p></div>
+<p id="avisito" role="status" hidden></p>
+
+<script type="module" src="/src/pagina/main.js"></script>
+</body>
+</html>

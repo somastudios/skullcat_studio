@@ -190,7 +190,7 @@ export function planea(d, T = TOPES, focos = FOCOS) {
   const rayas = franjas(d)
   const alto = c.y1 - c.y0
   const una = partes.length === 1
-  const florero = una && !cambios && partes[0].m.total < 6 && partes[0].m.o === 1 && c.r[NV] > 12 && cuelloDe(d) === 0
+  const florero = una && !cambios && partes[0].m.o === 1 && partes[0].m.adentro <= 8 && partes[0].m.afuera <= 4 && !partes[0].m.islas && c.r[NV] > 12 && cuelloDe(d) === 0
   const pared = florero ? 0.85 : T.pared
   const pasadas = florero ? 1 : Math.round(T.pared / T.linea)
   const textura = d.textura === 'lisa' ? 1 : 1 + 0.35 * Math.min(1, (d.densidad * d.relieve) / 160)
