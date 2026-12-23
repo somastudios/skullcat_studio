@@ -32,7 +32,8 @@ const repisa = (M) => `<nav class="repisa" aria-label="Todas las lámparas">${M.
 export function pintaModelos() {
   const M = app.modelos
   const caja = $('#modelos')
-  caja.innerHTML = M.map((m, i) => {
+  // la repisa va primero: con el teclado se puede brincar a una lámpara sin pasar por todas
+  caja.innerHTML = repisa(M) + M.map((m, i) => {
     if (m.hoy) return hojaDeHoy(m)
     const agotada = m.existencias === 0
     return `<article class="ficha${m.diseno ? '' : ' de-foto'}${m.id === app.aqui ? ' va' : ''}" id="${m.id}" data-escena="${m.id}" aria-labelledby="t-${m.id}"><div class="texto">
@@ -44,7 +45,7 @@ export function pintaModelos() {
     </div>
     ${m.fotos.length ? `<button class="polaroid" type="button" data-fotos="${m.id}" style="--g:${[4, -3.5, 5, -4, 3][i % 5]}deg"><img src="${fotoDe(m.fotos[0])}" alt="" width="120" height="160" loading="lazy"><span>foto de verdad</span></button>` : ''}
     </article>`
-  }).join('') + repisa(M)
+  }).join('')
   $('#teatro').style.setProperty('--pasos', M.length)
   $$('.repisa a', caja).forEach((a) => a.toggleAttribute('aria-current', a.hash === '#' + app.aqui))
   if (!app.escena)

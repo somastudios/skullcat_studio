@@ -129,7 +129,7 @@ function monta(id, { ya = false, de = null } = {}) {
   e.velo(VELO[tipo(id)](), ya)
   const m = modeloDe(id)
   const d = disenoEn(id)
-  e.enfoca(d && !app.apagado ? 1 : 0, ya)
+  e.enfoca(d ? 1 : 0, ya)
   e.letrero(m && d ? mitades(m.hoy ? 'hoy' : m.nombre) : null, { ya, lugar: lugarDelLetrero() })
   $('#tinta').style.visibility = id === 'portada' ? '' : 'hidden'
   $('#notas').classList.remove('ver')
@@ -152,7 +152,7 @@ function monta(id, { ya = false, de = null } = {}) {
 export function aplica(y = s, { fuerza = false, ya = false } = {}) {
   const e = app.escena
   if (!S.length) return
-  const i = activa(y)
+  const i = activa(fuerza ? y : scrollY) // quién va lo dice el dedo, sin suavizar: la respuesta es inmediata
   const id = S[i].id
   if (destino && !fuerza) {
     if (id === destino) destino = null

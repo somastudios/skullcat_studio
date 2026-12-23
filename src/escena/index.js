@@ -252,6 +252,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     if (!marco && vivo) marco = requestAnimationFrame(cuadro)
   }
 
+  let puesto = ''
   function mide() {
     W = canvas.clientWidth || innerWidth
     H = canvas.clientHeight || innerHeight
@@ -260,6 +261,11 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       ;[W, H] = fijo.map((v) => v / 2)
       dpr = 2
     }
+    // la barra del navegador aparece y se va al deslizar, y cada vez avisa que cambió el tamaño. Si aquí no cambió, no se toca nada:
+    // volver a pedir la memoria es un tirón a la vista
+    const k = `${W}×${H}×${dpr}`
+    if (k === puesto) return pide()
+    puesto = k
     gl.setPixelRatio(dpr)
     gl.setSize(W, H, false)
     foto.mide(W * dpr, H * dpr)
@@ -692,10 +698,6 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       const [a, b] = api.proyecta(p.x * 100, p.y * 100, p.z * 100)
       if (polilla.espanta(Math.hypot(a - x, b - y))) pide()
     },
-    sinPolilla() {
-      polilla?.seVa()
-      pide()
-    },
     /** Un bajón de luz. */
     parpadea() {
       prende = 0.46
@@ -858,6 +860,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     },
     /** Cambia el papel por una foto (el cuarto de alguien) o lo regresa. */
     esconde(si) {
+      if (si) polilla?.seVa()
       hoja.visible = !si
       cable.visible = !si
       pide()
@@ -909,13 +912,19 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       ;[W, H, dpr] = [ancho, alto, 1]
       foto.mide(ancho, alto)
       punto = 1.6
+      const poli = [polilla?.malla.visible, U.uPolilla.value.w] // la polilla no sale en las fotos
+      if (polilla) polilla.malla.visible = false
+      U.uPolilla.value.w = 0
       const [pa, ad] = [prende, adapta]
       prende = adapta = 0
       pinta()
       const url = canvas.toDataURL(tipo, 0.92)
       ;[prende, adapta] = [pa, ad]
+      if (polilla) polilla.malla.visible = poli[0]
+      U.uPolilla.value.w = poli[1]
       punto = 0
       ;[W, H, dpr] = era
+      puesto = ''
       mide()
       pinta()
       return url
