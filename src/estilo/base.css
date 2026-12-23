@@ -22,6 +22,7 @@
 * { box-sizing: border-box; min-width: 0; }
 html { background: #cdb27c; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scrollbar-color: var(--sello-hondo) transparent; }
 body { margin: 0; background: #b99a62; color: var(--letra); font: 400 18px/1.5 Texto, 'Gill Sans', 'Trebuchet MS', sans-serif; overflow-x: clip; }
+@supports not (overflow: clip) { body { overflow-x: hidden; } } /* iOS 15. Va así porque al construir se juntan dos iguales */
 h1, h2, h3 { margin: 0; font: 700 1em/1 Esténcil, 'Stencil', Georgia, serif; text-wrap: balance; }
 p { margin: 0; text-wrap: pretty; }
 a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1.5px; }

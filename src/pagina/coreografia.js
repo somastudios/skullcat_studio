@@ -59,6 +59,7 @@ export function irA(id, { ya = calma } = {}) {
   const x = S.find((q) => q.id === id)
   if (!x) return document.getElementById(id)?.scrollIntoView({ behavior: ya ? 'auto' : 'smooth' })
   const y = x.id === 'gato' ? x.y + Math.max(0, x.alto - H) * 0.94 : x.y
+  if (ya) destino = null
   if (!ya && Math.abs(y - scrollY) > 4 && conEscena()) {
     destino = id
     clearTimeout(irA.t)
@@ -155,7 +156,7 @@ function monta(id, { ya = false, de = null } = {}) {
 /** Pone la escena que toca para ese punto de la página. */
 export function aplica(y = s, { fuerza = false, ya = false } = {}) {
   const e = app.escena
-  if (!S.length) return
+  if (!S.length || ['arriba', 'cuarto', 'buro'].includes(app.modo)) return // hay algo encima de toda la página: abajo no se cambia nada
   const i = activa(fuerza ? y : scrollY) // quién va lo dice el dedo, sin suavizar: la respuesta es inmediata
   const id = S[i].id
   if (destino && !fuerza) {

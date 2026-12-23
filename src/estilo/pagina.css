@@ -82,6 +82,7 @@ h1 { position: relative; font-size: clamp(38px, 10.6vw, 92px); line-height: 0.98
 #teatro { --paso: 78svh; position: relative; height: calc(100svh + var(--pasos, 6) * var(--paso) + 40svh); }
 .paso { position: absolute; visibility: hidden; width: 1px; height: var(--paso); }
 .escenario { position: sticky; top: 0; height: 100svh; overflow: clip; }
+@supports not (overflow: clip) { .escenario, .cielo { overflow: hidden; } }
 .escenario > * { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 0.22s linear; }
 [data-va='portada'] #portada, [data-va='lamparas'] #modelos { opacity: 1; pointer-events: auto; transition: opacity 0.45s 0.2s linear; }
 [data-va='lamparas'] .escenario { touch-action: pan-y; cursor: grab; }
@@ -245,8 +246,9 @@ dd { margin: 0; }
 .dudas dt { font-size: 21px; margin-top: 14px; }
 @media (min-width: 760px) { .dudas dl { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 16px 40px; } .dudas dt { margin: 0; } }
 footer { margin-top: clamp(56px, 8vw, 100px); padding: 20px 0 10px; border-top: 2px solid var(--tinta); display: grid; gap: 4px; }
-footer { position: relative; }
-.sello-final { position: absolute; right: 0; bottom: clamp(26px, calc(100px - 6vw), 74px); width: clamp(116px, 21vw, 260px); height: auto; mix-blend-mode: multiply; pointer-events: none; opacity: 0.84; transform: rotate(-10deg); }
+footer { position: relative; padding-bottom: 66px; } /* abajo de las ligas queda lugar para el sello */
+@media (min-width: 720px) { footer { padding-bottom: 10px; } footer .sello-final { bottom: 26px; width: clamp(180px, 21vw, 260px); } }
+.sello-final { position: absolute; right: 0; bottom: 8px; width: 150px; height: auto; mix-blend-mode: multiply; pointer-events: none; opacity: 0.84; transform: rotate(-10deg); }
 .por-caer .sello-final { opacity: 0; }
 .por-caer .sello-final.cae { animation: estampa 0.62s both; }
 footer .ligas { display: flex; flex-wrap: wrap; gap: 0 24px; }

@@ -124,6 +124,7 @@ export function pintaCuarto(e) {
   u.corte.value.set((1 - cw) / 2, (1 - ch) / 2, cw, ch)
   void dpr
 }
+addEventListener('resize', () => plano && (app.escena.mide(), acomoda()))
 const dedos = new Map()
 let pellizco = null
 caja.addEventListener('pointerdown', (e) => {

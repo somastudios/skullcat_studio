@@ -54,7 +54,8 @@ Y lo que Shopify sí hacía, resuelto: clientes, pedidos, existencias, etiquetas
 | Todo el camino | Se dibuja, se pide, se paga, cae en el panel, se descarga y el laminador lo abre: 38.5 m de filamento | `npm run pruebas:completa` |
 | Impresora | Sube, cuenta capas, aguanta sin internet, retoma tras un apagón, detiene | `npm run pruebas:impresora` |
 | Accesible | Teclado completo, sin 3D y con «reducir movimiento» | Va en `npm run pruebas:navegador` |
-| Sin internet | Se visita una vez, se corta la red y abre completa, con su escena y sus letras | `node pruebas/sin-red.mjs` |
+| Sin internet | Se visita una vez, se corta la red y abre completa, con su escena y sus letras. Si se publica algo nuevo y llega a medias, sigue abriendo la de antes | `node pruebas/sin-red.mjs` |
+| En la calle | Sin 3D, girar el celular, volver de otra pestaña, detener la página con el dedo, saltarse la apertura con una imagen colgada, puro teclado. Salió de una revisión del código con ojos frescos: 17 de estas 22 comprobaciones fallaban | `node pruebas/calle.mjs` |
 | Las letras | En 320, 390, 768 y 1440 px, y en un celular acostado, ningún texto toca ninguna de las seis lámparas y ninguno se mueve al bajar | `node pruebas/escenario.mjs` |
 | Velocidad | Imitando un celular de gama media con 4G: lo principal en 0.64 s, sin brincos, 441 KB, 3D listo en 3.8 s | `npx vite build && node herramientas/velocidad.mjs` |
 | La apertura | El último cuadro de Blender y el primero de la página difieren 4.3 de 255 en promedio. Pesa 598 KB en AV1, 853 en HEVC para iPhone y 1.5 MB en H.264, según lo que el aparato lea con su chip | `pulido/3-…jpg` |
@@ -101,6 +102,7 @@ Capturas del antes y después en `pulido/`. Las que cuentan este cambio: `8` las
 - **La regla vive en el lugar más bajo.** «Una pieza a la vez» es un índice de la base, no un botón apagado. Las pruebas intentaron saltársela desde el panel y no pudieron.
 - **Una imitación fiel vale más que una promesa.** La impresora de mentiras descubrió que una impresión detenida se contaba como terminada. Con la máquina enfrente, eso habría sido una lámpara entregada a medias.
 - **Un respaldo que no se ha regresado no es un respaldo.** Por eso la prueba lo mete en otra base y compara.
+- **Primero hay que ver fallar la prueba.** La de «sin internet» pasaba porque el navegador contestaba de su memoria y nunca preguntaba por la versión nueva. Una prueba nueva se corre antes contra lo descompuesto: si ahí no falla, no está probando nada.
 
 ## La ideota
 

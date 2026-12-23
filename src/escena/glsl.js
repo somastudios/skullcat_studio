@@ -175,9 +175,10 @@ export const PANTALLA_F = /* glsl */ `
     float vidrio = tipo < .5 || abs(tipo - 2.) < .5 ? 1. : abs(tipo - 3.) < .5 ? .28 : .5; // los gajos lisos dejan ver el foco
     float mancha = exp(-qx * 17. - qy * qy * 8.), hilo = exp(-qx * mix(700., 240., vidrio) - qy * qy * 46.) * mix(.4, 1.7, vidrio * vidrio);
     float delgado = exp(-(camino - .62) * 1.15);
+    float frente_ = smoothstep(.28, .8, nv); // en una pared vista de canto el foco no se alcanza a adivinar
     noche = filtra * llega * delgado * 3.3;
-    noche += pow(pura + .004, vec3(.66)) * vec3(1., .94, .62) * mancha * delgado * 2.9;
-    noche += vec3(1., .84, .52) * pow(luz + .05, vec3(.35)) * hilo * 2.2 * (1.2 - .5 * pi.x);
+    noche += pow(pura + .004, vec3(.66)) * vec3(1., .94, .62) * mancha * delgado * 2.9 * mix(.4, 1., frente_);
+    noche += vec3(1., .84, .52) * pow(luz + .05, vec3(.35)) * hilo * 2.2 * (1.2 - .5 * pi.x) * frente_;
     noche *= 1. - .13 * nc * (.5 + .5 * cos(vH * 900. * TAU));
     // un filo de luz del cuarto en las crestas
     noche += luz * pow(1. - nvT, 4.) * .035 * (1. - adentro);

@@ -240,16 +240,18 @@ if (!calma) {
 // ── Tamaños ──
 let anchoAntes = 0
 let altoAntes = 0
+let pendiente = false
 const conDedo = matchMedia('(pointer: coarse)').matches
 function mideTodo() {
   app.escena?.mide()
   // En el celular la barra del navegador cambia un poco el alto al deslizar: eso no cuenta.
-  if (innerWidth === anchoAntes && Math.abs(innerHeight - altoAntes) <= (conDedo ? altoAntes * 0.25 : 0)) return mideSecciones()
+  if (!pendiente && innerWidth === anchoAntes && Math.abs(innerHeight - altoAntes) <= (conDedo ? altoAntes * 0.25 : 0)) return mideSecciones()
   const otra = anchoAntes && (innerWidth !== anchoAntes || !conDedo)
   const era = app.aqui
   mideSecciones()
   // a media apertura o mientras nace una lámpara no se mueve nada: se vuelve a medir cuando acabe
-  if (app.ocupada || app.modo !== 'normal') return (anchoAntes = 0)
+  if (app.ocupada || app.modo !== 'normal') return (pendiente = true)
+  pendiente = false
   anchoAntes = innerWidth
   altoAntes = innerHeight
   acomodaZona()
@@ -258,7 +260,7 @@ function mideTodo() {
   repon({ ya: true })
 }
 addEventListener('resize', mideTodo)
-oye('repon', () => !anchoAntes && !app.ocupada && app.modo === 'normal' && mideTodo())
+oye('repon', () => pendiente && !app.ocupada && app.modo === 'normal' && mideTodo())
 document.fonts?.ready.then(() => {
   mideSecciones()
   sigue()

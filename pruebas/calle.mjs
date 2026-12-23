@@ -106,6 +106,13 @@ async function gira() {
   await espera(250)
   const dif = await p.evaluate(() => { demo.app.ocupada = false; demo.repon({ ya: true }); const c = document.querySelector('#zona').getBoundingClientRect(); return Math.round(Math.abs(c.left + c.width / 2 - demo.app.escena.proyecta(0, 0)[0])) })
   bien(dif <= 3, `si giras a media animación, el papel para dibujar queda en su lugar (corrido ${dif} px)`)
+  // con algo encima de toda la página, como «Ponla en tu cuarto»
+  await p.evaluate(() => (demo.irA('taller', { ya: true }), new Promise((q) => setTimeout(() => (demo.app.modo = 'cuarto', q()), 200))))
+  await p.setViewportSize({ width: 390, height: 844 })
+  await espera(300)
+  await p.evaluate(() => (demo.app.modo = 'normal', demo.repon({ ya: true })))
+  await espera(200)
+  bien((await aqui(p)) === 'taller', `si giras viendo la lámpara en tu cuarto, al salir sigues en el taller (${await aqui(p)})`)
   await cierra(p)
 }
 async function regresa() {
