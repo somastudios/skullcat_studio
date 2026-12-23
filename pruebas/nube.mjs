@@ -1,0 +1,121 @@
+/* El modo de verdad en un navegador: la página y el panel hablando con la nube, no con el ejemplo.
+   La nube es la de mentiras (Postgres con las migraciones y las funciones de verdad), así que no toca nada real.
+   Quien administra entra con su código, pone su clave de Mercado Pago, y alguien paga con tarjeta.
+   Uso: node --no-warnings pruebas/nube.mjs [carpeta para las capturas] */
+import { createHash } from 'node:crypto'
+import { createRequire } from 'node:module'
+import { mkdirSync } from 'node:fs'
+import { levanta } from '../herramientas/nube_de_prueba.mjs'
+const { chromium } = createRequire(import.meta.url)('playwright')
+const carpeta = process.argv[2]
+if (carpeta) mkdirSync(carpeta, { recursive: true })
+const BASE = process.env.BASE || 'http://localhost:5173'
+let mal = 0
+const bien = (si, que) => (console.log(si ? '  ✓' : '  ✗', que), si || mal++)
+
+const N = await levanta()
+globalThis.fetch = N.fetch // las funciones llaman a la base y a Mercado Pago con el fetch de aquí
+await N.db.query(`insert into public.ajustes (clave, publico, valor) values ('arranque', false, $1)`, [JSON.stringify({ hash: createHash('sha256').update('GATO-1').digest('hex') })])
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
+const fallas = []
+const PASAN = ['apikey', 'authorization', 'content-type', 'accept', 'prefer', 'origin', 'x-client-info', 'range']
+async function ventana(tam) {
+  const c = await b.newContext({ viewport: tam })
+  await c.addInitScript(() => localStorage.setItem('sk-intro', '1'))
+  await c.route(/supabase\.co|mp\.ejemplo/, async (ruta) => {
+    const q = ruta.request()
+    if (q.url().startsWith('https://mp.ejemplo')) {
+      // la persona paga en Mercado Pago: ellos avisan al servidor y luego la regresan
+      const pref = N.mp.cobros.at(-1)
+      await N.mp.avisa({ id: 7000 + N.mp.cobros.length, status: 'approved', currency_id: 'MXN', external_reference: pref.external_reference, transaction_amount: pref.items[0].unit_price, transaction_amount_refunded: 0, live_mode: false })
+      return ruta.fulfill({ status: 302, headers: { location: pref.back_urls.success + '&collection_status=approved' } })
+    }
+    try {
+      const todas = await q.allHeaders()
+      const h = Object.fromEntries(PASAN.filter((k) => todas[k]).map((k) => [k, todas[k]]))
+      const r = await N.fetch(q.url(), { method: q.method(), headers: h, body: ['GET', 'HEAD', 'OPTIONS'].includes(q.method()) ? undefined : q.postDataBuffer() })
+      const cuerpo = Buffer.from(await r.arrayBuffer())
+      await ruta.fulfill({ status: r.status, headers: { ...Object.fromEntries(r.headers), 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, body: cuerpo })
+    } catch (e) {
+      fallas.push('nube: ' + e.message)
+      await ruta.abort()
+    }
+  })
+  const p = await c.newPage()
+  p.on('pageerror', (e) => fallas.push(e.message))
+  p.on('console', (m) => m.type() === 'error' && !/WebSocket|Failed to load|ERR_|status of 4/.test(m.text()) && fallas.push(m.text().slice(0, 220)))
+  return p
+}
+const foto = (p, n) => carpeta && p.screenshot({ path: `${carpeta}/${n}.png` })
+const T = { timeout: 20000 }
+
+async function pide(p, forma, nombre, tel) {
+  await p.goto(BASE + '/')
+  await p.waitForFunction(() => window.listo && demo.app.tienda.cobros.length, null, T)
+  await p.evaluate(() => document.querySelector('[data-hoy]').click())
+  await p.waitForSelector('#pedido[open] form', T)
+  await p.fill('#f-nombre', nombre)
+  await p.fill('#f-telefono', tel)
+  await p.locator(`input[name=forma][value=${forma}]`).check({ force: true })
+  await p.click('#pedido button[type=submit]')
+}
+
+const P = await ventana({ width: 900, height: 700 })
+const E = await ventana({ width: 1180, height: 760 })
+console.log('La página, con la nube')
+await pide(P, 'efectivo', 'Ana Prueba', '341 111 2233')
+await P.waitForSelector('.orden.hecha .folio', T)
+bien((await P.textContent('.orden.hecha .folio')) === 'SK-0001', 'el primer pedido de verdad es el SK-0001')
+
+console.log('Quien administra entra por primera vez')
+await E.goto(BASE + '/panel/#arranque')
+await E.waitForSelector('.entrada', T)
+const pon = (e, v) => E.getByLabel(e, { exact: false }).first().fill(v)
+await pon('Código de arranque', 'nada')
+await pon('Tu nombre', 'Estudio')
+await pon('Correo', 'estudio@ejemplo.mx')
+await pon('Contraseña nueva', 'una-larga-2026')
+await E.click('.entrada .b.pri')
+await E.waitForSelector('.entrada .mal', T)
+bien((await E.textContent('.entrada .mal')).includes('Ese código no es'), 'con un código equivocado lo dice')
+await pon('Código de arranque', 'gato-1')
+await E.click('.entrada .b.pri')
+await E.waitForSelector('.tarea', T)
+bien((await E.textContent('.tareas')).includes('Ana Prueba'), 'entra, y ya hay un pedido esperando')
+await foto(E, '1-hoy')
+await E.click('.tarea:has-text("Ana Prueba") .b')
+await E.waitForSelector('.toast', T)
+bien((await E.textContent('.toast')).includes('cola'), 'lo manda a la cola')
+
+console.log('Pone su clave')
+await E.goto(BASE + '/panel/#/cobros')
+await E.waitForSelector('.forma', T)
+await pon('Access Token', N.mp.clave)
+await pon('Clave secreta', N.mp.firma)
+await E.click('.forma .b.pri')
+await E.waitForSelector('text=termina en', T)
+bien(!(await E.content()).includes(N.mp.clave), 'la clave ya no está en ningún lado de la pantalla')
+await E.click('.forma .b:has-text("Probar")')
+await E.waitForFunction(() => document.body.textContent.includes('ya puede cobrar'), null, T)
+bien(true, 'la prueba contesta: «es la cuenta TESTUSER7 y ya puede cobrar»')
+await E.locator('.forma .interruptor').first().click()
+await E.waitForFunction(() => document.querySelector('.forma.viva h2')?.textContent === 'Mercado Pago', null, T)
+await foto(E, '2-cobros')
+
+console.log('Alguien paga con tarjeta')
+await pide(P, 'mercadopago', 'Beto Prueba', '341 111 4455')
+await P.waitForURL(/sigue\/.*collection_status=approved/, T)
+await P.waitForFunction(() => document.querySelector('.camino .aqui')?.textContent === 'Pagado', null, T)
+bien(true, 'pagó, regresó a su página y ya dice «Pagado»')
+await foto(P, '3-pagado')
+await E.goto(BASE + '/panel/#/hoy')
+await E.reload()
+await E.waitForFunction(() => /Beto Prueba ya pagó/.test(document.body.textContent), null, T)
+bien(true, 'en el panel: «Beto Prueba ya pagó»')
+const v = (await N.db.query(`select estado, (select sum(centavos) from public.pagos where pedido_id = p.id and estado = 'aprobado')::int as pagado, total_centavos as total from public.pedidos p order by id desc limit 1`)).rows[0]
+bien(v.estado === 'pagado' && v.pagado === v.total, `y en la base también: $${v.pagado / 100} de $${v.total / 100}`)
+const todo = [...new Set([...fallas, ...N.registro()])]
+bien(!todo.length, 'nada tronó' + (todo.length ? ': ' + todo.slice(0, 4).join(' | ') : ''))
+await b.close()
+console.log(mal ? `${mal} fallaron` : 'Todo pasó.')
+process.exit(mal ? 1 : 0)
