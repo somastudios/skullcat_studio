@@ -1,0 +1,38 @@
+# Prueba y publica el sitio en GitHub Pages cada vez que algo llega a main.
+# Antes de la primera vez: Settings, Pages, Source, «GitHub Actions».
+name: Páginas
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: paginas
+  cancel-in-progress: true
+jobs:
+  publica:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.sube.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run pruebas
+      - id: paginas
+        uses: actions/configure-pages@v6
+      - run: npm run build
+        env:
+          VITE_SITIO: ${{ steps.paginas.outputs.base_url }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: sube
+        uses: actions/deploy-pages@v5

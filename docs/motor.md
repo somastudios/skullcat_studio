@@ -1,72 +1,63 @@
 # El motor
 
-`demo/js/lampara.js` convierte un objeto chico de números en cuatro cosas: la forma que se ve, el código que viaja en el pedido, el archivo que se imprime y el dibujo de la lámina. No usa librerías ni toca la página.
+`motor/` convierte un trazo en lámpara y la lámpara en archivos para imprimir. No usa librerías ni toca la página: el mismo código corre en el navegador, en las funciones del servidor, en el puente y en las pruebas.
+
+**La regla que manda: la forma no se corrige, se resuelve cómo imprimirla.**
 
 ## El diseño
 
 ```js
 {
-  perfil: [58, 72, 84, …],   // 16 radios en mm, de la base a la boca. Es la línea que dibujó la persona
-  alto: 185,                 // mm de la pantalla, sin la base. De 120 a 230
-  lados: 6,                  // 0 es redonda, de 3 a 12
-  onda: 0.1,                 // qué tanto se marcan los lados, de 0 a 0.31
-  giro: 72,                  // grados que gira de abajo arriba, de −180 a 180
-  pliegue: 0.57,             // 1 deja redondas la base y la boca
-  textura: 'tejida',         // lisa, costilla, gajo, tejida
-  densidad: 90,              // cuántas líneas dan la vuelta
-  relieve: 1.2,              // mm que sobresalen
-  color: 'naranja',
-  base: 'cilindro',          // disco, cilindro, patas, bloque, cono
+  linea: [[52, 0, 0], [74, 60, 0], …],  // la silueta en mm, [radio, altura, esquina]. Hasta 96 puntos
+  planta: [[x, y], …] | null,           // cómo se ve desde arriba, si no es redonda
+  lados: 0, marca: 0.3, giro: 72, pliegue: 0.5,
+  textura: 'tejida', densidad: 90, relieve: 1.2,
+  colores: ['naranja', 'blanco'], cortes: [0.5], mezcla: false,  // de uno a cuatro, de abajo hacia arriba
+  base: 'cilindro',                     // disco, cilindro, patas, bloque, cono
 }
 ```
 
-## Las funciones
+## Qué hay
 
-| Función | Qué hace |
+| Archivo | Para qué |
 |---|---|
-| `sanea(x)` | Recibe lo que sea y regresa un diseño que sí se puede imprimir. Todo pasa por aquí |
-| `desdeLinea(puntos, resto)` | De un trazo en mm a un diseño |
-| `desdeVoz(muestras, frecuencia, resto)` | El volumen hace la silueta y el tono decide los lados. Regresa `null` si no hubo sonido |
-| `codifica(d)` / `descifra(texto)` | Al código del pedido y de regreso. `descifra` aguanta minúsculas, espacios y confundir O con 0 o L con 1. Si el código está mal, regresa `null` |
-| `mide(d)` | Medidas, gramos y horas calculadas |
-| `revisa(d)` | Avisos para el estudio, en frases |
-| `anillos(d)` / `dibujo(d)` | La malla para la pantalla y las líneas para la lámina |
-| `stl(d, { modo, pared, piso, agujero })` | El archivo. `solido` para modo florero; `cascara` con pared, piso y hoyo |
+| `lampara.js` | La forma: `sanea`, `silueta`, `superficie`, `medidas`, colores y `TOPES` |
+| `trazo.js` | De dónde sale: `desdeLinea`, `desdeArriba`, `desdeVoz`, `inventa` |
+| `codigo.js` | `codifica` y `descifra`. `SK2` guarda todo con control de errores, `SK1` se sigue leyendo |
+| `plan.js` | Cómo se imprime: `planea`, `resuelve`, `precio`, `cuesta` |
+| `partida.js` | Lo que le importa al negocio: gramos, minutos, costo y piezas |
+| `hoy.js` | `laDe(fecha)`: la lámpara de cada día. Sale de la fecha, no se guarda |
+| `archivos.js` | STL, 3MF, zip y hoja de taller |
+| `prueba.js` | La pieza que calibra la impresora |
+
+## Cuando algo no se puede imprimir
+
+`planea` lo intenta en este orden y se queda con lo primero que alcanza:
+
+1. Capas más finas donde cuelga, de 0.24 a 0.08 mm.
+2. Otro foco, o el foco más arriba en un poste. La cintura que dibujó la persona no se toca.
+3. Partirla en piezas, cada una en su mejor postura, unidas con un anillo por dentro.
+4. Soporte por dentro, donde no se ve.
+5. Contrapeso en la base si se ladea.
 
 ## Los topes
 
-Viven en `TOPES`, arriba del archivo, y son para diseños de clientes. Hoy están puestos a ojo:
+Viven en `TOPES` y se cambian desde el panel, en Ajustes, Impresora: ancho de cama, alto máximo y qué tanto de una línea puede quedar en el aire. Ese último lo dice la pieza de prueba, que se descarga ahí mismo.
 
-| Tope | Valor | Falta confirmar |
-|---|---|---|
-| Radio mínimo junto al foco | 42 mm hasta 125 mm de altura | Con el foco que use |
-| Radio mínimo arriba | 30 mm | |
-| Radio máximo | 105 mm | Con el tamaño de su cama |
-| Inclinación de la pared | 54° desde la vertical | Con la pieza de prueba |
-| Pie | 55 % del ancho mayor | Que no se ladee al jalar el cable |
+| Capa 0.2, línea 0.6 | 45° | 50° | 55° | 60° | 65° |
+|---|---|---|---|---|---|
+| Qué tanto cuelga | 33 % | 40 % | 48 % | 58 % | 71 % |
 
-La MOD 02 y la MOD 05 del estudio se inclinan 58° y 61° en su punto más fuerte. A él le salen, así que los topes para clientes traen margen. No los subas sin una impresión que lo respalde.
-
-## El código del pedido
-
-`SK1-59JEM128-T4G3RY82-4HM907KX-8VQFW100-MQ`
-
-160 bits de diseño y 10 de control, escritos en un alfabeto sin I, L, O ni U. Los 10 bits de control atrapan una letra cambiada o dos volteadas: preferimos «ese código no es de una lámpara» a imprimir otra cosa.
-
-Si un día hace falta guardar algo más, como dos colores, se crea `SK2`. `SK1` no se toca, porque hay pedidos viejos que lo usan.
+Hoy está en 50 %, unos 56°. Las MOD 02 y 05 ya salen con 58° y 61°, así que hay margen, pero es teoría hasta imprimir la pieza.
 
 ## Agregar un color
 
-1. Una fila en `COLORES`: `plastico` es el filamento apagado. `luz` y `orilla` se toman con el gotero de una foto prendida, en el centro y en el borde de la pantalla.
-2. Los nuevos van **al final** de la lista. El código guarda la posición, no el nombre: si metes uno en medio, los pedidos viejos cambian de color.
-3. `node pruebas/motor.mjs`.
+Desde el panel, en Filamento. El código guarda el número del color, no su nombre: por eso los nuevos van siempre al final y ninguno se borra.
 
-Lo mismo aplica para texturas y bases.
+## Comprobarlo
 
-## Pieza de prueba, antes de la primera lámpara
-
-1. Mide el socket y cómo se agarra la pantalla a la base. Ese dato todavía no lo tenemos; `agujero: 40` es para un socket E27 común y puede cambiar.
-2. Imprime solo los primeros 25 mm de una lámpara. Sale en unos 20 o 30 minutos y dice si embona.
-3. Imprime una completa con la pared a 54°. Si sale limpia, el tope se queda. Si cuelga, bájalo a 48 y repite.
-4. Pésala y toma el tiempo. Ajusta `densidadPlastico`, `pared` y `caudal` en `mide()` hasta que coincidan.
-5. Déjala prendida cuatro horas con el foco que se vaya a vender y toca la pantalla por arriba y a los lados.
+| Comando | Qué revisa |
+|---|---|
+| `node pruebas/motor.mjs` | 330 trazos raros, códigos, piezas cerradas, precios y la de hoy. 5 segundos |
+| `node pruebas/laminar.mjs 30 0 96` | 30 lámparas por PrusaSlicer. Cambia el 0 para seguir con otras |
+| `node herramientas/muestrario.mjs dias.png 1 32 dias` | Las lámparas de los próximos 32 días |
