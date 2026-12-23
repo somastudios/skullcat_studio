@@ -326,13 +326,13 @@ const crc = (b) => {
   for (let i = 0; i < b.length; i++) c = TABLA[(c ^ b[i]) & 255] ^ (c >>> 8)
   return (c ^ 0xffffffff) >>> 0
 }
-/** Un zip sin comprimir: [{ nombre, datos }] → bytes. */
+/** Un zip sin comprimir: [{ nombre, datos, modo? }] → bytes. `modo`: los permisos en Mac y Linux, para lo que se abre con doble clic. */
 export function zip(archivos) {
   const texto = new TextEncoder()
   const partes = []
   const indice = []
   let o = 0
-  for (const { nombre, datos } of archivos) {
+  for (const { nombre, datos, modo } of archivos) {
     const n = texto.encode(nombre)
     const b = typeof datos === 'string' ? texto.encode(datos) : datos
     const s = crc(b)
@@ -357,6 +357,10 @@ export function zip(archivos) {
     c.setUint32(24, b.length, true)
     c.setUint16(28, n.length, true)
     c.setUint32(42, o, true)
+    if (modo) {
+      c.setUint16(4, 0x0314, true)
+      c.setUint32(38, ((0o100000 | modo) << 16) >>> 0, true)
+    }
     indice.push(new Uint8Array(c.buffer), n)
     o += 30 + n.length + b.length
   }

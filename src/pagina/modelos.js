@@ -3,7 +3,7 @@ import { ALTO_BASE, COLORES, altoDe } from '../../motor/index.js'
 import { app, cambiaMia, di, disenoDe, modeloDe, oye } from './app.js'
 import { abrePedido, alaCaja } from './pedido.js'
 import { abreFotos } from './fotos.js'
-import { HOJAS, enVivo, hojaDe, irA, marca, mideSecciones, rampa } from './coreografia.js'
+import { HOJAS, enVivo, hojaDe, irA, marca, mideSecciones, rampa, tine } from './coreografia.js'
 import { $, $$, cm, escapa, pesos, vibra } from './util.js'
 import { suena } from './sonido.js'
 
@@ -78,6 +78,7 @@ document.addEventListener('click', (e) => {
     $$('.tintas button', s).forEach((b) => ((b.tabIndex = b === t ? 0 : -1), b.setAttribute('aria-checked', b === t)))
     $('[data-cual]', s).textContent = nombreColor(t.dataset.color)
     pintaDe(s.id)
+    tine(s.id)
     if (enVivo(s.id)) di('cerca', s.id)
     suena.tope()
     vibra(6)

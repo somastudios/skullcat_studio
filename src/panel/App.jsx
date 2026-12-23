@@ -32,9 +32,9 @@ class Red extends Component {
   }
 }
 
-const MENU = [
-  ['hoy', 'Hoy'], ['pedidos', 'Pedidos'], ['cola', 'Impresora'], ['filamento', 'Filamento'], ['lamparas', 'Lámparas'], ['clientes', 'Clientes'], ['dinero', 'Dinero'], ['gato', 'El gato'], ['contenido', 'Contenido'], ['cobros', 'Cobros'], ['ajustes', 'Ajustes'],
-]
+/** Lo de diario a la vista. Lo que se usa una vez a la semana, o nunca, espera en «Más». */
+const DIARIO = [['hoy', 'Hoy'], ['pedidos', 'Pedidos'], ['cola', 'Impresora'], ['lamparas', 'Lámparas'], ['dinero', 'Dinero']]
+const RESTO = [['filamento', 'Filamento'], ['clientes', 'Clientes'], ['cobros', 'Cobros'], ['contenido', 'Contenido'], ['gato', 'El gato'], ['ajustes', 'Ajustes']]
 const PANTALLAS = { hoy: Hoy, pedidos: Pedidos, cola: Cola, filamento: Filamento, lamparas: Lamparas, clientes: Clientes, dinero: Dinero, gato: Gato, contenido: Contenido, cobros: Cobros, ajustes: Ajustes, venta: Venta }
 const ruta = () => {
   const [p, id] = location.hash.replace(/^#\/?/, '').split('/')
@@ -89,6 +89,7 @@ function Taller({ yo, alSalir }) {
   const [toast, setToast] = useState(null)
   const [pregunta, setPregunta] = useState(null)
   const [mas, setMas] = useState(false)
+  const [resto, setResto] = useState(false)
   const antes = useRef(null)
   const trae = useCallback(async () => {
     try {
@@ -147,13 +148,18 @@ function Taller({ yo, alSalir }) {
   const P = PANTALLAS[r.p]
   const urgen = mesa.pendientes.filter((x) => x.peso >= 60).length
   const cuenta = { hoy: urgen, pedidos: b.pedidos.filter((p) => p.estado === 'pagado' || (p.estado === 'nuevo' && p.forma === 'efectivo')).length, gato: b.disenos.filter((d) => !d.revisado).length }
+  const masCuenta = RESTO.reduce((n, [k]) => n + (cuenta[k] || 0), 0)
   const Liga = ({ k, t }) => <a href={`#/${k}`} aria-current={r.p === k ? 'page' : undefined}><Icono n={k} />{t}{cuenta[k] > 0 && <b className="cuantos">{cuenta[k]}</b>}</a>
   return (
     <Mesa.Provider value={mesa}>
       <aside className={mas ? 'abierto' : ''}>
         <a className="marca" href="#/hoy"><img src="../img/sello.svg" alt="" /><span>Skullcat<br />Studio</span></a>
         <a className="pildora" href="#/venta"><Icono n="mas" className="aro" t={34} />Venta</a>
-        <nav aria-label="Secciones">{MENU.map(([k, t]) => <Liga key={k} k={k} t={t} />)}</nav>
+        <nav aria-label="Secciones">{DIARIO.map(([k, t]) => <Liga key={k} k={k} t={t} />)}
+          {mas ? RESTO.map(([k, t]) => <Liga key={k} k={k} t={t} />) : <details className="resto" open={resto || RESTO.some(([k]) => k === r.p)} onToggle={(e) => setResto(e.currentTarget.open)}>
+            <summary><Icono n="puntos" />Más{masCuenta > 0 && <b className="cuantos">{masCuenta}</b>}</summary>
+            {RESTO.map(([k, t]) => <Liga key={k} k={k} t={t} />)}
+          </details>}</nav>
         <div className="abajo">
           <a href={sitio + (EJEMPLO ? '?ejemplo' : '')} target="_blank" rel="noopener"><Icono n="ojo" />Ver la página</a>
           {EJEMPLO ? <button type="button" onClick={() => haz(() => datos.reinicia(), 'El ejemplo empezó de nuevo.')}><Icono n="vuelta" />Empezar de nuevo</button> : <button type="button" onClick={alSalir}><Icono n="salir" />Salir</button>}

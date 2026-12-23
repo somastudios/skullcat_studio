@@ -10,7 +10,7 @@ import { botonTinta, nombreColor, parteDe } from './modelos.js'
 import { abreManda, empiezaDuo } from './manda.js'
 import { abrePedido, alaCaja } from './pedido.js'
 import { suena } from './sonido.js'
-import { $, $$, ancha, avisa, calma, cm, duracion, memoria, pesos, raiz, vibra } from './util.js'
+import { $, $$, avisa, calma, cm, duracion, memoria, pesos, raiz, vibra } from './util.js'
 import { ENCUADRE } from './encuadres.js'
 import { muestra, pintaPueblo, traeMotor } from './vivo.js'
 
@@ -227,9 +227,10 @@ app.cierraTaller = ({ foco = false } = {}) => {
 /** Deja la lámpara en medio de lo que no tapan los controles. */
 function acerca() {
   if (hoja.hidden || !app.cuaderno) return
-  const r = $('#panel').getBoundingClientRect()
-  if (ancha()) app.cuaderno.acerca({ x: r.left / 2, y: innerHeight * 0.52, alto: innerHeight * 0.74 })
-  else app.cuaderno.acerca({ x: innerWidth / 2, y: (r.top + 26) / 2, alto: Math.min(r.top - 40, innerWidth * 0.98) })
+  // lo que mide, no dónde va: mientras sube todavía no está en su lugar
+  if (app.cuaderno.lado === 'ancha') return app.cuaderno.acerca({ x: (innerWidth - hoja.offsetWidth) / 2 - 20, y: innerHeight * 0.52, alto: innerHeight * 0.7 })
+  const libre = innerHeight - hoja.offsetHeight
+  app.cuaderno.acerca({ x: innerWidth / 2, y: (libre + 16) / 2, alto: Math.min(libre - 34, innerWidth * 0.96) })
 }
 addEventListener('resize', () => setTimeout(acerca, 60))
 $('#ajusta').onclick = () => (hoja.hidden ? app.abreTaller() : app.cierraTaller({ foco: true }))

@@ -179,6 +179,11 @@ function acomodaFoco(A, d, T, focos) {
   return { ...f, sube: mejorTira.y, centro: mejorTira.y + mide * 0.6, largo: mide, escala: (f.radio + f.holgura) / Math.max(3, mejorTira.r) }
 }
 
+/** En florero, por textura: cuánto plástico gasta y cuánto tarda contra una lisa ideal. Se midió laminando las cinco del estudio y cuatro
+    más con el perfil oficial de la Centauri 2 y PETG translúcido (OrcaSlicer 2.3.2, que es el mismo motor de ElegooSlicer). Las que más
+    tardan son las de muchas vueltecitas: la boquilla no alcanza a agarrar velocidad. */
+const GASTO = { lisa: [0.89, 1.13], gajo: [0.96, 1.22], costilla: [1.07, 1.54], tejida: [1.01, 1.75], olas: [0.96, 1.31], panal: [0.91, 1.14], rombo: [0.92, 1.14] }
+
 /** Lo que pesa la base ya impresa: su volumen por lo macizo que la deja el laminador (medido con las cinco, a dos paredes y 12 %). */
 function pesaBase(tipo, R, H) {
   const plato = (r, alto) => Math.PI * Math.max(0, r * r - 400) * alto
@@ -199,9 +204,13 @@ export function planea(d, T = TOPES, focos = FOCOS) {
   const alto = c.y1 - c.y0
   const una = partes.length === 1
   const florero = una && !cambios && partes[0].m.o === 1 && partes[0].m.adentro <= 8 && partes[0].m.afuera <= 4 && !partes[0].m.islas && c.r[NV] > 12 && cuelloDe(d) === 0
-  const pared = florero ? 0.85 : T.pared
+  const pared = florero ? 0.8 : T.pared
+  // en florero la línea mide siempre lo mismo de ancho: lo que gasta es el camino, no qué tan acostada va la pared
+  const linea = florero ? pared : T.linea
+  const rapidez = florero ? T.velocidadFlorero || 55 : T.velocidad || 75
   const pasadas = florero ? 1 : Math.round(T.pared / T.linea)
-  const textura = d.textura === 'lisa' ? 1 : 1 + 0.35 * Math.min(1, (d.densidad * d.relieve) / 160)
+  const textura = florero ? GASTO[d.textura]?.[0] || 1 : d.textura === 'lisa' ? 1 : 1 + 0.35 * Math.min(1, (d.densidad * d.relieve) / 160)
+  const tarda = florero ? (GASTO[d.textura]?.[1] || 1.3) / textura : 1
   const avisos = []
 
   const piezas = partes.map(({ a, b, m }) => {
@@ -222,7 +231,7 @@ export function planea(d, T = TOPES, focos = FOCOS) {
       const za = m.o === 1 ? Math.min(c.y[j], c.y[j + 1]) - y0 : y1 - Math.max(c.y[j], c.y[j + 1])
       const zb = m.o === 1 ? Math.max(c.y[j], c.y[j + 1]) - y0 : y1 - Math.min(c.y[j], c.y[j + 1])
       const ds = Math.hypot(c.r[j + 1] - c.r[j], c.y[j + 1] - c.y[j])
-      const area = vuelta[j] * Math.max(ds, (vuelo[j] > 1 ? 1 : 0) * (zb - za) * vuelo[j])
+      const area = vuelta[j] * (florero ? zb - za : Math.max(ds, (vuelo[j] > 1 ? 1 : 0) * (zb - za) * vuelo[j]))
       volumen += area * pared * textura
       if (!dificil[j]) peor = Math.max(peor, vuelo[j])
       const pide = dificil[j] ? 0.12 : (T.linea * T.encima) / Math.max(0.01, vuelo[j])
@@ -242,9 +251,9 @@ export function planea(d, T = TOPES, focos = FOCOS) {
     for (let q = 0; q < mm; q++) {
       const h = capa[q]
       const n = 1 / h
-      const v = Math.min(T.velocidad || 75, (T.caudal || 9) / (T.linea * h))
+      const v = Math.min(rapidez, (T.caudal || 9) / (linea * h))
       capas += n
-      segundos += Math.max(recorrido[q] * n / v, n * (T.segundosPorCapa || 6)) + n * 0.7
+      segundos += Math.max((recorrido[q] * n * tarda) / v, n * (T.segundosPorCapa || 6)) + n * 0.7
     }
     const soporte = m.adentro > 8 || m.afuera > 4 || m.islas > 0
     if (soporte) volumen *= 1.18

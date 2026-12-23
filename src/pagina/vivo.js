@@ -2,7 +2,7 @@
    Las de las demás hojas ya vienen en la foto. Esta es la que dibujas tú, o una nueva que haya subido el estudio, así que se imprime
    aquí mismo. Su motor pesa más que toda la página, y por eso se trae hasta que hace falta. */
 import { app, di, disenoDe, oye } from './app.js'
-import { PUEBLO, enVivo, luz, rampa } from './coreografia.js'
+import { PUEBLO, enVivo, luz, rampa, tine } from './coreografia.js'
 import { $, calma, espera, kiosco, manual, pide, raiz } from './util.js'
 
 const lienzo = $('#escena')
@@ -52,7 +52,10 @@ export function sigueAlCuaderno(q) {
   }
 }
 const colorDe = (d) => rampa(d.colores[Math.floor((d.colores.length - 1) / 2)])
-export const pintaPueblo = (d, op) => app.cuaderno?.color(PUEBLO, d ? colorDe(d) : 'blanco', op)
+export function pintaPueblo(d, op) {
+  app.cuaderno?.color(PUEBLO, d ? colorDe(d) : 'blanco', op)
+  if (app.aqui === 'tuya') tine()
+}
 
 /** Pone una lámpara sobre la hoja. `nace`: sale desde la base en lugar de cambiar de forma. */
 export async function muestra(d, { ms = 900, segundos = 1.2, ya = false } = {}) {

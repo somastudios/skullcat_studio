@@ -2,7 +2,7 @@
    Cada parada es una hoja, o una lámpara nueva del estudio en la hoja del pueblo. El scroll dice en cuál vas y la hoja persigue al dedo.
    Si lo sueltas a medias, acaba de voltearse sola hacia donde ibas: nunca se queda nadie viendo una hoja parada. */
 import { HOJAS } from '../cuaderno/index.js'
-import { RAMPAS, rampaDe } from '../cuaderno/tinte.js'
+import { RAMPAS, rampaDe, tono } from '../cuaderno/tinte.js'
 import { app, di, disenoDe, modeloDe, oye } from './app.js'
 import { suena } from './sonido.js'
 import { $, $$, ancha, calma, raiz, tope, vibra } from './util.js'
@@ -29,6 +29,14 @@ export function rampa(id) {
   if (RAMPAS[id]) return id
   const c = app.tienda?.colores.find((x) => x.id === id)
   return c?.plastico ? rampaDe(c.plastico) : 'naranja'
+}
+
+/** Las pestañas, la etiqueta del precio y las letras agarran la luz de la lámpara que estás viendo. */
+const DE_FIJO = { portada: 'naranja', caja: 'naranja' }
+export function tine(id = app.aqui) {
+  const c = rampa(DE_FIJO[id] || (id === 'tuya' ? (app.dibujada && app.mio.colores[0]) || 'blanco' : app.elegido[id]) || 'naranja')
+  const r = RAMPAS[c] || c
+  ;[0.3, 0.46, 0.72, 0.9].forEach((t, i) => raiz.style.setProperty('--t' + (i + 1), tono(r, t)))
 }
 
 export function mideSecciones() {
@@ -83,6 +91,7 @@ function entra(id, { ya = false } = {}) {
   t.dataset.va = id === 'portada' || id === 'tuya' || id === 'caja' ? id : esLampara(id) ? 'lamparas' : 'fuera'
   for (const f of $$('.ficha', t)) f.classList.toggle('va', f.id === id)
   marca(id)
+  tine(id)
   const m = modeloDe(id)
   if (id !== 'tuya' && de === 'tuya') app.cierraTaller?.()
   if (m || id === 'tuya') di('cerca', id)

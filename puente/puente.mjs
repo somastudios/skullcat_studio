@@ -92,7 +92,7 @@ export class Puente {
     const l = encuentra(this.c.laminador)
     if (!l) throw new Error('No hay laminador en esta computadora. Instala ElegooSlicer.')
     const nombre = `${o.folio}-${o.nombre.replace(/[^\w]+/g, '-')}-${o.orden}`
-    const g = await lamina(f, { carpeta: this.carpeta, nombre, laminador: l, perfiles: this.c.perfiles })
+    const g = await lamina(f, { carpeta: this.carpeta, nombre, laminador: l, perfiles: this.c.perfiles, filamento: this.c.filamento })
     const capas = (g.toString('latin1').match(/^;LAYER_CHANGE|^; ?CHANGE_LAYER|^;LAYER:/gm) || []).length
     // cada color del archivo, en el lugar donde está puesto. Sin CANVAS o de un color, va vacío y usa el que esté
     const ranuras = f.colores.map((c) => o.ranuras?.[c])

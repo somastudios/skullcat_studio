@@ -626,7 +626,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     } else U.uOnda.value.z = -1
     // antes de tiempo, dibujar detendría la página hasta que la tarjeta termine de compilar. El papel ya se ve: es el fondo
     if (!yaCompilo) return alPintar(api)
-    polvo.visible = an.dia < 0.6 && an.luz > 0.05 && !quieto
+    polvo.visible = (!sitio || !solo) && an.dia < 0.6 && an.luz > 0.05 && !quieto
     capa?.antes(camara, { W, H, dpr: k })
     foto.pinta(escena, camara, { escala: e, florece: compas.florece * (onda ? 1 : (1 - an.dia) * tope(an.luz * 1.4, 0, 1)), fondo: solo ? piso : 1 })
     if (!callado) alPintar(api)
