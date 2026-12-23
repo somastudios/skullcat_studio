@@ -10,6 +10,7 @@ import { mini } from './lamina.js'
 import { fotoDe, nombreColor } from './modelos.js'
 import { suena } from './sonido.js'
 import { $, $$, ancha, avisa, calma, escapa, espera, memoria, pesos, uuid, vibra } from './util.js'
+import { ligaSigue } from '../comun/ligas.js'
 
 const d = $('#pedido')
 let caja = (memoria.lee('caja', []) || []).filter((x) => x && (x.modelo || x.codigo))
@@ -212,7 +213,7 @@ d.addEventListener('submit', async (e) => {
 
 /** Cae el sello. */
 async function listo(r) {
-  const liga = new URL(`sigue/?t=${r.token}`, location.href.split(/[?#]/)[0]).href
+  const liga = ligaSigue(r.token)
   const primera = vivos()[0]
   memoria.pon('pedidos', [{ folio: r.folio, token: r.token }, ...(memoria.lee('pedidos', []) || [])].slice(0, 12))
   d.innerHTML = `<button class="cierra" type="button" aria-label="Cerrar" data-cierra>×</button>

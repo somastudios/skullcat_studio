@@ -1,0 +1,91 @@
+/* La página y el panel, juntos. Los dos corren el negocio de ejemplo en este navegador, así que lo que se pide de un lado
+   cae del otro de verdad: aquí no se actúa nada, solo se ve pasar la luz por el cable. */
+import './presenta.css'
+
+const $ = (s) => document.querySelector(s)
+const LLAVE = 'skullcat-ejemplo-4'
+const raiz = document.body.dataset.raiz
+const IND = import.meta.env.VITE_INDICE || ''
+const gente = $('#lado-gente iframe')
+const estudio = $('#lado-estudio iframe')
+gente.src = `${raiz}${IND}?ejemplo`
+estudio.src = `${raiz}panel/${IND}?ejemplo#/hoy`
+
+// ── Las dos pantallas a su tamaño de verdad, encogidas para que quepan ──
+const JUNTOS = matchMedia('(min-width: 1060px)')
+function acomoda() {
+  const caja = $('.pantalla')
+  const c = $('.celular')
+  if (!JUNTOS.matches) {
+    for (const f of [gente, estudio]) f.style.cssText = ''
+    return
+  }
+  for (const [d, f, w] of [[c, gente, 390], [caja, estudio, Math.max(1120, caja.clientWidth)]]) {
+    const k = d.clientWidth / w
+    f.style.cssText = `width:${w}px;height:${d.clientHeight / k}px;transform:scale(${k})`
+  }
+  // el cable va de la base de la lámpara al panel
+  const s = $('#cable')
+  const m = $('main').getBoundingClientRect()
+  const a = c.getBoundingClientRect()
+  const b = caja.getBoundingClientRect()
+  const [x0, y0, x1, y1] = [a.right - m.left - 8, a.top - m.top + a.height * 0.7, b.left - m.left + 8, b.top - m.top + b.height * 0.52]
+  s.setAttribute('viewBox', `0 0 ${m.width} ${m.height}`)
+  const d = `M${x0} ${y0}C${x0 + 70} ${y0 + 60} ${x1 - 90} ${y1 + 110} ${x1} ${y1}`
+  for (const p of s.children) p.setAttribute('d', d)
+  const n = s.lastElementChild.getTotalLength()
+  s.style.setProperty('--n', n)
+}
+addEventListener('resize', acomoda)
+JUNTOS.addEventListener('change', acomoda)
+document.fonts.ready.then(acomoda)
+acomoda()
+
+// ── Lo que cae ──
+const lee = () => {
+  try {
+    return JSON.parse(localStorage.getItem(LLAVE))?.pedidos || []
+  } catch {
+    return []
+  }
+}
+let vistos = null
+function revisa() {
+  const P = lee()
+  if (!P.length) return
+  const pagados = P.filter((p) => p.origen === 'pagina' && !p.ejemplo && (p.estado !== 'nuevo' || p.forma === 'efectivo' || p.pagos.length))
+  if (!vistos) return void (vistos = new Set(pagados.map((p) => p.id)))
+  const n = pagados.find((p) => !vistos.has(p.id))
+  if (!n) return
+  vistos.add(n.id)
+  cae(n)
+}
+function cae(p) {
+  const t = p.partidas[0]
+  const n = t.nombre
+  $('#cayo').textContent = n === 'Sin nombre' ? '¡cayó una lámpara nueva!' : `¡cayó ${/^(la|el|los|las|mi|una?) /i.test(n) ? n[0].toLowerCase() + n.slice(1) : 'la ' + n}!`
+  for (const e of [$('#cable'), $('.pantalla'), $('#cayo'), $('nav [data-lado=estudio]')]) {
+    e.classList.remove('va')
+    void e.getBoundingClientRect()
+    e.classList.add('va')
+  }
+  navigator.vibrate?.([60, 50, 60])
+}
+if (typeof BroadcastChannel !== 'undefined') new BroadcastChannel(LLAVE).onmessage = () => setTimeout(revisa, 60)
+addEventListener('storage', revisa)
+setInterval(revisa, 1500)
+
+// ── En el celular se ve un lado a la vez ──
+document.body.dataset.lado = 'gente'
+document.querySelectorAll('[data-lado]').forEach((b) => b.tagName === 'BUTTON' && (b.onclick = () => {
+  document.body.dataset.lado = b.dataset.lado
+  document.querySelectorAll('nav button').forEach((x) => x.setAttribute('aria-pressed', x === b))
+  if (b.dataset.lado === 'estudio') b.classList.remove('va')
+}))
+$('#otra-vez').onclick = () => {
+  for (const k of Object.keys(localStorage)) if (k.startsWith('skullcat-') || k.startsWith('sk-')) localStorage.removeItem(k)
+  vistos = null
+  gente.contentWindow.location.reload()
+  estudio.contentWindow.location.reload()
+}
+window.listo = true

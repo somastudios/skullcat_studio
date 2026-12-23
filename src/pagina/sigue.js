@@ -7,6 +7,7 @@ import { crea } from '../escena/index.js'
 import { alumbra, buscaLetras } from './letras.js'
 import { bancos } from './banco.js'
 import { $, ancha, avisa, calma, duracion, escapa, manual, pesos, pide } from './util.js'
+import { ligaInicio } from '../comun/ligas.js'
 
 const token = pide.get('t')
 const main = $('#contenido')
@@ -73,7 +74,7 @@ function pinta() {
       ${pagable && p.forma === 'mercadopago' ? `<button class="sello grande" type="button" id="pagar">Pagar ${pesos(falta)}</button>` : ''}
       ${pagable && p.forma === 'transferencia' ? `<p>Transfiere <b>${pesos(falta)}</b> y mándanos la foto del comprobante.</p>${bancos(p)}<label class="sello grande boton" for="comprobante">Subir el comprobante<input type="file" id="comprobante" accept="image/*,application/pdf"></label>` : ''}
       <dl class="cuenta"><dt>${p.pagado >= p.total ? 'Pagaste' : 'Total'}</dt><dd>${pesos(p.total)}</dd>${p.pagado && p.pagado < p.total ? `<dt>Falta</dt><dd>${pesos(falta)}</dd>` : ''}${p.prometido && !['entregado', 'cancelado', 'en_camino'].includes(p.estado) ? `<dt>A más tardar</dt><dd>${fecha(p.prometido)}</dd>` : ''}</dl>
-      <div class="fila"><button class="raya" type="button" id="compartir">Compartir cómo va</button><a class="liga" href="../">Hacer otra</a></div>
+      <div class="fila"><button class="raya" type="button" id="compartir">Compartir cómo va</button><a class="liga" href="${ligaInicio()}">Hacer otra</a></div>
       ${EJEMPLO ? '<p class="chico">Esto es un ejemplo: no se cobra ni se imprime nada.</p>' : ''}</div>`
   if (html === puesto) return
   puesto = html
@@ -106,7 +107,7 @@ function ponLampara() {
 async function trae() {
   try {
     const q = await datos.sigue(token)
-    if (!q) return (main.innerHTML = '<div class="dice"><h1>Ese pedido no está.</h1><p>Revisa que la liga esté completa.</p><div class="fila"><a class="sello" href="../">Ir al inicio</a></div></div>')
+    if (!q) return (main.innerHTML = '<div class="dice"><h1>Ese pedido no está.</h1><p>Revisa que la liga esté completa.</p><div class="fila"><a class="sello" href="' + ligaInicio() + '">Ir al inicio</a></div></div>')
     p = q
     if (cual >= p.partidas.length) cual = 0
     const va = p.partidas.findIndex((x) => x.imprimiendo)

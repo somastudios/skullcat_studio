@@ -10,6 +10,7 @@ import { etiqueta } from '../etiqueta.js'
 import { Lampara3D } from '../Lampara3D.jsx'
 import { deja } from '../logica.js'
 import { Boton, Cajon, Campo, Icono, Medidor, Mini, Selector, Tinta, Vacio, centavos, cerca, cuando, dia, dura, guarda, hora, pesos } from '../piezas.jsx'
+import { ligaSigue } from '../../comun/ligas.js'
 
 const limpio = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 export function Pedidos() {
@@ -109,7 +110,7 @@ export function DetallePedido() {
 
         <section><h2>Notas del taller</h2><Campo valor={p.nota_taller} filas={2} aria-label="Notas del taller" placeholder="Solo las ve el equipo" onListo={(v) => haz(() => datos.anotaPedido(p.id, { nota_taller: v }))} /></section>
         <section><h2>Lo que ha pasado</h2><ol className="historial">{[...p.historial].reverse().map((h) => <li key={h.id}><span>{QUE[h.que] || h.que}{h.detalle && !['nuevo'].includes(h.que) ? `. ${h.detalle}` : ''}</span><time>{dia(h.creado_en)}, {hora(h.creado_en)}</time></li>)}</ol></section>
-        <div className="fila"><Boton tipo="chico" onClick={() => window.open(`${sitio}sigue/?t=${p.token}${b.demo ? '&ejemplo' : ''}`, '_blank', 'noopener')} icono="ojo">Lo que ve el cliente</Boton>{!['entregado', 'cancelado', 'en_camino'].includes(p.estado) && <Boton tipo="chico peligro" onClick={() => A.cancela(p)}>Cancelar pedido</Boton>}</div>
+        <div className="fila"><Boton tipo="chico" onClick={() => window.open(ligaSigue(p.token, { mas: b.demo ? '&ejemplo' : '' }), '_blank', 'noopener')} icono="ojo">Lo que ve el cliente</Boton>{!['entregado', 'cancelado', 'en_camino'].includes(p.estado) && <Boton tipo="chico peligro" onClick={() => A.cancela(p)}>Cancelar pedido</Boton>}</div>
       </div>
     </Cajon>
   )

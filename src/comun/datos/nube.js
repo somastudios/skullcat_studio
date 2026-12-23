@@ -1,5 +1,6 @@
 /* La página habla con Supabase sin librería: unas cuantas llamadas y ya */
 import { NUBE } from '../config.js'
+import { raizDe } from '../ligas.js'
 
 class Fallo extends Error {}
 const espera = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -34,7 +35,7 @@ async function pide(ruta, cuerpo, { intentos = 1, ms = 15000 } = {}) {
 const rpc = (f, a, o) => pide('/rest/v1/rpc/' + f, a, o)
 const servidor = (accion, a, o) => pide('/functions/v1/tienda', { accion, ...a }, o)
 /** La raíz del sitio, para que Mercado Pago sepa a dónde regresar. */
-const sitio = () => location.href.split(/[?#]/)[0].replace(/(?:(?:sigue|l|panel)\/)?(?:index\.html)?$/, '')
+const sitio = () => raizDe()
 
 export const pagina = {
   tienda: () => rpc('tienda', {}, { intentos: 2 }),

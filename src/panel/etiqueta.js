@@ -2,9 +2,10 @@
 import qrcode from 'qrcode-generator'
 import * as L from '../../motor/index.js'
 import { mini } from '../pagina/lamina.js'
+import { ligaSigue } from '../comun/ligas.js'
 
 export function etiqueta(p, x, sitio) {
-  const liga = `${sitio}sigue/?t=${p.token}`
+  const liga = ligaSigue(p.token, { raiz: sitio })
   const qr = qrcode(0, 'M')
   qr.addData(liga)
   qr.make()

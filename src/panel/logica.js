@@ -2,6 +2,7 @@
    Son cuentas puras sobre los datos, sin pantalla: se prueban en pruebas/panel.mjs */
 import * as L from '../../motor/index.js'
 import { ABIERTOS, debe, inicioSemana, pagado, piezasDe } from '../comun/reglas.js'
+import { ligaSigue } from '../comun/ligas.js'
 
 const DIA = 864e5
 export const dias = (t, ahora = Date.now()) => (ahora - new Date(t).getTime()) / DIA
@@ -116,7 +117,7 @@ const llena = (t, x) => t.replace(/\{(\w+)\}/g, (_, k) => x[k] ?? '')
 export function mensaje(b, tipo, p, sitio) {
   const c = p.cliente
   const texto = llena(b.ajustes.mensajes[tipo] || '', {
-    nombre: c.nombre.split(' ')[0], folio: p.folio, liga: `${sitio}sigue/?t=${p.token}`, lampara: p.partidas[0]?.nombre || '', paqueteria: p.paqueteria || 'la paquetería', guia: p.guia || '', meses: Math.max(1, Math.round(dias(p.entregado_en || p.creado_en) / 30)),
+    nombre: c.nombre.split(' ')[0], folio: p.folio, liga: ligaSigue(p.token, { raiz: sitio }), lampara: p.partidas[0]?.nombre || '', paqueteria: p.paqueteria || 'la paquetería', guia: p.guia || '', meses: Math.max(1, Math.round(dias(p.entregado_en || p.creado_en) / 30)),
   }).replace(/\s+([.,])/g, '$1')
   return { texto, liga: `https://wa.me/52${c.telefono}?text=${encodeURIComponent(texto)}`, tipo, pedido: p }
 }
@@ -166,7 +167,8 @@ export function hoy(b, ahora = new Date(), { historia = null } = {}) {
 /** Una frase que lee los números antes de enseñarlos. */
 export function lectura(b, H, C, ahora = new Date()) {
   const n = H.filter((x) => x.peso >= 60).length
-  const saluda = ahora.getHours() < 12 ? 'Buenos días' : ahora.getHours() < 19 ? 'Buenas tardes' : 'Buenas noches'
+  const h = ahora.getHours()
+  const saluda = h >= 5 && h < 12 ? 'Buenos días' : h >= 12 && h < 19 ? 'Buenas tardes' : 'Buenas noches'
   if (!b.pedidos.length) return `${saluda}. Todavía no hay pedidos, el primero va a caer aquí.`
   const hoyTermina = C.piezas.filter((z) => z.termina.toDateString() === ahora.toDateString()).length + (C.viva ? 1 : 0)
   const cola_ = C.piezas.length || C.viva ? `La impresora ${hoyTermina ? `alcanza a sacar ${hoyTermina === 1 ? 'una pieza' : `${hoyTermina} piezas`} hoy` : 'ya no termina nada hoy'}` : 'La impresora está libre'

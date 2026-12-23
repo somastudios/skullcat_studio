@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Skullcat Studio, de los dos lados</title>
+<meta name="description" content="La página y el panel del estudio, juntos y en vivo.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17100b">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../img/sello.svg" type="image/svg+xml">
+<style>body{background:#17100b}</style>
+</head>
+<body data-raiz="../">
+<header>
+  <img src="../img/sello.svg" alt="" width="58" height="50">
+  <h1>Dibújala de este lado, cae del otro.</h1>
+  <p>En el celular está la página, como la ve la gente. En la otra pantalla, el panel del estudio. Pide una lámpara y mira lo que pasa.</p>
+</header>
+<main>
+  <section id="lado-gente" aria-labelledby="t-gente"><h2 id="t-gente">La página</h2><div class="celular"><iframe title="La página de Skullcat Studio" allow="microphone; clipboard-write; fullscreen"></iframe></div></section>
+  <svg id="cable" aria-hidden="true"><path class="sombra"/><path class="hilo"/><path class="luz"/></svg>
+  <section id="lado-estudio" aria-labelledby="t-estudio"><h2 id="t-estudio">El panel del estudio</h2><div class="pantalla"><iframe title="El panel del estudio" allow="clipboard-write; fullscreen"></iframe></div><p id="cayo" role="status"></p></section>
+</main>
+<nav aria-label="Qué lado ver"><button type="button" data-lado="gente" aria-pressed="true">La página</button><button type="button" data-lado="estudio" aria-pressed="false">El panel<i></i></button></nav>
+<p class="nota">Es un ejemplo: los clientes y los pedidos son inventados, no se cobra nada y todo se queda en este navegador. <button type="button" id="otra-vez">Empezar de nuevo</button></p>
+<script type="module" src="/src/presenta/presenta.js"></script>
+</body>
+</html>

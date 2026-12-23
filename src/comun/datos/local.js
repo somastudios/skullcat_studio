@@ -5,6 +5,7 @@ import { reparo } from '../palabras.js'
 import * as L from '../../../motor/index.js'
 import { AJUSTES, COBROS, DEL_ESTUDIO } from './de-fabrica.js'
 import { ABIERTOS, inicioSemana, pagado, piezasDe, puede } from '../reglas.js'
+import { ligaSigue } from '../ligas.js'
 
 const LLAVE = 'skullcat-ejemplo-4'
 const uuid = () => crypto.randomUUID?.() || Math.random().toString(16).slice(2).padEnd(32, '0')
@@ -174,7 +175,7 @@ export const pagina = {
     const p = creaPedido({ ...x, origen: 'pagina' })
     guarda()
     const r = paraQuienPide(p)
-    if (p.forma === 'mercadopago') r.cobro = { url: new URL(`sigue/?t=${p.token}&pago=prueba&ejemplo`, location.href.split(/[?#]/)[0].replace(/sigue\/$/, '')).href }
+    if (p.forma === 'mercadopago') r.cobro = { url: ligaSigue(p.token, { mas: '&pago=prueba&ejemplo' }) }
     return lento(r)
   },
   async paga(token) {

@@ -6,6 +6,7 @@ import { Boton, Campo, Icono, Pregunta, Vacio } from './piezas.jsx'
 import { Hoy } from './pantallas/Hoy.jsx'
 import { DetallePedido, Pedidos } from './pantallas/Pedidos.jsx'
 import { Cola } from './pantallas/Cola.jsx'
+import { raizDe } from '../comun/ligas.js'
 
 const Filamento = lazy(() => import('./pantallas/Filamento.jsx'))
 const Lamparas = lazy(() => import('./pantallas/Lamparas.jsx'))
@@ -20,7 +21,7 @@ const Venta = lazy(() => import('./pantallas/Venta.jsx'))
 const Mesa = createContext(null)
 /** Todo lo que una pantalla necesita: los datos, cómo cambiarlos y a dónde ir. */
 export const useMesa = () => useContext(Mesa)
-export const sitio = new URL('../', location.href.split(/[?#]/)[0].replace(/index\.html$/, '')).href
+export const sitio = raizDe()
 
 /** Si una pantalla truena, se queda ella sola: las demás siguen sirviendo. */
 class Red extends Component {
