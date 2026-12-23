@@ -284,25 +284,26 @@ def lee(id):
     G = np.concatenate([G, G[:, :1]], 1); return G, np.concatenate([piel, piel[:, :1]], 1)
 def puntos(G, A): return np.stack([G[..., 0], -G[..., 2], G[..., 1] + A], -1).reshape(-1, 3).astype(np.float32)
 MALLAS = {}
-def pared(id, A):
-    if (id, A) in MALLAS: return MALLAS[id, A]
-    G, piel = lee(id); m = NU + 1
-    i, j = np.meshgrid(np.arange(NU), np.arange(NV - 1)); a = (j * m + i).ravel()
-    U, H = np.meshgrid(np.arange(m) / NU, np.arange(NV) / (NV - 1))
+def pared(id, A, cada=1):
+    """`cada`: de cuántos en cuántos puntos se toma. Para las que salen chicas en el cuadro sobra con la mitad."""
+    if (id, A, cada) in MALLAS: return MALLAS[id, A, cada]
+    G, piel = lee(id); G, piel = G[::cada, ::cada], piel[::cada, ::cada]; nv, m = piel.shape
+    i, j = np.meshgrid(np.arange(m - 1), np.arange(nv - 1)); a = (j * m + i).ravel()
+    U, H = np.meshgrid(np.arange(m) / (m - 1), np.arange(nv) / (nv - 1))
     me = malla('Pared ' + id, puntos(G, A), np.stack([a, a + m, a + m + 1, a + 1], 1), np.stack([U.ravel(), H.ravel()], 1))
     me.attributes.new('piel', 'FLOAT', 'POINT').data.foreach_set('value', piel.ravel())
     me.attributes.new('altura', 'FLOAT', 'POINT').data.foreach_set('value', (G[..., 1] / G[..., 1].max()).ravel().astype(np.float32))
-    MALLAS[id, A] = me; return me
+    MALLAS[id, A, cada] = me; return me
 
 class Lampara:
     """Una lámpara completa, lista para prenderse."""
-    def __init__(self, nombre, id, color=None, x=0.0, cable=False, sobre=None):
+    def __init__(self, nombre, id, color=None, x=0.0, cable=False, sobre=None, cada=1):
         self.l = l = dict(E['lamparas'][id]); color = E['colores'][color] if color else l['color']
         A = l['altoBase']; R = l['pie']; tipo = l['base']
         if sobre: b = E['lamparas'][sobre]; A, R, tipo = b['altoBase'], b['pie'], b['base'] # otra pantalla en la misma base
         self.A = A; f = l['foco']; l['cy'] = A + min(f['centro'] / 100, l['alto'] * .72)
         self.mat = mat_pantalla(nombre, l, color, x)
-        self.pantalla = objeto('Pantalla ' + nombre, pared(id, A), self.mat); piezas = [self.pantalla] + base(tipo, R, A)
+        self.pantalla = objeto('Pantalla ' + nombre, pared(id, A, cada), self.mat); piezas = [self.pantalla] + base(tipo, R, A)
         r0 = self.r0 = l['linea'][0][0]; self.piso = objeto('Piso', torno([(.001, A + .001), (r0 + .03, A + .001), (r0 + .03, A - .012), (.001, A - .012)]), mat_oscuro()); piezas.append(self.piso) # la luz no se sale por abajo
         sube = A + f['sube'] / 100; self.mfoco = mat_foco(nombre, sube + .27)
         p = [(.001, .02), (.135, .02)] + FOCOS[f['id']]; F = []
@@ -461,7 +462,7 @@ class Fila(Plano):
         for i, c in enumerate(LETRAS): d.text(((equis(i) - x0) * k, h * k * .5), c, font=fu, fill=255, anchor='mm')
         ruta = os.path.join(DATOS, 'rotulo.png'); im.save(ruta)
         self.papel = hoja(dict(ruta=ruta, x0=x0, w=w, y0=y0, h=h), -34, 11, 24)[1]
-        self.L = [Lampara(f'{c}{i}', id, color, equis(i)) for i, (c, (id, color)) in enumerate(zip(LETRAS, FILA))]
+        self.L = [Lampara(f'{c}{i}', id, color, equis(i), cada=2) for i, (c, (id, color)) in enumerate(zip(LETRAS, FILA))]
         self.u = Lampara('ultima', 'primera', None, 0, cable=True)
         # la última cambia de forma: todas comparten la cuadrícula, así que una se vuelve otra vértice por vértice
         self.F = []
@@ -569,7 +570,7 @@ def rinde(toma, plano, lista, O):
         listo = os.path.join(carpeta, f'{f:04d}.png')
         if os.path.exists(listo) and not O.otra_vez: continue
         t0 = time.time(); P.vive(f); sc.frame_set(f); tmp = os.path.join(carpeta, f'_{f:04d}.exr'); r.filepath = tmp
-        if O.final: r.resolution_percentage, c.samples = (100, 26) if plano == 'fila' and f >= 106 else (80, 14)
+        if O.final: r.resolution_percentage, c.samples = (100, 26) if plano == 'fila' and f >= 106 else (80, 12) if plano in ('anillos', 'boquilla') else (70, 11)
         bpy.ops.render.render(write_still=True)
         w, h = (t['ancho'], t['alto']) if O.final else (int(t['ancho'] * O.escala / 100), int(t['alto'] * O.escala / 100))
         Image.fromarray(revela(tmp, f, P, w, h)).save(listo); os.remove(tmp); print(f'{toma} {plano} {f}: {time.time() - t0:.1f} s', flush=True)

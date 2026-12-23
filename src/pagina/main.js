@@ -79,6 +79,7 @@ ponTienda(cache && !EJEMPLO ? cache : DE_FABRICA)
 // ── La escena ──
 app.escena = pide.has('sin3d') ? null : crea($('#escena'), {
   quieto: calma,
+  conPolilla: !kiosco,
   manual: manual || pide.has('a-mano'), // a-mano: para revisar las animaciones cuadro por cuadro
   detalle: (navigator.hardwareConcurrency || 4) <= 4 && !ancha() ? 0.5 : 1,
   alPintar(e) {
@@ -124,6 +125,7 @@ const agarrable = (e) => (e.target.closest("[data-va='lamparas'] .escenario, .hu
 addEventListener('pointerdown', (e) => agarrable(e) && (agarre = { x: e.clientX, y: e.clientY, x0: e.clientX, t: e.timeStamp, t0: e.timeStamp, v: 0 }))
 addEventListener('pointermove', (e) => {
   if (!app.escena) return
+  app.escena.espanta(e.clientX, e.clientY)
   if (agarre) {
     const dx = e.clientX - agarre.x
     agarre.v = agarre.v * 0.6 + ((dx * 0.011) / Math.max(0.004, (e.timeStamp - agarre.t) / 1000)) * 0.4
@@ -292,5 +294,5 @@ const entra = () => (document.hidden ? document.addEventListener('visibilitychan
 setTimeout(entra, 2500)
 oye('nacio', () => cuenta('dibuja'))
 void suena
-window.demo = { app, L, repon, luz, ya: () => app.escena?.ya() }
+window.demo = { app, L, repon, luz, irA, ya: () => app.escena?.ya() }
 window.listo = true

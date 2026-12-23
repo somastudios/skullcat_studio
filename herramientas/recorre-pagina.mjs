@@ -6,19 +6,19 @@ const { chromium } = createRequire(import.meta.url)('playwright')
 const [carpeta, medida = '390x844', solo = ''] = process.argv.slice(2)
 const [width, height] = medida.split('x').map(Number)
 mkdirSync(carpeta, { recursive: true })
-const ve = (s, mas = 0) => `document.querySelector('${s}').scrollIntoView({behavior:'instant'}); scrollBy({top:innerHeight*${mas},behavior:'instant'});`
+const ve = (id) => `demo.irA('${id}', { ya: true });`
 const PARADAS = {
   portada: '',
   nacida: `demo.app.mio=demo.L.PRIMERA; demo.app.dibujada=true; demo.nace?.()`,
-  mod01: ve('#mod-01', 0.1), mod03: ve('#mod-03', 0.1), mod05: ve('#mod-05', 0.1), hoy: ve('#hoy', 0.12),
-  taller: ve('#taller', 0.16),
-  color: ve('#taller', 0.16) + `document.querySelector('#l-color').click();`,
-  textura: ve('#taller', 0.16) + `document.querySelector('#l-textura').click();`,
+  mod01: ve('mod-01'), mod03: ve('mod-03'), mod05: ve('mod-05'), hoy: ve('hoy'),
+  taller: ve('taller'),
+  color: ve('taller') + `document.querySelector('#l-color').click();`,
+  textura: ve('taller') + `document.querySelector('#l-textura').click();`,
   gato: `scrollTo({top:document.querySelector('#gato').offsetTop+innerHeight*1.5,behavior:'instant'});`,
-  llega: ve('#llega'),
+  llega: `document.querySelector('#llega').scrollIntoView({behavior:'instant'});`,
   dudas: `document.querySelector('#dudas, details')?.scrollIntoView({behavior:'instant'});`,
   pie: `scrollTo({top:document.body.scrollHeight,behavior:'instant'});`,
-  pedido: ve('#taller', 0.16) + `await new Promise(r=>setTimeout(r,400)); document.querySelector('#pedir').click();`,
+  pedido: ve('taller') + `await new Promise(r=>setTimeout(r,400)); document.querySelector('#pedir').click();`,
 }
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const p = await b.newPage({ viewport: { width, height }, hasTouch: width < 800, isMobile: width < 800 })

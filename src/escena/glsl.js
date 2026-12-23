@@ -146,6 +146,9 @@ export const PANTALLA_F = /* glsl */ `
     float ladoN = adentro > .5 ? -1. : 1.;
     float nv = clamp(dot(N0 * ladoN, V), 0., 1.), nvT = clamp(dot(N * ladoN, V), 0., 1.);
 
+    vec3 noche = vec3(0.), dibujo = vec3(0.); float cubre = 1.;
+    float nc = 1. - smoothstep(.6, 1.7, fwidth(vH) * 900.); // capas de la impresión: solo se ven de cerca
+    if (DIA < .999) {
     // ── Prendida ──
     // Lo que llega del foco a la pared por dentro, medido en tres alturas del filamento.
     float llega = 0., directo = 0., cerca = 0.;
@@ -172,35 +175,36 @@ export const PANTALLA_F = /* glsl */ `
     float vidrio = tipo < .5 || abs(tipo - 2.) < .5 ? 1. : abs(tipo - 3.) < .5 ? .28 : .5; // los gajos lisos dejan ver el foco
     float mancha = exp(-qx * 17. - qy * qy * 8.), hilo = exp(-qx * mix(700., 240., vidrio) - qy * qy * 46.) * mix(.4, 1.7, vidrio * vidrio);
     float delgado = exp(-(camino - .62) * 1.15);
-    vec3 noche = filtra * llega * delgado * 3.3;
+    noche = filtra * llega * delgado * 3.3;
     noche += pow(pura + .004, vec3(.66)) * vec3(1., .94, .62) * mancha * delgado * 2.9;
     noche += vec3(1., .84, .52) * pow(luz + .05, vec3(.35)) * hilo * 2.2 * (1.2 - .5 * pi.x);
-    // capas de la impresión: solo se ven de cerca
-    float capas = vH * 900.; float nc = 1. - smoothstep(.6, 1.7, fwidth(capas));
-    noche *= 1. - .13 * nc * (.5 + .5 * cos(capas * TAU));
+    noche *= 1. - .13 * nc * (.5 + .5 * cos(vH * 900. * TAU));
     // un filo de luz del cuarto en las crestas
     noche += luz * pow(1. - nvT, 4.) * .035 * (1. - adentro);
     // Por dentro se ve la pared pegándole el foco de frente.
     vec3 lleno = luz * (directo * .95 + .75) * mix(1.12, .74, pi.x) + vec3(1., .78, .46) * luz * .30;
     noche = mix(noche, lleno, adentro);
+    }
 
     // ── De día es un dibujo: rayas que engordan en la sombra y una mancha de acuarela ──
+    float tiembla = sin(vUv.y * 31. + vUv.x * 40. + uHervor) * .10 + sin(vUv.y * 67. - uHervor * 1.7) * .06;
+    float a2 = vUv.y * 40. + tiembla * 1.4 + sin(vUv.x * TAU * 3.) * .2, fa2 = fwidth(a2) * 2.;
+    if (DIA > .001) {
     vec3 S = normalize(vec3(-.52, .74, .62));
     float osc = clamp(1. - smoothstep(-.45, .95, dot(N0 * ladoN, S)) + adentro * .45, 0., 1.);
     vec4 tx = mix(uTexA, uTexB, step(.5, vM));
-    float tiembla = sin(vUv.y * 31. + vUv.x * 40. + uHervor) * .10 + sin(vUv.y * 67. - uHervor * 1.7) * .06;
     float n1 = mix(min(tx.x, 60.), 48., step(80., tx.x));
     float a1 = vUv.x * n1 + tiembla;
     float f1 = n1 * length(vec2(dx.x, dy.x)) + .01;
     float raya = tinta(abs(fract(a1) - .5) * 2., mix(.05, .60, osc * osc), f1 * 2.);
-    float a2 = vUv.y * 40. + tiembla * 1.4 + sin(vUv.x * TAU * 3.) * .2;
-    float cruza2 = tinta(abs(fract(a2) - .5) * 2., .52 * smoothstep(.52, 1., osc), fwidth(a2) * 2.);
+    float cruza2 = tinta(abs(fract(a2) - .5) * 2., .52 * smoothstep(.52, 1., osc), fa2);
     float contorno = smoothstep(.34, .12, nv + tiembla * .12) * (1. - adentro);
     float boca = smoothstep(.988, .993, vUv.y) + smoothstep(.012, .006, vUv.y);
     float negro = clamp(max(max(raya, cruza2), max(contorno, boca)), 0., 1.) * .93;
     float agua = (.30 + .34 * osc) * (.82 + .18 * sin(vUv.x * 13. + vUv.y * 7.) * sin(vUv.y * 11.));
-    float cubre = 1. - (1. - agua) * (1. - negro);
-    vec3 dibujo = mix(pow(plast, vec3(1.25)) * .92, TINTA, negro / max(cubre, .001));
+    cubre = 1. - (1. - agua) * (1. - negro);
+    dibujo = mix(pow(plast, vec3(1.25)) * .92, TINTA, negro / max(cubre, .001));
+    }
 
     vec3 c = noche * LUZ + plast * .010;
     // la última capa todavía está caliente
@@ -232,6 +236,7 @@ export const PAPEL_F = /* glsl */ `
   uniform vec4 uGato; // dónde cae la sombra (x, y), tamaño y fuerza
   uniform float uGatoSuave;
   uniform vec4 uPulso; // dónde se apoya el dedo y cuánto calienta el papel
+  uniform vec4 uPolilla; uniform vec2 uPolillaG; // la sombra de la polilla: dónde cae, tamaño y fuerza; hacia dónde vuela y qué tan abiertas van las alas
   float celda(float cual, vec2 q) {
     if (cual < -.5) return 0.;
     return texture2D(uRot, (vec2(mod(cual, ROT_COLS), floor(cual / ROT_COLS)) + clamp(q, .01, .99)) / vec2(ROT_COLS, ROT_FILAS)).r;
@@ -288,6 +293,12 @@ export const PAPEL_F = /* glsl */ `
       float sd = texture2D(uGatoSD, clamp(q, 0., 1.)).r - .5;
       float mascara = smoothstep(-uGatoSuave, uGatoSuave, sd) * step(abs(q.x - .5), .5) * step(abs(q.y - .5), .5);
       noche *= 1. - mascara * uGato.w * (1. - piso);
+    }
+    if (uPolilla.w > .002) {
+      vec2 q = (vP.xy - uPolilla.xy) / uPolilla.z; float co = cos(uPolillaG.x), se = sin(uPolillaG.x);
+      q = vec2(abs(q.x * co - q.y * se) / uPolillaG.y, q.x * se + q.y * co);
+      float ala = min(length((q - vec2(.52, .20)) / vec2(.62, .34)), length((q - vec2(.36, -.34)) / vec2(.42, .40)));
+      noche *= 1. - smoothstep(1.35, .35, ala) * uPolilla.w * (1. - piso);
     }
     }
 

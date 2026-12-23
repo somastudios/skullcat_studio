@@ -374,6 +374,12 @@ export function hazCiudad(escena) {
       }
       return m
     },
+    /** Lo único que no vive en la escena grande: el mapa de luz. */
+    compila(gl) {
+      gl.setRenderTarget(mapa)
+      gl.compile(cuartoLuz, ojo)
+      gl.setRenderTarget(null)
+    },
     donde: (l) => escena.proyecta((l.x + mueve.x) * 100, 110, (l.z + mueve.z) * 100),
     dondePuesto: (q) => {
       const { x, z } = lugar(q)

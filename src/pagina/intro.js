@@ -3,7 +3,7 @@
    foco y se come a la foto. Si la red o el celular no dan para la película, el foco se prende en vivo y pasa lo mismo:
    nadie se queda viendo una pantalla negra ni un video trabado. */
 import { PRIMERA } from '../../motor/index.js'
-import { app, disenoDe } from './app.js'
+import { app } from './app.js'
 import { luz, repon } from './coreografia.js'
 import { ENCUADRE, TOMAS, VELO } from './encuadres.js'
 import { $, espera, memoria, raiz } from './util.js'
@@ -67,7 +67,6 @@ export async function intro() {
   await e.compila()
   e.ya()
   e.pausa(true)
-  e.calienta(app.modelos.map((m) => disenoDe(m.id)))
   let como = peli() ? 'corre' : 'nada'
   if (!peli() && hay()) como = await Promise.race([cuando('playing').then(() => 'corre'), saltar, cuando('sin-peli').then(() => 'nada'), espera(2600).then(() => 'nada')])
   if (como === 'corre') await Promise.race([saltar, acabo, atorada, espera(9500)])

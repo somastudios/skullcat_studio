@@ -1,6 +1,6 @@
 /* Las letras se alumbran con la lámpara: cada título recibe la luz según qué tan lejos le quede.
    De día son tinta. De noche, la parte que está cerca del foco se ve al rojo y la que está lejos, apenas. */
-import { $$, raiz } from './util.js'
+import { $$ } from './util.js'
 
 let lista = []
 let ultimo = ''
@@ -27,14 +27,11 @@ export function alumbra(escena) {
   const cerca = color(1, 0.72 + f.g * 0.3, 0.42 + f.b * 0.5)
   const medio = color(0.92 * f.r + 0.2, f.g * 0.72 + 0.17, f.b * 0.6 + 0.09)
   const lejos = color(0.40 + f.r * 0.12, 0.27 + f.g * 0.08, 0.17 + f.b * 0.07)
-  raiz.style.setProperty('--l0', cerca)
-  raiz.style.setProperty('--l1', medio)
-  raiz.style.setProperty('--l2', F > 0.4 ? lejos : color(0.2, 0.13, 0.08))
-  raiz.style.setProperty('--alcance', `${Math.round(f.px * 3.1)}px`)
+  const l2 = F > 0.4 ? lejos : color(0.2, 0.13, 0.08)
+  const alcance = `${Math.round(f.px * 3.1)}px`
   for (const { e, ver } of lista) {
     if (!ver) continue
     const r = e.getBoundingClientRect()
-    e.style.setProperty('--fx', `${Math.round(f.x - r.left)}px`)
-    e.style.setProperty('--fy', `${Math.round(f.y - r.top)}px`)
+    e.style.cssText = `--l0:${cerca};--l1:${medio};--l2:${l2};--alcance:${alcance};--fx:${Math.round(f.x - r.left)}px;--fy:${Math.round(f.y - r.top)}px`
   }
 }

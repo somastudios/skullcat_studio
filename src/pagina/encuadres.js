@@ -8,7 +8,7 @@ const PARED = 2.5 // qué tan atrás de la lámpara está la pared
 const cuadro = () => [app.escena?.ancho || innerWidth, app.escena?.alto || innerHeight]
 
 /** En un celular la lámpara llena justo lo que dejan libre el menú y la ficha, mida lo que mida la pantalla. */
-function enMedio({ alto = 2.76, ancho = 2.78, arriba = 78, abajo = app.libre || innerHeight * 0.58 } = {}) {
+function enMedio({ alto = 2.76, ancho = innerWidth > 599 ? 3 : 2.78, arriba = innerWidth > 599 ? 112 : 78, abajo = app.libre || innerHeight * 0.58 } = {}) {
   const [W, H] = cuadro()
   const k = Math.min((abajo - arriba) / alto, W / ancho)
   const base = Math.max(4.25, 3.5 / (W / H))

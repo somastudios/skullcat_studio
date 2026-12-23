@@ -1,5 +1,6 @@
 /* Las cinco del estudio, y las que vaya subiendo: una ficha por lámpara, y la repisa donde se ven todas */
 import { ALTO_BASE, COLORES, altoDe, colorDe, radioBase, silueta } from '../../motor/index.js'
+import { mitades } from '../escena/rotulo.js'
 import { app, cambiaMia, disenoDe, modeloDe, oye } from './app.js'
 import { abrePedido, alaCaja } from './pedido.js'
 import { abreFotos } from './fotos.js'
@@ -56,7 +57,7 @@ export function pintaModelos() {
   buscaLetras()
   mideSecciones()
   // las que siguen se van calculando en los ratos libres: cuando bajes ya están hechas
-  app.escena?.calienta(M.map((m) => disenoDe(m.id)))
+  document.fonts.load('700 100px Esténcil').finally(() => app.escena?.calienta(M.map((m) => disenoDe(m.id)), M.flatMap((m) => mitades(m.hoy ? 'hoy' : m.nombre))))
 }
 export { fotoDe } from '../comun/fotos.js'
 import { fotoDe } from '../comun/fotos.js'

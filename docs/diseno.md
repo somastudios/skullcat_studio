@@ -35,10 +35,25 @@ Las tres están en `public/fuentes`, sin pedirle nada a otro servidor.
 
 - **La línea gira y se vuelve cuerpo** es el momento de la página. Dura poco más de 2 segundos y no se interrumpe con nada.
 - La tinta tiembla a 8 cuadros por segundo, como animación dibujada. La lámpara de noche se mueve a 60.
-- Entre modelos la malla se transforma: nunca se cambia una por otra con un desvanecido.
-- Al deslizar, la lámpara gira un poco. Con el dedo gira lo que quieras y se frena sola.
-- El cuarto se apaga y se prende con el jalón de la cadena de arriba. Suena el apagador.
+- Entre modelos la malla se transforma de abajo hacia arriba, con un anillo al rojo por donde va, como si se volviera a imprimir. El número de la pared se repinta al mismo tiempo. Nunca se cambia una por otra con un desvanecido.
+- **Los textos no viajan.** Se apagan y se prenden en su lugar. Los botones, que son los mismos en todas, ni parpadean.
+- Al deslizar, la lámpara gira y la cámara se acerca un poco. Con el dedo gira lo que quieras y se frena sola.
+- El día y la noche salen del foco como una onda. De noche el papel se quema; de día entra la tinta. Se prende con la cadena de arriba o tocando la lámpara. Suena el apagador.
+- Una polilla llega con la luz, da unas vueltas y se posa. Con el dedo cerca, se va.
 - Con «reducir movimiento» todo aparece en su estado final.
+
+## El escenario
+
+La portada y las lámparas comparten un cuarto que se queda quieto (`#teatro` en `index.html`). Cada zona tiene dueño y no se la presta a nadie:
+
+| Zona | En celular | En pantalla ancha |
+|---|---|---|
+| La lámpara | Todo lo que queda entre el menú y la ficha. Se mide sola, en `src/pagina/encuadres.js` | A la derecha del centro |
+| El número | En la pared, atrás de la lámpara, a los dos lados | Igual |
+| La ficha | Abajo, siempre a la misma altura | A la izquierda, abajo |
+| La repisa | Hasta abajo: todas a su tamaño, prendida la que estás viendo | Igual |
+
+`pruebas/escenario.mjs` revisa en cuatro pantallas que ningún texto toque una lámpara y que ninguno se mueva al bajar.
 
 ## Textos
 
@@ -52,7 +67,7 @@ Voz de quien hace las cosas con las manos: corta, literal y sin presumir. Pasan 
 
 ## Tamaños que ya se revisaron
 
-320, 360, 375, 390, 412, 768 y 1440 px. En pantallas de menos de 800 px de alto la lámpara se hace chica y desaparece la medida de ancho, para que el nombre y el precio queden libres.
+320, 360, 375, 390, 412, 768, 1024 y 1440 px. La lámpara crece o se achica con lo que dejan libre los textos. Con menos de 520 px de alto se va la descripción.
 
 ## Las piezas
 

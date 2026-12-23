@@ -8,6 +8,8 @@ import {
 import * as L from '../../motor/index.js'
 import * as G from './glsl.js'
 import { BANDA, COLUMNAS, RENGLONES, formaDe, formaEntre, mm, suelta } from './formas.js'
+import { hazCompas } from './compas.js'
+import { hazPolilla } from './polilla.js'
 import { hazRevelado } from './revelado.js'
 import { COLS, FILAS, hazRotulos } from './rotulo.js'
 
@@ -19,7 +21,7 @@ export const INCLINA = 0.155
 export const MIRA = 1.28
 
 /** `ruta`: dónde viven las imágenes. `quieto`: sin animaciones. `manual`: solo dibuja cuando se le pide. */
-export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false, manual = false, detalle = 1, fijo = null } = {}) {
+export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false, manual = false, detalle = 1, fijo = null, conPolilla = false } = {}) {
   let gl
   try {
     gl = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: manual })
@@ -28,6 +30,12 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   }
   if (!gl.capabilities.maxVertexTextures) return null
   gl.outputColorSpace = LinearSRGBColorSpace // el paso a pantalla lo hacen los shaders
+  // Sin tarjeta de video, el navegador la imita con el procesador: ahí va una versión con menos pixeles y menos malla.
+  // Se ve casi igual y corre muchas veces más rápido
+  const ligera = !manual && (() => {
+    const x = gl.getContext().getExtension('WEBGL_debug_renderer_info')
+    return !!x && /swiftshader|llvmpipe|software|basic render/i.test(gl.getContext().getParameter(x.UNMASKED_RENDERER_WEBGL))
+  })()
   gl.setClearColor(0x050302, 1)
   const escena = new Scene()
   const camara = new PerspectiveCamera(CAMPO, 1, 0.1, 900)
@@ -54,6 +62,8 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     uAfuera: { value: new Vector2(1, 0) },
     uOnda: { value: v4(0, 0, -1, 1) },
     uDesnudo: { value: 0 },
+    uPolilla: { value: v4(0, 0, 1, 0) },
+    uPolillaG: { value: new Vector2(0, 1) },
   }
   const rotulos = hazRotulos()
   const RU = { uRot: { value: rotulos.textura }, uRotCel: { value: v4(-1, -1, -1, -1) }, uRotLugar: { value: v4(1.7, 2, 0.8, 1.1) }, uRotVa: { value: new Vector2(1, 0) } }
@@ -129,8 +139,8 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     g.setIndex(new BufferAttribute(I, 1))
     return g
   }
-  const fina = detalle > 0.7
-  const mallaPantalla = rejilla(fina ? 480 : 256, fina ? 288 : 176)
+  const fina = detalle > 0.7 && !ligera
+  const mallaPantalla = ligera ? rejilla(96, 80) : rejilla(fina ? 480 : 256, fina ? 288 : 176)
   PU.uFino.value = fina ? 1 : 0
   const defs = { COLUMNAS, RENGLONES, BANDA: BANDA.toFixed(3) }
   const pantalla = new Mesh(mallaPantalla, new ShaderMaterial({ defines: defs, vertexShader: G.PANTALLA_V, fragmentShader: G.PANTALLA_F, side: DoubleSide, transparent: true, uniforms: PU }))
@@ -197,6 +207,9 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     return m
   })()
 
+  const polilla = conPolilla && !quieto && !ligera ? hazPolilla(U) : null
+  if (polilla) escena.add(polilla.malla)
+
   // ── Estado y animación ──────────────────────────────────────────────────────────────────
   let A = null
   let B = null
@@ -225,24 +238,14 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   let onda = null // { p, va, dur, adentro, afuera }: el día y la noche salen del foco
   let golpe = 0 // al terminar de cambiar, la luz se pasa tantito y regresa
   const letras = { paso: 1, dur: 0.9, fuerza: 0, meta: 0 }
-  // La resolución se ajusta sola, cuadro por cuadro, para nunca bajar de velocidad
-  const sinTarjeta = (() => {
-    // el navegador hace de tarjeta de video con el procesador: se empieza chico, sin esperar a que se trabe
-    const x = gl.getContext().getExtension('WEBGL_debug_renderer_info')
-    return !!x && /swiftshader|llvmpipe|software|basic render/i.test(gl.getContext().getParameter(x.UNMASKED_RENDERER_WEBGL))
-  })()
-  const minima = sinTarjeta ? 0.3 : 0.42
-  let escala = manual ? 1 : sinTarjeta ? 0.45 : detalle > 0.7 ? 1 : 0.8
-  let techo = 1
-  let florece = manual || !sinTarjeta ? 1 : 0
-  let pesados = 0
-  let buenos = 0
-  const tiempos = []
+  // La resolución se ajusta sola para nunca bajar de velocidad
+  const compas = hazCompas({ minima: ligera ? 0.5 : 0.42, inicial: manual ? 1 : ligera ? 0.7 : detalle > 0.7 ? 1 : 0.8, florece: ligera ? 0 : 1 })
   let ultimoToque = performance.now()
   let alterna = false
   let capa = null // otra escena que se dibuja encima o en lugar de esta (el gato de luz)
 
-  const foto = hazRevelado(gl)
+  const poca = (globalThis.navigator?.deviceMemory || 8) <= 3 // gigas de memoria
+  const foto = hazRevelado(gl, { muestras: ligera ? 0 : poca ? 2 : 4 })
   const pide = () => {
     if (!marco && vivo) marco = requestAnimationFrame(cuadro)
   }
@@ -250,7 +253,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   function mide() {
     W = canvas.clientWidth || innerWidth
     H = canvas.clientHeight || innerHeight
-    dpr = Math.min(globalThis.devicePixelRatio || 1, W < 800 ? 2 : 1.6)
+    dpr = Math.min(globalThis.devicePixelRatio || 1, ligera ? 1 : poca ? 1.5 : W < 800 ? 2 : 1.6)
     if (fijo) { // para un video: siempre los mismos pixeles, sin importar la pantalla
       ;[W, H] = fijo.map((v) => v / 2)
       dpr = 2
@@ -424,49 +427,18 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     marco = 0
     const ms = antes ? t - antes : 0
     const dt = Math.min(0.05, ms / 1000 || 0.016)
-    if (ms && !document.hidden) cuida(ms)
+    if (ms && !document.hidden && !manual) compas.cuida(ms)
     antes = t
     const sigue = avanza(dt)
-    const flota = !quieto && fina && escala > 0.8 && an.dia < 0.5 && an.luz > 0.3 && t - ultimoToque < 14000 && !api.oculta
+    const flota = !quieto && fina && compas.escala > 0.8 && an.dia < 0.5 && an.luz > 0.3 && t - ultimoToque < 14000 && !api.oculta
     alterna = !alterna
-    if (sigue || !flota || alterna) pinta(sigue || flota ? escala : 1) // cuando ya nada se mueve, el último cuadro va con toda la resolución
+    if (sigue || !flota || alterna) pinta(sigue || flota ? compas.escala : 1) // cuando ya nada se mueve, el último cuadro va con toda la resolución
     if (sigue || flota) pide()
     else {
       antes = 0
-      tiempos.length = 0
+      compas.olvida()
     }
   }
-  /** Si los cuadros van tarde se pinta más chico; si van sobrados, se regresa. Nunca se queda brincando entre dos medidas. */
-  function cuida(ms) {
-    if (manual) return
-    if (ms > 110) {
-      // un cuadro larguísimo puede ser cualquier cosa; dos seguidos ya es que no puede
-      if (++pesados > 1) {
-        pesados = 0
-        if (escala <= minima) florece = 0
-        techo = escala
-        escala = Math.max(minima, escala * 0.62)
-        tiempos.length = 0
-      }
-      return
-    }
-    pesados = 0
-    tiempos.push(ms)
-    if (tiempos.length < 7) return
-    const m = [...tiempos].sort((a, b) => a - b)[3]
-    tiempos.length = 0
-    if (m > 20.5) {
-      buenos = 0
-      if (escala > minima) {
-        techo = escala * 0.97
-        escala = Math.max(minima, escala * tope(Math.sqrt(17 / m), 0.72, 0.92))
-      } else if (florece) florece = 0
-    } else if (m < 17.6 && escala < 1 && ++buenos > 12) {
-      buenos = 0
-      if (escala * 1.07 < techo || Math.random() < 0.08) escala = Math.min(1, escala * 1.07)
-    }
-  }
-
   const orillaDe = new Vector3()
   function correBoquilla(dt) {
     const imprime = an.impreso > 0.002 && an.impreso < 0.999 && B
@@ -578,10 +550,17 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       sigue = true
     } else vel = 0
     if (capa?.avanza(dt)) sigue = true
+    if (polilla && B) {
+      if (compas.escala < 0.55 || (vuelo && vuelo.p > 0.01) || an.impreso < 0.05) polilla.seVa()
+      const t = suave(an.paso)
+      if (polilla.avanza(dt, { B, giro, altoBase: PU.uSube.value, alto: mezcla(A.alto, B.alto, t), ancho: mezcla(A.ancho, B.ancho, t), foco: (U.uFoco0.value.y + U.uFoco1.value.y) / 2 })) sigue = true
+    }
     return sigue
   }
 
   const donde = new Vector3()
+  let compilada = null // la promesa de que ya están los materiales
+  let yaCompilo = manual
   let punto = 0 // para una foto, las líneas van más gruesas que un pixel
   function pinta(e = 1) {
     const k = dpr * e
@@ -605,9 +584,11 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       const lejos = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) + 120
       U.uOnda.value.set(x * k, y * k, 6 + lejos * Math.pow(onda.p, onda.adentro.dia ? 1.25 : 1.6), 60 + 0.24 * lejos * onda.p)
     } else U.uOnda.value.z = -1
+    // antes de tiempo, dibujar detendría la página hasta que la tarjeta termine de compilar. El papel ya se ve: es el fondo
+    if (!yaCompilo) return alPintar(api)
     polvo.visible = an.dia < 0.6 && an.luz > 0.05 && !quieto
     capa?.antes(camara, { W, H, dpr: k })
-    foto.pinta(escena, camara, { escala: e, florece: florece * (onda ? 1 : (1 - an.dia) * tope(an.luz * 1.4, 0, 1)) })
+    foto.pinta(escena, camara, { escala: e, florece: compas.florece * (onda ? 1 : (1 - an.dia) * tope(an.luz * 1.4, 0, 1)) })
     alPintar(api)
   }
 
@@ -688,6 +669,23 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
         letras.fuerza = letras.meta
         if (partes) RU.uRotCel.value.set(...partes.map((p) => rotulos.celda(p)), ...partes.map((p) => rotulos.celda(p)))
       }
+      pide()
+    },
+    /** La polilla da unas vueltas y se posa. */
+    polilla(seg) {
+      if (!polilla || compas.escala < 0.55) return
+      polilla.vuela(seg)
+      pide()
+    },
+    /** Algo se acercó a ese punto de la pantalla: si ahí está posada, se va. */
+    espanta(x, y) {
+      if (polilla?.modo !== 'posada') return
+      const p = polilla.pos
+      const [a, b] = api.proyecta(p.x * 100, p.y * 100, p.z * 100)
+      if (polilla.espanta(Math.hypot(a - x, b - y))) pide()
+    },
+    sinPolilla() {
+      polilla?.seVa()
       pide()
     },
     /** Un bajón de luz. */
@@ -802,27 +800,35 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       const k = (altura * mm - camara.position.y) / tmp.y
       return [(camara.position.x + tmp.x * k) / mm, (camara.position.z + tmp.z * k) / mm]
     },
-    /** Deja listo lo que viene, de a una lámpara por rato libre: cuando toca cambiar ya no hay nada que calcular. */
-    calienta(disenos) {
-      const cola = disenos.filter(Boolean)
-      const una = () => {
-        const d = cola.shift()
-        if (!d) return
+    /** Deja listo lo que viene, de a pedacito por rato libre: cuando toca cambiar ya no hay nada que calcular. */
+    calienta(disenos, letreros = []) {
+      const cola = [...disenos.filter(Boolean).map((d) => () => {
         const f = formaDe(d)
         for (const t of [f.pos, f.nor, f.tin]) gl.initTexture(t)
+      }), ...letreros.map((t) => () => rotulos.celda(t))]
+      const una = () => {
+        const f = cola.shift()
+        if (!f) return
+        f()
         rato(una)
       }
       rato(una)
     },
     /** Todos los materiales compilados antes de necesitarlos, sin detener la página. */
     compila() {
-      gl.setRenderTarget(foto.foto)
-      const listo = gl.compileAsync(escena, camara)
-      gl.setRenderTarget(null)
-      foto.compila()
-      return listo
+      return (compilada ||= (() => {
+        gl.setRenderTarget(foto.foto)
+        const listo = gl.compileAsync(escena, camara)
+        gl.setRenderTarget(null)
+        foto.compila()
+        capa?.compila?.(gl)
+        return Promise.race([listo, new Promise((r) => setTimeout(r, 6000))]).then(() => {
+          yaCompilo = true
+          pide()
+        })
+      })())
     },
-    get calidad() { return { escala, florece, dpr } },
+    get calidad() { return { escala: compas.escala, florece: compas.florece, dpr, ligera } },
     /** Se cumple cuando terminó de imprimirse, aunque el celular vaya lento. */
     async listo() {
       while (an.impreso !== meta.impreso) await new Promise((r) => setTimeout(r, 30))
@@ -876,8 +882,8 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       pinta()
     },
     /** Avanza y dibuja un cuadro a mano: para grabar video. */
-    cuadroManual(dt) {
-      avanza(dt)
+    cuadroManual(dt, pasos = 1) {
+      for (let i = 0; i < pasos; i++) avanza(dt)
       pinta()
     },
     /** Una foto de lo que se ve, para compartir. */
@@ -910,10 +916,11 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   })
   canvas.addEventListener('webglcontextlost', (e) => e.preventDefault())
   canvas.addEventListener('webglcontextrestored', () => pide())
+  if (!manual) Promise.resolve().then(() => api.compila())
   // De día la tinta hierve a 8 dibujos por segundo, como en una libreta animada.
   if (!quieto)
     setInterval(() => {
-      if (!vivo || document.hidden || an.dia < 0.5 || an.impreso <= 0 || api.oculta) return
+      if (!vivo || document.hidden || an.dia < 0.5 || an.impreso <= 0 || api.oculta || compas.escala < 0.8) return
       U.uHervor.value = (U.uHervor.value + 2.4) % 628
       pide()
     }, 125)

@@ -7,7 +7,7 @@ import { mitades } from '../escena/rotulo.js'
 import { app, di, disenoDe, modeloDe } from './app.js'
 import { ENCUADRE, VELO, lugarDelLetrero } from './encuadres.js'
 import { alumbra } from './letras.js'
-import { $, $$, calma, raiz, tope } from './util.js'
+import { $, $$, calma, raiz, tope, vibra } from './util.js'
 
 let S = [] // las paradas: { id, y: a dónde se baja para verla, desde: desde dónde manda }
 let H = 0
@@ -114,6 +114,7 @@ function entra(id) {
   telon(id)
   di('llega', id)
   monta(id, { de })
+  if (esLampara(id)) vibra(5)
 }
 
 /** Pone la escena de una parada: la lámpara, la cámara, la luz y el letrero de la pared. */
@@ -138,6 +139,7 @@ function monta(id, { ya = false, de = null } = {}) {
   e.pon(d, { ms: ya || e.impreso < 0.03 ? 0 : 1000 })
   e.imprime(1, { ya, segundos: 1.3 })
   if (e.noche === app.apagado) luz(!app.apagado, { ya })
+  if (!ya && (esLampara(id) || id === 'portada')) setTimeout(() => app.aqui === id && !app.apagado && e.polilla(3 + Math.random() * 1.6), e.noche && de !== 'portada' ? 500 : 1500)
   if (!ya && !calma && de) e.gira(0, S.findIndex((x) => x.id === id) >= S.findIndex((x) => x.id === de) ? 2.1 : -2.1)
 }
 
