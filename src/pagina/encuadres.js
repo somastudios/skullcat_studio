@@ -22,7 +22,8 @@ const vertical = () => {
 export const ENCUADRE = {
   portada: () => (ancha() ? TOMAS.horizontal.encuadre : vertical() ? { x: 0, y: -0.075, zoom: 1.12 } : TOMAS.vertical.encuadre),
   modelo: () => (ancha() ? { x: tope(0.36 - 0.13 * (innerWidth / innerHeight), 0.12, 0.2), y: 0.005, zoom: 1.08 } : enMedio()),
-  taller: () => (ancha() ? { x: -0.16, y: 0, zoom: 1.06 } : innerWidth > 599 ? { x: 0.01, y: 0.26, zoom: 0.74 } : innerHeight < 800 ? { x: 0.02, y: 0.3, zoom: 0.7 } : { x: 0.02, y: 0.292, zoom: 0.86 }),
+  // en el celular, lo que deja libre la hoja de controles
+  taller: () => (ancha() ? { x: -0.16, y: 0, zoom: 1.06 } : enMedio({ alto: 2.6, ancho: 2.6, arriba: innerWidth > 599 ? 96 : 66, abajo: Math.max(216, innerHeight - (document.getElementById('panel')?.offsetHeight || 560) + 10) })),
   gato: () => (ancha() ? { x: 0.1, y: 0, zoom: 1 } : { x: 0, y: 0.05, zoom: 1 }),
   regalo: () => (ancha() ? { x: 0.12, y: 0.02, zoom: 1.02 } : { x: 0, y: 0.03, zoom: 1.16 }),
   pedido: () => (ancha() ? { x: -0.2, y: 0, zoom: 0.96 } : { x: 0, y: 0.33, zoom: 0.62 }),

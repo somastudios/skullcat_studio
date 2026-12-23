@@ -353,6 +353,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     tmpC.setRGB(0, 0, 0)
     const foco = altoBase + (mezcla(A.foco.y0, B.foco.y0, t) + mezcla(A.foco.y1, B.foco.y1, t)) / 2
     U.uDesnudo.value = 1 - suave(tope(an.impreso * 2.2, 0, 1))
+    pantalla.visible = fondo.visible = an.impreso > 0.002 // sin nada impreso quedaba un anillo de un pixel
     for (let i = 0; i < 5; i++) {
       const a = A.emite[i]
       const b = B.emite[i]

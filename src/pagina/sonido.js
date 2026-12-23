@@ -88,6 +88,16 @@ export const suena = {
   papel() {
     if (abre()) soplo({ hz: 1500, sube: 2.4, g: 0.07, dura: 0.34, ataque: 0.09 })
   },
+  /** El papel que se quema: un soplo que sube y chasquidos. Solo si la persona ya tocó la página: esto también pasa al bajar. */
+  quema() {
+    if (ctx?.state !== 'running') return
+    soplo({ hz: 700, sube: 3.4, q: 0.5, g: 0.05, dura: 1, ataque: 0.14 })
+    for (let i = 0; i < 16; i++) golpe({ hz: 1500 + Math.random() * 3200, t: 0.06 + Math.random() * 0.84, g: 0.006 + Math.random() * 0.018, dura: 0.005 + Math.random() * 0.012 })
+  },
+  /** La tinta que entra al papel. */
+  moja() {
+    if (ctx?.state === 'running') soplo({ hz: 2300, sube: 0.32, q: 0.7, g: 0.045, dura: 0.9, ataque: 0.16 })
+  },
   sello() {
     if (!abre()) return
     golpe({ hz: 130, g: 0.5, dura: 0.16, tipo: 'sine', baja: 0.4 })

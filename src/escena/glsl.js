@@ -277,7 +277,7 @@ export const PAPEL_F = /* glsl */ `
       noche += uEmite[i].rgb * ang / (d2 + uAncho5[i] * uAncho5[i] * .55 + .22);
     }
     // la base hace sombra a su alrededor
-    float tapa = mix(1., mix(smoothstep(Rb * .80, Rb + A * 1.05 + .42, d), smoothstep(Rb * 1.60, Rb * 1.98, d), uDesnudo), piso);
+    float tapa = mix(1., mix(smoothstep(Rb * .80, Rb + A * 1.05 + .42, d), smoothstep(Rb * 1.54, Rb * 1.90, d), uDesnudo), piso);
     float fi = atan(vP.z, vP.x) - uSombra.w;
     float px = length(dP) / max(d, .2);
     float rayas = cos(fi * uSombra.x) * (1. - smoothstep(1., 2.6, px * uSombra.x)) * exp(-d * .42);
@@ -286,7 +286,7 @@ export const PAPEL_F = /* glsl */ `
     noche *= 2.15; float fuerte = max(noche.r, max(noche.g, noche.b));
     // lejos se va a negro, como en una foto. Un poco por color y un poco pareja: si no, el naranja se vuelve carmín.
     noche *= mix(noche / (noche + .50), vec3(fuerte / (fuerte + .50)), .22);
-    noche *= mix(pow(papel, vec3(1.15)), vec3(.016, .008, .005), pinta) * mix(mix(.10, .03, uDesnudo), 1., tapa) * (1. + (.10 * rayas + gordas) * piso * (1. - uDesnudo));
+    noche *= mix(pow(papel, vec3(1.15)), vec3(.016, .008, .005), pinta) * mix(mix(.10, .014, uDesnudo), 1., tapa) * (1. + (.10 * rayas + gordas) * piso * (1. - uDesnudo));
     // la sombra del gato en la pared
     if (uGato.w > .001) {
       vec2 q = (vP.xy - uGato.xy) / uGato.z + .5;
@@ -338,6 +338,7 @@ export const OSCURO_F = /* glsl */ `
   varying vec3 vP, vN;
   uniform vec4 uEmite[5];
   uniform vec4 uCuerpo;
+  uniform float uDesnudo;
   void main() {
     onda();
     vec3 N = normalize(vN), V = normalize(cameraPosition - vP), S = normalize(vec3(-.52, .74, .62));
@@ -352,8 +353,9 @@ export const OSCURO_F = /* glsl */ `
     float filo = smoothstep(uCuerpo.z - .13, uCuerpo.z, vP.y);
     float mesa = max(-N.y * .3 + .35, 0.) * smoothstep(.55, 0., vP.y);
     vec3 H = normalize(normalize(l) + V);
-    float espejo = pow(max(dot(N, H), 0.), 26.) * .05;
-    vec3 noche = arriba * (tapa * .15 + pow(1. - nv, 3.5) * .022 + filo * .020 + mesa * .009 + espejo);
+    float canto = 1. / (1. + 22. * length(fwidth(N))); // en un filo de un pixel el brillo se vuelve puntitos
+    float espejo = pow(max(dot(N, H), 0.), 26.) * .05 * canto * canto;
+    vec3 noche = arriba * (tapa * .15 * canto + pow(1. - nv, 3.5) * .022 + filo * .020 + mesa * .009 + espejo) + vec3(.019, .0076, .0008) * uDesnudo / (1. + d2 * .3); // con el foco pelón, lo que rebota en el papel la calienta
     gl_FragColor = vec4(conOrilla(mix(aPantalla(noche * LUZ + vec3(.0016)), pow(dia, vec3(.4545)), DIA)), 1.);
   }`
 
@@ -369,7 +371,7 @@ export const FOCO_F = /* glsl */ `
     float hilos = tinta(abs(fract(yy * 26.) - .5) * 2., .5, .3) * rosca;
     vec3 dia = mix(vec3(.93, .82, .60), TINTA, clamp(max(contorno, hilos), 0., 1.));
     float centro = smoothstep(.2, 1., nv);
-    vec3 noche = mix(vec3(1., .72, .38) * mix(1.4, 5.2, centro), vec3(.02), rosca) * LUZ + vec3(.01);
+    vec3 noche = mix(vec3(1., .72, .38) * mix(1.4, 5.2, centro), vec3(.021, .010, .004), rosca) * LUZ + vec3(.01);
     gl_FragColor = vec4(conOrilla(mix(aPantalla(noche), pow(dia, vec3(.4545)), DIA)), 1.);
   }`
 

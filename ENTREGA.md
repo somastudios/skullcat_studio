@@ -16,7 +16,15 @@ npm run dev
 | `localhost:5173/panel/?ejemplo` | El panel, con un negocio inventado |
 | `localhost:5173/` y `/panel/` | Lo mismo, contra el Supabase de verdad |
 
-Con `?ejemplo` nada sale del navegador ni se cobra nada. Con `?intro` se vuelve a ver la película.
+Con `?ejemplo` nada sale del navegador ni se cobra nada. Con `?intro` se vuelve a ver la apertura.
+
+## Lo que se ve
+
+- **La apertura.** Siete segundos y medio hechos en Blender. El gato es un letrero que se prende, la cámara se mete por su ojo y sale por la boca de una lámpara. Pasan los anillos, las patas y la boquilla, y ocho lámparas escriben SKULLCAT al prenderse. La última se queda sola, cambia de forma y se despinta hasta su foco.
+- **No hay corte.** Ese foco ya es la página. El dibujo sale de él y se come a la foto.
+- **Las letras no se mueven ni tapan nada.** Bajas y la lámpara se vuelve a imprimir en otra, con un anillo al rojo. Su número está pintado en la pared, atrás, y se repinta con ella.
+- **El papel se quema.** Cada vez que se prende una lámpara, la noche sale del foco hacia afuera. Se jala la cadena o se toca la lámpara.
+- **Una polilla.** Llega con la luz, da unas vueltas, deja su sombra en la pared y se posa.
 
 ## Lo que hace y Shopify no
 
@@ -46,6 +54,7 @@ Y lo que Shopify sí hacía, resuelto: clientes, pedidos, existencias, etiquetas
 | Todo el camino | Se dibuja, se pide, se paga, cae en el panel, se descarga y el laminador lo abre: 38.5 m de filamento | `npm run pruebas:completa` |
 | Impresora | Sube, cuenta capas, aguanta sin internet, retoma tras un apagón, detiene | `npm run pruebas:impresora` |
 | Accesible | Teclado completo, sin 3D y con «reducir movimiento» | Va en `npm run pruebas:navegador` |
+| Las letras | En 320, 390, 768 y 1440 px, ningún texto toca ninguna de las seis lámparas y ninguno se mueve al bajar | `node pruebas/escenario.mjs` |
 | Velocidad | Imitando un celular de gama media con 4G: lo principal en 0.64 s, sin brincos, 441 KB, 3D listo en 3.8 s | `npx vite build && node herramientas/velocidad.mjs` |
 | La intro | El último cuadro de Blender y el primero de la página difieren 7.7 de 255 en promedio, y el cambio cae en un parpadeo | `pulido/3-…jpg` |
 
@@ -61,7 +70,7 @@ Capturas del antes y después en `pulido/`.
 - **Un cobro real.** Se probó contra una imitación de Mercado Pago, con la firma revisada por su propia librería. Falta un pago con la clave de prueba del negocio.
 - **La función `tienda` ya publicada, después del último cambio.** Es el mismo archivo que pasó las pruebas, pero nadie la ha llamado desde internet. El primer pedido de prueba lo confirma.
 - **Los avisos en un teléfono real.** Que vayan bien cifrados se comprobó abriéndolos con otra librería.
-- **Cuadros por segundo en un celular, Safari y el navegador de Instagram.** Aquí no hay ni tarjeta de video ni iPhone. La página baja la calidad sola si no alcanza.
+- **Safari, el navegador de Instagram y un celular de verdad.** Aquí no hay ni tarjeta de video ni iPhone. El control de fluidez se probó con siete aparatos inventados: hasta en el malo llega a 60 cuadros por segundo bajando la resolución. Falta verlo en uno que se pueda tocar.
 
 ## Lo que falta, y quién
 

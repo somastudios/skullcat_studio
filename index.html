@@ -54,6 +54,8 @@
         echa(r.powerEfficient || (r.smooth && (navigator.connection || {}).downlink < 5) ? '.webm' : '.mp4')
       }, function () { echa('.mp4') })
     }
+    // Si el código nunca llega, que se vea el papel y no una pantalla negra
+    setTimeout(function () { if (!window.listo) { h.remove('intro', 'intro-corre'); c.hidden = true } }, 14000)
     // Si la saltan antes de que llegue lo demás, no hay nada que esperar
     c.onclick = function () { h.remove('intro', 'intro-corre'); c.hidden = true; v.pause(); try { localStorage.setItem('sk-intro', '1') } catch (e) {} }
   })(document.getElementById('intro'), document.documentElement.classList)

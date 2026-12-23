@@ -193,7 +193,6 @@ export async function recibe() {
   async function prende() {
     if (app.modo !== 'regalo') return
     $('#apagador').classList.remove('llama')
-    e?.luz(false, { ya: true })
     e?.imprime(1, { ya: true })
     luz(true)
     raiz.dataset.modo = 'regalo-prendido'

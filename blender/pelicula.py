@@ -491,7 +491,7 @@ class Fila(Plano):
         baja = suave(tramo(f, *self.BORRA)); borra = f >= self.BORRA[0]
         chispa = 1 + .22 * sum(math.exp(-abs(f - b) * .7) for _, b in self.VUELTAS)
         self.u.prende(prendida(f, 50) * chispa, cy=cy, corte=mezcla(1.02, -.02, baja) if borra else 9.0, caliente=1.0 if borra and baja < 1 else 0.0, **t)
-        self.u.piso.scale = (mezcla(A['r0'], B['r0'], s) / self.u.r0,) * 2 + (1,); self.u.luz.data.color = tuple(np.array((1, .80, .52)) * (1 - baja) + np.array((1, .60, .26)) * baja)
+        self.u.piso.scale = (mezcla(mezcla(A['r0'], B['r0'], s) / self.u.r0, .7, baja),) * 2 + (1,); self.u.luz.data.color = tuple(np.array((1, .80, .52)) * (1 - baja) + np.array((1, .60, .26)) * baja)
         self.u.luz.data.energy *= mezcla(1, .66, baja) # sin pantalla la luz pega de frente
         self.u.pantalla.hide_render = borra and baja >= 1; self.u.luz.location.z = mezcla(cy, self.F[3]['cy'], baja) - .02
         pon(self.papel, pintura=1 - tramo(f, 62, 72))
@@ -569,11 +569,16 @@ def rinde(toma, plano, lista, O):
     for f in lista:
         listo = os.path.join(carpeta, f'{f:04d}.png')
         if os.path.exists(listo) and not O.otra_vez: continue
+        quieto = os.path.join(carpeta, '_quieto.exr') # al final ya nada se mueve: el mismo cuadro, con otro grano
+        if O.final and plano == 'fila' and 119 <= f <= 124 and os.path.exists(quieto): Image.fromarray(revela(quieto, f, P, t['ancho'], t['alto'])).save(listo); continue
         t0 = time.time(); P.vive(f); sc.frame_set(f); tmp = os.path.join(carpeta, f'_{f:04d}.exr'); r.filepath = tmp
-        if O.final: r.resolution_percentage, c.samples = (100, 26) if plano == 'fila' and f >= 106 else (80, 12) if plano in ('anillos', 'boquilla') else (70, 11)
+        if O.final: r.resolution_percentage, c.samples = (100, 20) if plano == 'fila' and f >= 106 else (80, 12) if plano in ('anillos', 'boquilla') else (70, 11)
         bpy.ops.render.render(write_still=True)
         w, h = (t['ancho'], t['alto']) if O.final else (int(t['ancho'] * O.escala / 100), int(t['alto'] * O.escala / 100))
-        Image.fromarray(revela(tmp, f, P, w, h)).save(listo); os.remove(tmp); print(f'{toma} {plano} {f}: {time.time() - t0:.1f} s', flush=True)
+        Image.fromarray(revela(tmp, f, P, w, h)).save(listo)
+        if O.final and plano == 'fila' and f == 125: os.replace(tmp, quieto)
+        else: os.remove(tmp)
+        print(f'{toma} {plano} {f}: {time.time() - t0:.1f} s', flush=True)
 
 if __name__ == '__main__':
     q = argparse.ArgumentParser(); q.add_argument('--toma', default='horizontal'); q.add_argument('--plano', default=''); q.add_argument('--cuadros', default=''); q.add_argument('--muestras', type=int, default=12)
