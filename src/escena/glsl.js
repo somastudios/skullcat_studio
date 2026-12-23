@@ -4,16 +4,41 @@
 export const COMUN = /* glsl */ `
   precision highp float;
   precision highp int;
-  uniform float uDia, uLuz, uExpo;
+  uniform float uDia, uLuz, uExpo, uPunto;
   uniform vec2 uPantalla;
   uniform vec4 uVelo;
+  uniform vec2 uAfuera; // día y luz del lado de afuera de la onda
+  uniform vec4 uOnda; // centro en pixeles, radio, y qué tan dispareja es la orilla. Con radio negativo no hay onda
   float azar2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  float ruido(vec2 p) {
+    vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+    return mix(mix(azar2(i), azar2(i + vec2(1., 0.)), f.x), mix(azar2(i + vec2(0., 1.)), azar2(i + vec2(1., 1.)), f.x), f.y);
+  }
+  // El día y la noche no cambian parejo: salen del foco. Si se hace de noche, el papel se quema de adentro hacia afuera;
+  // si amanece, entra la tinta mojada. Cada pixel sabe de qué lado de la orilla quedó.
+  float DIA = 1., LUZ = 0., BRASA = 0., TIZNE = 0.;
+  void onda() {
+    DIA = uDia; LUZ = uLuz;
+    if (uOnda.z < 0.) return;
+    vec2 q = (gl_FragCoord.xy - uOnda.xy) / uPunto;
+    float n = ruido(mat2(.8, .6, -.6, .8) * q * .013) * .60 + ruido(mat2(.28, .96, -.96, .28) * q * .039 + 9.) * .27 + ruido(mat2(.94, -.34, .34, .94) * q * .12 + 31.) * .13;
+    float s = uOnda.z - length(q) + (n - .5) * uOnda.w; // pixeles que lleva adentro
+    float dentro = smoothstep(-1., 1., s);
+    DIA = mix(uAfuera.x, uDia, dentro); LUZ = mix(uAfuera.y, uLuz, dentro);
+    if (uDia < uAfuera.x) {
+      BRASA = exp(-abs(s + 1.) * .42) * (.35 + 1.1 * ruido(q * .09 + uOnda.z * .013)) + .22 * exp(-abs(s) * .09);
+      TIZNE = s < 0. ? exp(s * .040) * .96 : exp(-s * .075);
+    } else TIZNE = s < 0. ? .55 * exp(s * .20) : .80 * exp(-s * .30) + .20 * exp(-s * .022);
+  }
+  /** Lo último de cada material: la orilla de la onda, ya en pantalla. */
+  vec3 conOrilla(vec3 c) { return uOnda.z < 0. ? c : mix(c, vec3(.085, .032, .016), TIZNE) + vec3(1., .43, .10) * BRASA; }
   // De luz a pantalla. Los naranjas fuertes se van a amarillo, como en una foto. Al final, un poco de grano:
   // sin él, los degradados oscuros se ven a rayas en cualquier pantalla de 8 bits.
   vec3 aPantalla(vec3 c) {
     vec2 p = gl_FragCoord.xy / uPantalla;
     float v = max(smoothstep(uVelo.x, uVelo.x * .25, p.y), max(smoothstep(uVelo.y, uVelo.y * .3, p.x), smoothstep(1. - uVelo.z, 1., p.y)));
-    c *= 1. - v * uVelo.w * (1. - uDia);
+    vec2 r = p - .5;
+    c *= (1. - v * uVelo.w * (1. - DIA)) * (1. - dot(r, r) * .62 * (1. - DIA));
     c = 1. - exp(-c * 1.12 * uExpo);
     c = pow(c, vec3(.4545));
     return c + (azar2(gl_FragCoord.xy) - .5) * (1.6 / 255.);
@@ -58,7 +83,7 @@ export const PANTALLA_V = /* glsl */ `
   void main() {
     vec2 q = position.xy;
     // cambia de abajo hacia arriba, como si se volviera a imprimir
-    float m = clamp(uPaso * 1.55 - q.y * .55, 0., 1.);
+    float m = clamp((uPaso * (1. + BANDA) - q.y) / BANDA, 0., 1.);
     m = m * m * (3. - 2. * m);
     vec4 a = lee(uFormaA, q), b = lee(uFormaB, q);
     vec3 p = mix(a.xyz, b.xyz, m);
@@ -105,6 +130,7 @@ export const PANTALLA_F = /* glsl */ `
     return vec4(h, hu * t.z / (e * TAU * radio), hs * t.z / .35, n.x);
   }
   void main() {
+    onda();
     if (vH > uImpreso) discard;
     if (uAbre > .0005 && abs(fract(vPieza + .5) - .5) > .002) discard;
     vec2 dx = dFdx(vUv), dy = dFdy(vUv);
@@ -115,7 +141,7 @@ export const PANTALLA_F = /* glsl */ `
     vec3 plast = tinte(0.), luz = tinte(1.), orilla = tinte(2.);
     vec3 V = normalize(cameraPosition - vP), N0 = normalize(vN);
     vec3 Tu = normalize(cross(vec3(0., 1., 0.), N0) + vec3(1e-5, 0., 0.)), Ts = cross(N0, Tu);
-    float adentro = gl_FrontFacing ? 0. : 1.;
+    float adentro = gl_FrontFacing ? 0. : smoothstep(.03, .16, dot(-N0, V)); // en la mera orilla se asoma la cara de atrás: esa no cuenta como interior
     vec3 N = normalize(N0 - (Tu * pi.y * -1. + Ts * pi.z) * .9);
     float ladoN = adentro > .5 ? -1. : 1.;
     float nv = clamp(dot(N0 * ladoN, V), 0., 1.), nvT = clamp(dot(N * ladoN, V), 0., 1.);
@@ -176,12 +202,16 @@ export const PANTALLA_F = /* glsl */ `
     float cubre = 1. - (1. - agua) * (1. - negro);
     vec3 dibujo = mix(pow(plast, vec3(1.25)) * .92, TINTA, negro / max(cubre, .001));
 
-    vec3 c = noche * uLuz + plast * .010;
+    vec3 c = noche * LUZ + plast * .010;
     // la última capa todavía está caliente
-    float frente = smoothstep(.022, 0., uImpreso - vH) * step(uImpreso, .999);
-    c += vec3(1., .42, .12) * frente * frente * 2.6 * (1. - uDia);
-    vec3 listo = mix(aPantalla(c * (1. - uDia)), pow(dibujo, vec3(.4545)), uDia);
-    gl_FragColor = vec4(mix(listo, vec3(.78, .15, .19), frente * uDia), mix(1., max(cubre, frente), uDia));
+    float frente = smoothstep(.022, 0., uImpreso - vH) * step(uImpreso, .999), tibio = smoothstep(.16, 0., uImpreso - vH) * step(uImpreso, .999);
+    // y cuando una lámpara se vuelve otra, un anillo al rojo va subiendo por donde cambia
+    float anillo = pow(4. * vM * (1. - vM), 5.);
+    float calor = frente * frente * 2.6 + tibio * tibio * .55 + anillo * (.75 + .7 * pi.x);
+    c += mix(vec3(1., .16, .02), vec3(1., .46, .12), clamp(calor * .8, 0., 1.)) * calor * (1. - DIA);
+    vec3 listo = mix(aPantalla(c * (1. - DIA)), pow(dibujo, vec3(.4545)), DIA);
+    float roja = max(frente, anillo * .55);
+    gl_FragColor = vec4(conOrilla(mix(listo, vec3(.78, .15, .19), roja * DIA)), mix(1., max(max(cubre, roja), TIZNE), DIA));
   }`
 
 // ── La hoja ──
@@ -196,12 +226,29 @@ export const PAPEL_F = /* glsl */ `
   uniform vec4 uEmite[5]; // color y altura de la luz que sale por cada quinta parte de la pantalla
   uniform float uAncho5[5];
   uniform vec4 uCuerpo; // radio, alto de la pantalla, alto de la base, radio de la base
-  uniform float uPunto, uCuarto;
+  uniform float uCuarto, uDesnudo; // uDesnudo: qué tanto se le ve el foco porque le falta pantalla
+  uniform sampler2D uRot; uniform vec4 uRotCel, uRotLugar; uniform vec2 uRotVa; // el letrero de la pared: celdas, dónde va, y cuánto lleva
   uniform vec4 uSombra; // densidad, lados, cuánto se marcan, giro
   uniform vec4 uGato; // dónde cae la sombra (x, y), tamaño y fuerza
   uniform float uGatoSuave;
   uniform vec4 uPulso; // dónde se apoya el dedo y cuánto calienta el papel
+  float celda(float cual, vec2 q) {
+    if (cual < -.5) return 0.;
+    return texture2D(uRot, (vec2(mod(cual, ROT_COLS), floor(cual / ROT_COLS)) + clamp(q, .01, .99)) / vec2(ROT_COLS, ROT_FILAS)).r;
+  }
+  // Un número de cada lado, pintado con esténcil. Al cambiar se vuelve a pintar de abajo hacia arriba, junto con la lámpara.
+  float letrero(vec2 p, float fibra) {
+    float lado = step(0., p.x);
+    vec2 q = vec2(p.x - mix(-uRotLugar.x, uRotLugar.x, lado), p.y - uRotLugar.y) / (uRotLugar.zw * 2.) + .5;
+    vec2 fuera = step(abs(q - .5), vec2(.5));
+    float a = celda(mix(uRotCel.x, uRotCel.y, lado), q), b = celda(mix(uRotCel.z, uRotCel.w, lado), q);
+    float d = mix(a, b, smoothstep(0., .10, uRotVa.x * 1.22 - .06 - q.y + (fibra - .5) * .10));
+    float aa = fwidth(d) * .8 + .012;
+    float pinta = smoothstep(.5 - aa, .5 + aa, d + (fibra - .5) * .07) * (.80 + .20 * smoothstep(.2, .75, fibra));
+    return max(pinta, smoothstep(.16, .5, d) * .20) * fuera.x * fuera.y; // la brisa que se cuela por la orilla
+  }
   void main() {
+    onda();
     vec3 papel = texture2D(uPapel, vUv).rgb;
     float e = 1. / 700., h = texture2D(uArrugas, vUv).r;
     vec2 g = vec2(texture2D(uArrugas, vUv + vec2(e, 0.)).r - h, texture2D(uArrugas, vUv + vec2(0., e)).r - h);
@@ -210,9 +257,13 @@ export const PAPEL_F = /* glsl */ `
     float R = uCuerpo.x, H = uCuerpo.y, A = uCuerpo.z, Rb = uCuerpo.w;
     float d = length(vP.xz);
     float piso = smoothstep(.55, 1., N0.y);
+    vec2 dP = fwidth(vP.xz);
+    float pinta = 0.;
+    if (uRotVa.y > .002) pinta = letrero(vP.xy, h) * uRotVa.y * (1. - piso);
 
     // De noche: cada quinta parte de la pantalla alumbra con su color.
     vec3 noche = vec3(0.);
+    if (LUZ * uCuarto > .0004) {
     for (int i = 0; i < 5; i++) {
       vec3 c = vec3(0., uEmite[i].w, 0.);
       vec3 l = c - vP; float d2 = dot(l, l);
@@ -221,16 +272,16 @@ export const PAPEL_F = /* glsl */ `
       noche += uEmite[i].rgb * ang / (d2 + uAncho5[i] * uAncho5[i] * .55 + .22);
     }
     // la base hace sombra a su alrededor
-    float tapa = mix(1., smoothstep(Rb * .80, Rb + A * 1.05 + .42, d), piso);
+    float tapa = mix(1., mix(smoothstep(Rb * .80, Rb + A * 1.05 + .42, d), smoothstep(Rb * 1.60, Rb * 1.98, d), uDesnudo), piso);
     float fi = atan(vP.z, vP.x) - uSombra.w;
-    float px = length(fwidth(vP.xz)) / max(d, .2);
+    float px = length(dP) / max(d, .2);
     float rayas = cos(fi * uSombra.x) * (1. - smoothstep(1., 2.6, px * uSombra.x)) * exp(-d * .42);
     rayas += .6 * cos(fi * uSombra.x * .5 + 2.1) * exp(-d * .30);
     float gordas = cos(fi * uSombra.y) * uSombra.z * .46 * exp(-d * .26);
     noche *= 2.15; float fuerte = max(noche.r, max(noche.g, noche.b));
     // lejos se va a negro, como en una foto. Un poco por color y un poco pareja: si no, el naranja se vuelve carmín.
     noche *= mix(noche / (noche + .50), vec3(fuerte / (fuerte + .50)), .22);
-    noche *= pow(papel, vec3(1.15)) * mix(.10, 1., tapa) * (1. + (.10 * rayas + gordas) * piso);
+    noche *= mix(pow(papel, vec3(1.15)), vec3(.016, .008, .005), pinta) * mix(mix(.10, .03, uDesnudo), 1., tapa) * (1. + (.10 * rayas + gordas) * piso * (1. - uDesnudo));
     // la sombra del gato en la pared
     if (uGato.w > .001) {
       vec2 q = (vP.xy - uGato.xy) / uGato.z + .5;
@@ -238,8 +289,11 @@ export const PAPEL_F = /* glsl */ `
       float mascara = smoothstep(-uGatoSuave, uGatoSuave, sd) * step(abs(q.x - .5), .5) * step(abs(q.y - .5), .5);
       noche *= 1. - mascara * uGato.w * (1. - piso);
     }
+    }
 
     // De día: luz pareja de ventana, con la sombra larga de la lámpara.
+    vec3 claro = vec3(0.);
+    if (DIA > .0004) {
     vec3 S = normalize(vec3(-.52, .74, .62));
     float plano = dot(N0, S), dia = .84 + .16 * plano + (dot(N, S) - plano) * .85;
     float sk = max(-dot(vP.xz, S.xz) / dot(S.xz, S.xz), 0.);
@@ -249,17 +303,19 @@ export const PAPEL_F = /* glsl */ `
     float som = max(tapado * .62 * hay, exp(-max(d - Rb, 0.) * 4.5) * piso) * uCuarto;
     dia *= 1. - .16 * tapado * hay * uCuarto;
     vec2 c2 = gl_FragCoord.xy / uPantalla - .5;
-    float orilla = dot(c2, c2);
-    dia *= 1. - orilla * .55;
+    float borde = dot(c2, c2);
+    dia *= 1. - borde * .55;
     float dx = (gl_FragCoord.x * .8 + gl_FragCoord.y) / (5.2 * uPunto) + sin(vP.x * 5. + vP.z * 3.) * .35;
     float rayado = tinta(abs(fract(dx) - .5) * 2., som * .74, .22) * smoothstep(.05, .22, som);
 
-    vec3 tostado = pow(papel, vec3(1.28)) * vec3(1.02, .915, .765) * mix(vec3(1.), vec3(.74, .55, .38), smoothstep(.16, .52, orilla));
+    vec3 tostado = pow(papel, vec3(1.28)) * vec3(1.02, .915, .765) * mix(vec3(1.), vec3(.74, .55, .38), smoothstep(.16, .52, borde));
     // donde se queda el dedo, el papel se tuesta
     vec2 dq = (vP.xy - uPulso.xy) * (N0.y > .5 ? vec2(1.) : vec2(1.));
     tostado *= 1. - uPulso.w * exp(-dot(dq, dq) / max(uPulso.z * uPulso.z, .0001)) * vec3(.22, .36, .5);
-    vec3 c = mix(tostado * dia * 1.34, TINTA, rayado * .86) * uDia + noche * uLuz * uCuarto + papel * vec3(.0048, .0024, .0008) * (1. - uDia);
-    gl_FragColor = vec4(aPantalla(c), 1.);
+    claro = mix(tostado * dia * 1.34, TINTA, max(rayado * .86, pinta * .90));
+    }
+    vec3 c = claro * DIA + noche * LUZ * uCuarto + papel * vec3(.0048, .0024, .0008) * (1. - DIA);
+    gl_FragColor = vec4(conOrilla(aPantalla(c)), 1.);
   }`
 
 // ── Bases, cable y poste ──
@@ -272,6 +328,7 @@ export const OSCURO_F = /* glsl */ `
   uniform vec4 uEmite[5];
   uniform vec4 uCuerpo;
   void main() {
+    onda();
     vec3 N = normalize(vN), V = normalize(cameraPosition - vP), S = normalize(vec3(-.52, .74, .62));
     float nv = clamp(dot(N, V), 0., 1.);
     float brillo = smoothstep(.42, .95, dot(N, S));
@@ -286,7 +343,7 @@ export const OSCURO_F = /* glsl */ `
     vec3 H = normalize(normalize(l) + V);
     float espejo = pow(max(dot(N, H), 0.), 26.) * .05;
     vec3 noche = arriba * (tapa * .15 + pow(1. - nv, 3.5) * .022 + filo * .020 + mesa * .009 + espejo);
-    gl_FragColor = vec4(mix(aPantalla(noche * uLuz + vec3(.0016)), pow(dia, vec3(.4545)), uDia), 1.);
+    gl_FragColor = vec4(conOrilla(mix(aPantalla(noche * LUZ + vec3(.0016)), pow(dia, vec3(.4545)), DIA)), 1.);
   }`
 
 export const FOCO_F = /* glsl */ `
@@ -294,21 +351,22 @@ export const FOCO_F = /* glsl */ `
   varying vec3 vP, vN;
   uniform float uRosca, uEscalaFoco;
   void main() {
+    onda();
     vec3 N = normalize(vN), V = normalize(cameraPosition - vP); float nv = clamp(dot(N, V), 0., 1.);
     float yy = (vP.y - uRosca) / uEscalaFoco;
     float contorno = smoothstep(.40, .27, nv), rosca = step(yy, .27);
     float hilos = tinta(abs(fract(yy * 26.) - .5) * 2., .5, .3) * rosca;
     vec3 dia = mix(vec3(.93, .82, .60), TINTA, clamp(max(contorno, hilos), 0., 1.));
     float centro = smoothstep(.2, 1., nv);
-    vec3 noche = mix(vec3(1., .72, .38) * mix(1.4, 5.2, centro), vec3(.02), rosca) * uLuz + vec3(.01);
-    gl_FragColor = vec4(mix(aPantalla(noche), pow(dia, vec3(.4545)), uDia), 1.);
+    vec3 noche = mix(vec3(1., .72, .38) * mix(1.4, 5.2, centro), vec3(.02), rosca) * LUZ + vec3(.01);
+    gl_FragColor = vec4(conOrilla(mix(aPantalla(noche), pow(dia, vec3(.4545)), DIA)), 1.);
   }`
 
 export const HALO_V = /* glsl */ `varying vec2 vUv; void main() { vUv = uv * 2. - 1.; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }`
 export const HALO_F = /* glsl */ `
-  precision highp float; varying vec2 vUv; uniform vec3 uColor; uniform float uLuz, uFuerza, uDia;
-  float azar2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-  void main() { float r = length(vUv * vec2(1.12, 1.)); float a = pow(max(1. - r, 0.), 2.6) * uFuerza * uLuz * (1. - uDia);
+  ${COMUN}
+  varying vec2 vUv; uniform vec3 uColor; uniform float uFuerza;
+  void main() { onda(); float r = length(vUv * vec2(1.12, 1.)); float a = pow(max(1. - r, 0.), 2.6) * uFuerza * LUZ * (1. - DIA);
     vec3 c = pow(uColor, vec3(.85)) * a; gl_FragColor = vec4(c + (azar2(gl_FragCoord.xy) - .5) * (1.4 / 255.) * step(.0005, a), 1.); }`
 
 // ── La boquilla que imprime ──
@@ -317,6 +375,7 @@ export const BOQUILLA_F = /* glsl */ `
   varying vec3 vP, vN;
   uniform float uPunta;
   void main() {
+    onda();
     vec3 N = normalize(vN), V = normalize(cameraPosition - vP), S = normalize(vec3(-.52, .74, .62));
     float nv = clamp(dot(N, V), 0., 1.), y = vP.y - uPunta;
     float contorno = smoothstep(.42, .24, nv);
@@ -324,7 +383,7 @@ export const BOQUILLA_F = /* glsl */ `
     vec3 dia = mix(vec3(.62, .43, .16), TINTA, max(contorno, peine) * .95);
     float brillo = pow(max(dot(reflect(-V, N), normalize(vec3(-.3, .5, .8))), 0.), 18.);
     vec3 noche = vec3(.26, .15, .045) * (.05 + .16 * nv) + vec3(1., .7, .3) * brillo * .35 + vec3(1., .40, .10) * exp(-max(y, 0.) * 16.) * 1.5;
-    gl_FragColor = vec4(mix(aPantalla(noche), pow(dia, vec3(.4545)), uDia), 1.);
+    gl_FragColor = vec4(conOrilla(mix(aPantalla(noche), pow(dia, vec3(.4545)), DIA)), 1.);
   }`
 
 // ── Polvo en la luz ──

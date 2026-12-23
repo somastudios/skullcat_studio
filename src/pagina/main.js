@@ -8,7 +8,7 @@ import { crea } from '../escena/index.js'
 import { hazCiudad } from '../escena/ciudad.js'
 import { app, di, oye } from './app.js'
 import { cadena } from './cadena.js'
-import { luz, mideSecciones, repon, sigue } from './coreografia.js'
+import { irA, luz, mideSecciones, repon, sigue, sigueLaOnda } from './coreografia.js'
 import { pintaCuarto } from './cuarto.js'
 import { acomodaZona, ensaya } from './dibujo.js'
 import { cargaGato } from './gato.js'
@@ -79,9 +79,10 @@ ponTienda(cache && !EJEMPLO ? cache : DE_FABRICA)
 // ── La escena ──
 app.escena = pide.has('sin3d') ? null : crea($('#escena'), {
   quieto: calma,
-  manual,
+  manual: manual || pide.has('a-mano'), // a-mano: para revisar las animaciones cuadro por cuadro
   detalle: (navigator.hardwareConcurrency || 4) <= 4 && !ancha() ? 0.5 : 1,
   alPintar(e) {
+    sigueLaOnda(e)
     ponNotas(e)
     alumbra(e)
     if (app.modo === 'cuarto') pintaCuarto(e)
@@ -105,7 +106,7 @@ armaTaller()
 app.cadena = cadena($('#apagador'), () => {
   vibra(14)
   if (app.modo === 'regalo') return app.alJalar?.()
-  if (app.aqui === 'portada' && !app.dibujada) return $('#mod-01, [data-escena^=mod]')?.scrollIntoView({ behavior: calma ? 'auto' : 'smooth' })
+  if (app.aqui === 'portada' && !app.dibujada) return app.modelos[0] && irA(app.modelos[0].id)
   app.apagado = !app.apagado
   luz(!app.apagado)
 })
@@ -119,8 +120,8 @@ addEventListener('scroll', () => {
 
 // ── Girarla con el dedo o el mouse, y asomarse ──
 let agarre = null
-const agarrable = (e) => (e.target.closest('.lamina, .hueco, #zona.hecha, #gato.de-cerca') || app.modo === 'buro') && !e.target.closest('a, button, .tintas, #ficha-gato')
-addEventListener('pointerdown', (e) => agarrable(e) && (agarre = { x: e.clientX, t: e.timeStamp, v: 0 }))
+const agarrable = (e) => (e.target.closest("[data-va='lamparas'] .escenario, .hueco, #zona.hecha, #gato.de-cerca") || app.modo === 'buro') && !e.target.closest('a, button, .texto, #ficha-gato')
+addEventListener('pointerdown', (e) => agarrable(e) && (agarre = { x: e.clientX, y: e.clientY, x0: e.clientX, t: e.timeStamp, t0: e.timeStamp, v: 0 }))
 addEventListener('pointermove', (e) => {
   if (!app.escena) return
   if (agarre) {
@@ -133,6 +134,11 @@ addEventListener('pointermove', (e) => {
 }, { passive: true })
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, (e) => {
   if (agarre && app.escena && !calma) app.escena.gira(0, e.timeStamp - agarre.t < 60 ? agarre.v : 0)
+  // un toque a la lámpara es jalarle a su cadena
+  if (agarre && t === 'pointerup' && app.escena && app.modo === 'normal' && !app.ocupada && e.timeStamp - agarre.t0 < 320 && Math.hypot(e.clientX - agarre.x0, e.clientY - agarre.y) < 8) {
+    const f = app.escena.foco
+    if (Math.hypot(e.clientX - f.x, (e.clientY - f.y) * 0.8) < app.escena.medidas.radio * f.px * 1.15) $('#apagador').click()
+  }
   agarre = null
 })
 // En Android la inclinación llega sin pedir permiso; en iPhone no se pregunta: no vale la interrupción.
@@ -159,7 +165,7 @@ document.addEventListener('click', (e) => {
     const s = document.getElementById(a.getAttribute('href').slice(1))
     if (s) {
       e.preventDefault()
-      s.scrollIntoView({ behavior: calma ? 'auto' : 'smooth' })
+      irA(s.id)
       history.replaceState(null, '', a.getAttribute('href'))
       if (!s.hasAttribute('tabindex')) s.tabIndex = -1
       s.focus({ preventScroll: true })
@@ -170,7 +176,15 @@ $$('dialog').forEach((d) => d.addEventListener('click', (e) => e.target === d &&
 
 // ── La última hoja tapa todo: la escena descansa y el menú se quita ──
 new IntersectionObserver(([e]) => app.escena && ((app.escena.oculta = e.isIntersecting), app.escena.pide()), { rootMargin: '0px 0px -100% 0px' }).observe($('#llega'))
-new IntersectionObserver(([e]) => $('header').classList.toggle('sobre-papel', e.isIntersecting), { rootMargin: '-40px 0px -95% 0px' }).observe($('#llega'))
+{
+  const tapan = new Set()
+  const ojo = new IntersectionObserver((es) => {
+    for (const x of es) tapan[x.isIntersecting ? 'add' : 'delete'](x.target)
+    $('header').classList.toggle('sobre-papel', tapan.size > 0)
+  }, { rootMargin: '-40px 0px -93% 0px' })
+  ojo.observe($('#llega'))
+  ojo.observe($('#panel'))
+}
 
 // ── El gato: si nadie toca nada en 20 segundos, su sombra cruza la pared. Una vez por visita ──
 {
@@ -245,7 +259,7 @@ mideTodo()
   const llego = await recibe()
   if (!llego) {
     const hubo = await intro()
-    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView()
+    if (location.hash) irA(location.hash.slice(1), { ya: true })
     void hubo
     ensaya()
   } else raiz.classList.remove('intro')

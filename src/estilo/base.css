@@ -31,7 +31,7 @@ img, canvas { max-width: 100%; }
 [hidden] { display: none !important; }
 ::selection { background: var(--sello); color: var(--crema); }
 :focus-visible { outline: 3px solid var(--sello); outline-offset: 4px; border-radius: 6px; }
-:root[data-luz='noche'] :is(header, .lamina, #gato, #portada) :focus-visible { outline-color: var(--crema); }
+:root[data-luz='noche'] :is(header, .ficha, .repisa, #gato, #portada) :focus-visible { outline-color: var(--crema); }
 main :focus:not(:focus-visible), section:focus { outline: none; }
 .salta { position: fixed; z-index: 20; left: 12px; top: -80px; padding: 10px 18px; background: var(--tinta); color: var(--crema); border-radius: 12px; }
 .salta:focus { top: 12px; }

@@ -6,6 +6,7 @@ import * as L from '../../motor/index.js'
 export const COLUMNAS = 128
 export const RENGLONES = 160
 export const mm = 0.01
+export const BANDA = 0.62 // qué tanto de la lámpara está cambiando a la vez cuando una se vuelve otra
 
 const formas = new WeakMap()
 const textura = (datos) => {
@@ -86,8 +87,7 @@ function tintes(d) {
 const TIPO = Object.fromEntries(L.TEXTURAS.map((t, i) => [t, i]))
 
 /** Los datos de la lámpara que no son malla: base, foco, piel y la luz que sale por cada quinta parte. */
-function resumen(d, P, c, rapido) {
-  const plan = rapido ? null : L.planea(d)
+function resumen(d, P, c, plan) {
   const alto = (c.y1 - c.y0) * mm
   const cuello = L.cuelloDe(d) * mm
   const foco = plan ? plan.foco : { id: 'bulbo', sube: cuello / mm, centro: cuello / mm + 64, largo: 100, radio: 30 }
@@ -142,10 +142,21 @@ function resumen(d, P, c, rapido) {
   }
 }
 
-/** La forma de un diseño. Se guarda: pedir la misma lámpara dos veces no cuesta nada. */
+const moldes = new Map() // lo caro de una lámpara de un solo color: su forma y su plan. Con otro color es la misma
+const claveDe = ({ colores, cortes, mezcla, ...forma }) => (colores.length === 1 ? JSON.stringify(forma) : null)
+
+/** La forma de un diseño. Se guarda: pedir la misma lámpara dos veces no cuesta nada, y cambiarle el color casi tampoco. */
 export function formaDe(d, rapido = false) {
   const hay = formas.get(d)
   if (hay && (rapido || !hay.rapido)) return hay
+  const clave = rapido ? null : claveDe(d)
+  const molde = clave && moldes.get(clave)
+  if (molde) {
+    const { P, N, pos, nor, c, plan } = molde
+    const f = { d, P, N, rapido, pos, nor, tin: tintes(d), ...resumen(d, P, c, plan) }
+    formas.set(d, f)
+    return f
+  }
   const { pos, silueta: c } = L.superficie(d, { nu: COLUMNAS, nv: RENGLONES - 1 })
   const P = new Float32Array(COLUMNAS * RENGLONES * 4)
   const alto = c.y1 - c.y0 || 1
@@ -156,8 +167,13 @@ export function formaDe(d, rapido = false) {
     P[k + 3] = pos[q + 1] / alto
   }
   const N = normales(P)
-  const f = { d, P, N, rapido, pos: textura(P), nor: textura(N), tin: tintes(d), ...resumen(d, P, c, rapido) }
+  const plan = rapido ? null : L.planea(d)
+  const f = { d, P, N, rapido, pos: textura(P), nor: textura(N), tin: tintes(d), ...resumen(d, P, c, plan) }
   formas.set(d, f)
+  if (clave) {
+    moldes.set(clave, { P, N, pos: f.pos, nor: f.nor, c, plan })
+    if (moldes.size > 24) moldes.delete(moldes.keys().next().value)
+  }
   return f
 }
 
@@ -166,7 +182,7 @@ export function formaEntre(a, b, paso) {
   const P = new Float32Array(a.P.length)
   const N = new Float32Array(a.N.length)
   for (let j = 0; j < RENGLONES; j++) {
-    const m = L.suave(L.tope(paso * 1.55 - (j / (RENGLONES - 1)) * 0.55, 0, 1))
+    const m = L.suave(L.tope((paso * (1 + BANDA) - j / (RENGLONES - 1)) / BANDA, 0, 1))
     for (let k = j * COLUMNAS * 4; k < (j + 1) * COLUMNAS * 4; k++) {
       P[k] = a.P[k] + (b.P[k] - a.P[k]) * m
       N[k] = a.N[k] + (b.N[k] - a.N[k]) * m
@@ -201,8 +217,10 @@ export function suelta(f) {
 export function olvida(d) {
   const f = formas.get(d)
   if (!f) return
-  f.pos.dispose()
-  f.nor.dispose()
+  if (![...moldes.values()].some((m) => m.pos === f.pos)) {
+    f.pos.dispose()
+    f.nor.dispose()
+  }
   f.tin.dispose()
   formas.delete(d)
 }

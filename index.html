@@ -21,7 +21,10 @@
   // La intro sale solo la primera vez, y nunca si pediste menos movimiento o ya vienes a algo.
   try {
     var q = location.search, h = document.documentElement
-    if (q.indexOf('intro') > 0 || (!localStorage.getItem('sk-intro') && !location.hash && !/quieto|kiosco|[?&](l|d|duo|pago)=/.test(q) && !matchMedia('(prefers-reduced-motion: reduce)').matches)) h.classList.add('intro')
+    if (/[?&]intro/.test(q) || (!localStorage.getItem('sk-intro') && !location.hash && !/quieto|a-mano|kiosco|[?&](l|d|duo|pago)=/.test(q) && !matchMedia('(prefers-reduced-motion: reduce)').matches)) h.classList.add('intro')
+    // Con datos medidos o una red lenta no se baja la película: el foco se prende en vivo
+    var red = navigator.connection || {}
+    if (h.classList.contains('intro') && (red.saveData || /2g|3g/.test(red.effectiveType || ''))) h.classList.add('sin-peli')
   } catch (e) {}
 </script>
 </head>
@@ -36,13 +39,21 @@
 <script>
   // La película arranca antes que todo lo demás: mientras corre, abajo se arma la página.
   if (document.documentElement.classList.contains('intro')) (function (c, h) {
-    var v = c.querySelector('video'), n = innerWidth / innerHeight > 0.86 ? 'horizontal' : 'vertical', w = v.canPlayType('video/webm; codecs="av01.0.05M.10"')
+    var v = c.querySelector('video'), n = innerWidth / innerHeight > 0.86 ? 'horizontal' : 'vertical', av1 = 'video/webm; codecs="av01.0.05M.10"', cual = ''
     c.hidden = false
     c.className = n
-    v.onplaying = function () { h.add('intro-corre') }
-    v.onerror = function () { if (w) { w = ''; v.src = './intro/' + n + '.mp4'; v.play().catch(function () {}) } else c.dataset.mal = 1 }
-    v.src = './intro/' + n + (w ? '.webm' : '.mp4')
-    v.play().catch(function () {})
+    function sinPeli() { h.add('sin-peli'); v.dispatchEvent(new Event('sin-peli')) }
+    function echa(tipo) { cual = tipo; v.src = './intro/' + n + tipo; v.play().catch(function (e) { if (e.name === 'NotAllowedError') sinPeli() }) }
+    if (!h.contains('sin-peli')) {
+      v.onplaying = function () { h.add('intro-corre') }
+      v.onerror = function () { if (!v.getAttribute('src')) return; if (cual === '.webm') echa('.mp4'); else sinPeli() }
+      // AV1 pesa la mitad, pero solo si el aparato lo lee con su chip: si no, el video le quita fuerza a todo lo demás
+      if (!v.canPlayType(av1)) echa('.mp4')
+      else if (!navigator.mediaCapabilities) echa('.webm')
+      else navigator.mediaCapabilities.decodingInfo({ type: 'file', video: { contentType: av1, width: 1280, height: 720, bitrate: 900000, framerate: 30 } }).then(function (r) {
+        echa(r.powerEfficient || (r.smooth && (navigator.connection || {}).downlink < 5) ? '.webm' : '.mp4')
+      }, function () { echa('.mp4') })
+    }
     // Si la saltan antes de que llegue lo demás, no hay nada que esperar
     c.onclick = function () { h.remove('intro', 'intro-corre'); c.hidden = true; v.pause(); try { localStorage.setItem('sk-intro', '1') } catch (e) {} }
   })(document.getElementById('intro'), document.documentElement.classList)
@@ -61,6 +72,8 @@
 </header>
 
 <main id="contenido">
+  <!-- El escenario: se queda quieto y el scroll nomás escoge qué lámpara va. Ningún texto pasa por encima de ella -->
+  <div id="teatro" data-va="portada"><i class="paso" aria-hidden="true"></i><div class="escenario">
   <section id="portada" data-escena="portada" aria-labelledby="titulo">
     <h1><span id="titulo" class="alumbrada">Dibuja una línea, se vuelve lámpara.</span></h1>
     <div id="zona" role="img" aria-label="Papel para dibujar la silueta de tu lámpara"><canvas id="tinta"></canvas>
@@ -78,6 +91,7 @@
   </section>
 
   <div id="modelos"></div>
+  </div></div>
 
   <section id="taller" data-escena="taller" aria-labelledby="t-taller">
     <div class="hueco"></div>

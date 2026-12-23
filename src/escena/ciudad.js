@@ -50,6 +50,7 @@ const LAMPS_F = /* glsl */ `
   varying vec3 vP, vN, vA, vB, vW; varying float vH, vBrillo, vFoco; varying vec2 vUv, vTex;
   uniform float uNoche;
   void main() {
+    onda();
     vec3 luz = mix(vA, vB, smoothstep(.35, .65, vH));
     vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
     float adentro = gl_FrontFacing ? 0. : 1.;
@@ -81,7 +82,7 @@ const BASE_V = /* glsl */ `
 const BASE_F = /* glsl */ `
   ${COMUN}
   varying vec3 vC; varying float vY; varying vec3 vN; uniform float uNoche;
-  void main() { gl_FragColor = vec4(aPantalla(vC * (.010 + .07 * max(vN.y, 0.) + .02 * smoothstep(.8, 1., vY)) * uNoche + .0010), 1.); }`
+  void main() { onda(); gl_FragColor = vec4(aPantalla(vC * (.010 + .07 * max(vN.y, 0.) + .02 * smoothstep(.8, 1., vY)) * uNoche + .0010), 1.); }`
 // El charco de luz de cada una. Se suman en un mapa aparte, en luz de verdad, y se revelan hasta el final.
 const ANCHO = 176
 const FONDO = 154
@@ -108,6 +109,7 @@ const SUELO_F = /* glsl */ `
   varying vec2 vUvL; varying vec3 vW; uniform sampler2D uMapa, uPapel; uniform float uNoche, uLejos;
   ${BROTA}
   void main() {
+    onda();
     vec3 luz = texture2D(uMapa, vUvL).rgb * brota(vW);
     vec3 papel = pow(mix(texture2D(uPapel, vW.xz / 8.4 + .5).rgb, vec3(.60, .43, .21), uLejos * .8), vec3(1.15));
     vec3 c = papel * luz * mix(1.5, 1.05, uLejos);

@@ -14,13 +14,12 @@ export function modeloDeHoy(t) {
 }
 export const nombreDeHoy = () => `La del ${L.diaDe(L.fechaDe())}`
 
-export const hojaDeHoy = (m) => `<section class="lamina hoy" id="hoy" data-escena="hoy" aria-labelledby="t-hoy"><div class="texto">
-      <div class="linea"><h2 id="t-hoy" class="alumbrada largo">${escapa(m.nombre)}</h2><p class="precio alumbrada">${pesos(m.centavos)}</p></div>
-      <p class="dice">${escapa(m.dice)}</p>
-      <p class="reloj" id="reloj"></p>
+export const hojaDeHoy = (m) => `<article class="ficha hoy${app.aqui === 'hoy' ? ' va' : ''}" id="hoy" data-escena="hoy" aria-labelledby="t-hoy"><div class="texto">
+      <div class="linea"><h2 id="t-hoy">${escapa(m.nombre)}</h2><p class="precio">${pesos(m.centavos)}</p></div>
+      <p class="dice">${escapa(m.dice)} <span class="reloj" id="reloj"></span></p>
+      <div class="eleccion idas" aria-hidden="true"><p>las que ya se fueron</p><div></div></div>
       <div class="fila"><button class="sello" type="button" data-hoy>Pedirla</button><button class="raya" type="button" data-parte="hoy">Partir de esta</button></div>
-      <div class="idas" aria-hidden="true"><p>las que ya se fueron</p><div></div></div>
-    </div></section>`
+    </div></article>`
 
 /** Lo que falta para la medianoche en Ciudad Guzmán. */
 function falta() {

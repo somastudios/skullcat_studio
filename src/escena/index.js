@@ -7,7 +7,9 @@ import {
 } from 'three'
 import * as L from '../../motor/index.js'
 import * as G from './glsl.js'
-import { COLUMNAS, RENGLONES, formaDe, formaEntre, mm, suelta } from './formas.js'
+import { BANDA, COLUMNAS, RENGLONES, formaDe, formaEntre, mm, suelta } from './formas.js'
+import { hazRevelado } from './revelado.js'
+import { COLS, FILAS, hazRotulos } from './rotulo.js'
 
 const { tope, suave, mezcla } = L
 const v4 = (...a) => new Vector4(...a)
@@ -20,7 +22,7 @@ export const MIRA = 1.28
 export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false, manual = false, detalle = 1, fijo = null } = {}) {
   let gl
   try {
-    gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: manual })
+    gl = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: manual })
   } catch {
     return null // sin WebGL la página es pura tinta
   }
@@ -49,7 +51,12 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     uGatoSuave: { value: 0.12 },
     uPulso: { value: v4(0, 0, 0.1, 0) },
     uTiempo: { value: 0 },
+    uAfuera: { value: new Vector2(1, 0) },
+    uOnda: { value: v4(0, 0, -1, 1) },
+    uDesnudo: { value: 0 },
   }
+  const rotulos = hazRotulos()
+  const RU = { uRot: { value: rotulos.textura }, uRotCel: { value: v4(-1, -1, -1, -1) }, uRotLugar: { value: v4(1.7, 2, 0.8, 1.1) }, uRotVa: { value: new Vector2(1, 0) } }
 
   // — La hoja: un pliego que baja por la pared y sigue por la mesa, sin orilla a la vista
   const carga = new TextureLoader()
@@ -77,13 +84,13 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     geo.setAttribute('normal', new BufferAttribute(new Float32Array(N), 3))
     geo.setAttribute('uv', new BufferAttribute(new Float32Array(Uv), 2))
     geo.setIndex(I)
-    return new Mesh(geo, new ShaderMaterial({ vertexShader: G.PAPEL_V, fragmentShader: G.PAPEL_F, side: DoubleSide, uniforms: { ...U, uPapel, uArrugas: { value: textura('img/arrugas.webp', false) }, uGatoSD: { value: textura('img/gato-sd.png', false) } } }))
+    return new Mesh(geo, new ShaderMaterial({ defines: { ROT_COLS: COLS.toFixed(1), ROT_FILAS: FILAS.toFixed(1) }, vertexShader: G.PAPEL_V, fragmentShader: G.PAPEL_F, side: DoubleSide, uniforms: { ...U, ...RU, uPapel, uArrugas: { value: textura('img/arrugas.webp', false) }, uGatoSD: { value: textura('img/gato-sd.png', false) } } }))
   })()
   hoja.frustumCulled = false
   escena.add(hoja)
 
   const halo = (fuerza, orden, z) => {
-    const m = new Mesh(new PlaneGeometry(1, 1), new ShaderMaterial({ vertexShader: G.HALO_V, fragmentShader: G.HALO_F, transparent: true, depthWrite: false, depthTest: false, blending: AdditiveBlending, uniforms: { uLuz: U.uLuz, uDia: U.uDia, uColor: { value: new Color() }, uFuerza: { value: fuerza } } }))
+    const m = new Mesh(new PlaneGeometry(1, 1), new ShaderMaterial({ vertexShader: G.HALO_V, fragmentShader: G.HALO_F, transparent: true, depthWrite: false, depthTest: false, blending: AdditiveBlending, uniforms: { ...U, uColor: { value: new Color() }, uFuerza: { value: fuerza } } }))
     m.renderOrder = orden
     m.userData = { z, fuerza }
     m.frustumCulled = false
@@ -125,7 +132,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   const fina = detalle > 0.7
   const mallaPantalla = rejilla(fina ? 480 : 256, fina ? 288 : 176)
   PU.uFino.value = fina ? 1 : 0
-  const defs = { COLUMNAS, RENGLONES }
+  const defs = { COLUMNAS, RENGLONES, BANDA: BANDA.toFixed(3) }
   const pantalla = new Mesh(mallaPantalla, new ShaderMaterial({ defines: defs, vertexShader: G.PANTALLA_V, fragmentShader: G.PANTALLA_F, side: DoubleSide, transparent: true, uniforms: PU }))
   pantalla.frustumCulled = false
   pantalla.renderOrder = 4
@@ -205,6 +212,9 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   let encuadre = { x: 0, y: 0, zoom: 1 }
   const vista = { x: 0, y: 0, zoom: 1 }
   const ladea = { x: 0, y: 0, mx: 0, my: 0 } // el paralaje del mouse o del celular
+  const velo = v4(0.001, 0.001, 0.001, 0) // a dónde va lo que se oscurece
+  let empuje = 0
+  let empujeMeta = 0
   let cine = null // { alto, k, cx, cy } de la película, y cuánto manda
   let marco = 0
   let antes = 0
@@ -212,12 +222,27 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   let W = 1
   let H = 1
   let dpr = 1
-  let lentos = 0
-  let calidad = 1
+  let onda = null // { p, va, dur, adentro, afuera }: el día y la noche salen del foco
+  let golpe = 0 // al terminar de cambiar, la luz se pasa tantito y regresa
+  const letras = { paso: 1, dur: 0.9, fuerza: 0, meta: 0 }
+  // La resolución se ajusta sola, cuadro por cuadro, para nunca bajar de velocidad
+  const sinTarjeta = (() => {
+    // el navegador hace de tarjeta de video con el procesador: se empieza chico, sin esperar a que se trabe
+    const x = gl.getContext().getExtension('WEBGL_debug_renderer_info')
+    return !!x && /swiftshader|llvmpipe|software|basic render/i.test(gl.getContext().getParameter(x.UNMASKED_RENDERER_WEBGL))
+  })()
+  const minima = sinTarjeta ? 0.3 : 0.42
+  let escala = manual ? 1 : sinTarjeta ? 0.45 : detalle > 0.7 ? 1 : 0.8
+  let techo = 1
+  let florece = manual || !sinTarjeta ? 1 : 0
+  let pesados = 0
+  let buenos = 0
+  const tiempos = []
   let ultimoToque = performance.now()
   let alterna = false
   let capa = null // otra escena que se dibuja encima o en lugar de esta (el gato de luz)
 
+  const foto = hazRevelado(gl)
   const pide = () => {
     if (!marco && vivo) marco = requestAnimationFrame(cuadro)
   }
@@ -225,15 +250,14 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   function mide() {
     W = canvas.clientWidth || innerWidth
     H = canvas.clientHeight || innerHeight
-    dpr = Math.min(globalThis.devicePixelRatio || 1, W < 800 ? 2 : 1.6) * calidad
+    dpr = Math.min(globalThis.devicePixelRatio || 1, W < 800 ? 2 : 1.6)
     if (fijo) { // para un video: siempre los mismos pixeles, sin importar la pantalla
       ;[W, H] = fijo.map((v) => v / 2)
       dpr = 2
     }
     gl.setPixelRatio(dpr)
     gl.setSize(W, H, false)
-    U.uPantalla.value.set(W * dpr, H * dpr)
-    U.uPunto.value = dpr
+    foto.mide(W * dpr, H * dpr)
     pide()
   }
 
@@ -243,6 +267,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     return { alto, k: h / alto, cx: w * (0.5 + v.x), cy: h * (0.5 - v.y) }
   }
   const mira = new Vector3(0, MIRA, 0)
+  const rato = globalThis.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 1200 }) : (f) => setTimeout(f, 60)
   let vuelo = null // { p, dist, el, az, mira, cx, cy }: de la lámpara de cerca al gato completo
   function acomoda() {
     let r = receta(vista)
@@ -266,9 +291,9 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       const p = cine.p
       r = { alto: mezcla(r.alto, c.alto, p), k: mezcla(r.k, c.k, p), cx: mezcla(r.cx, c.cx, p), cy: mezcla(r.cy, c.cy, p) }
     }
-    const dist = r.alto / 2 / Math.tan((CAMPO * Math.PI) / 360)
+    const dist = (r.alto / 2 / Math.tan((CAMPO * Math.PI) / 360)) * (1 - empuje * 0.05)
     const az = azV + ladea.x * 0.05
-    const el = elV + ladea.y * 0.03
+    const el = elV + ladea.y * 0.03 + empuje * 0.035
     camara.position.set(mira.x + Math.sin(az) * Math.cos(el) * dist, mira.y + Math.sin(el) * dist, mira.z + Math.cos(az) * Math.cos(el) * dist)
     camara.near = Math.max(0.1, dist * 0.02)
     camara.lookAt(mira)
@@ -287,6 +312,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   }
 
   const calor = new Color('#ffd9a8')
+  const PELON = new Color(0.62, 0.36, 0.135) // lo que alumbra el foco solo, por cada quinta parte. Medido contra el último cuadro de la película
   const tmpC = new Color()
   function ponMeta() {
     if (!A || !B) return
@@ -322,13 +348,16 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     U.uSombra.value.set(s[0], s[1], s[2], U.uSombra.value.w)
     let suma = 0
     tmpC.setRGB(0, 0, 0)
+    const foco = altoBase + (mezcla(A.foco.y0, B.foco.y0, t) + mezcla(A.foco.y1, B.foco.y1, t)) / 2
+    U.uDesnudo.value = 1 - suave(tope(an.impreso * 2.2, 0, 1))
     for (let i = 0; i < 5; i++) {
       const a = A.emite[i]
       const b = B.emite[i]
-      const prendida = suave(tope(an.impreso * 5 - i, 0, 1)) // lo que no está impreso no alumbra
+      const prendida = suave(tope(an.impreso * 5 - i, 0, 1))
+      const pelon = 1 - prendida // por donde todavía no hay pantalla sale la luz del foco, sin color
       const e = U.uEmite.value[i]
-      e.set(mezcla(a.r, b.r, t) * prendida * calor.r, mezcla(a.g, b.g, t) * prendida * calor.g, mezcla(a.b, b.b, t) * prendida * calor.b, altoBase + mezcla(a.y, b.y, t) + abre * 0.5)
-      U.uAncho5.value[i] = mezcla(a.ancho, b.ancho, t)
+      e.set(mezcla(a.r, b.r, t) * prendida * calor.r + PELON.r * pelon, mezcla(a.g, b.g, t) * prendida * calor.g + PELON.g * pelon, mezcla(a.b, b.b, t) * prendida * calor.b + PELON.b * pelon, mezcla(foco, altoBase + mezcla(a.y, b.y, t) + abre * 0.5, prendida))
+      U.uAncho5.value[i] = mezcla(0.2, mezcla(a.ancho, b.ancho, t), prendida)
       tmpC.r += e.x
       tmpC.g += e.y
       tmpC.b += e.z
@@ -341,7 +370,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       h.scale.setScalar(i ? alto * 2.6 : alto * 3.4 + 1.2)
       h.updateMatrixWorld()
       h.material.uniforms.uColor.value.copy(tmpC)
-      h.material.uniforms.uFuerza.value = h.userData.fuerza * tope(suma / 3, 0, 1.4) * an.impreso * U.uCuarto.value
+      h.material.uniforms.uFuerza.value = h.userData.fuerza * tope(suma / 3, 0, 1.4) * mezcla(0.35, 1, an.impreso) * U.uCuarto.value
     })
     const cortes = p >= 1 ? B.cortes : []
     for (let i = 0; i < 7; i++) PU.uCortes.value[i] = cortes[i] ?? 2
@@ -364,6 +393,11 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   /** Cambia de lámpara. `ms: 0` la pone de golpe; `rapido` no calcula el foco (para arrastrar un control). */
   function pon(d, { ms = 1150, rapido = false } = {}) {
     const nueva = formaDe(d, rapido)
+    // si ya es esa, o ya va para allá, se deja terminar
+    if (B === nueva && ms && !quieto) {
+      diseno = d
+      return pide()
+    }
     if (!B) ponFormas(nueva, nueva)
     else if (B !== nueva || an.paso < 1) ponFormas(an.paso >= 1 ? B : an.paso <= 0 ? A : formaEntre(A, B, an.paso), nueva)
     diseno = d
@@ -388,21 +422,49 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
 
   function cuadro(t) {
     marco = 0
-    const dt = Math.min(0.05, (t - antes) / 1000 || 0.016)
-    if (antes && t - antes > 34 && t - antes < 200 && !document.hidden) {
-      if (++lentos > 26 && calidad > 0.55) {
-        calidad *= 0.82 // un celular viejo baja de resolución antes que de fluidez
-        lentos = 0
-        mide()
-      }
-    } else if (lentos > 0) lentos -= 0.25
+    const ms = antes ? t - antes : 0
+    const dt = Math.min(0.05, ms / 1000 || 0.016)
+    if (ms && !document.hidden) cuida(ms)
     antes = t
     const sigue = avanza(dt)
-    const flota = !quieto && an.dia < 0.5 && an.luz > 0.3 && t - ultimoToque < 14000 && !api.oculta
+    const flota = !quieto && fina && escala > 0.8 && an.dia < 0.5 && an.luz > 0.3 && t - ultimoToque < 14000 && !api.oculta
     alterna = !alterna
-    if (sigue || !flota || alterna) pinta()
+    if (sigue || !flota || alterna) pinta(sigue || flota ? escala : 1) // cuando ya nada se mueve, el último cuadro va con toda la resolución
     if (sigue || flota) pide()
-    else antes = 0
+    else {
+      antes = 0
+      tiempos.length = 0
+    }
+  }
+  /** Si los cuadros van tarde se pinta más chico; si van sobrados, se regresa. Nunca se queda brincando entre dos medidas. */
+  function cuida(ms) {
+    if (manual) return
+    if (ms > 110) {
+      // un cuadro larguísimo puede ser cualquier cosa; dos seguidos ya es que no puede
+      if (++pesados > 1) {
+        pesados = 0
+        if (escala <= minima) florece = 0
+        techo = escala
+        escala = Math.max(minima, escala * 0.62)
+        tiempos.length = 0
+      }
+      return
+    }
+    pesados = 0
+    tiempos.push(ms)
+    if (tiempos.length < 7) return
+    const m = [...tiempos].sort((a, b) => a - b)[3]
+    tiempos.length = 0
+    if (m > 20.5) {
+      buenos = 0
+      if (escala > minima) {
+        techo = escala * 0.97
+        escala = Math.max(minima, escala * tope(Math.sqrt(17 / m), 0.72, 0.92))
+      } else if (florece) florece = 0
+    } else if (m < 17.6 && escala < 1 && ++buenos > 12) {
+      buenos = 0
+      if (escala * 1.07 < techo || Math.random() < 0.08) escala = Math.min(1, escala * 1.07)
+    }
   }
 
   const orillaDe = new Vector3()
@@ -425,6 +487,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     U.uTiempo.value += dt
     if (an.paso < 1 && an.dur > 1) {
       an.paso = Math.min(1, an.paso + (dt * 1000) / an.dur)
+      if (an.paso >= 1) golpe = 1
       PU.uPaso.value = an.paso
       ponMeta()
       sigue = true
@@ -446,8 +509,26 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       o[k] += dif * (1 - Math.exp(-dt * rapidez))
       return (sigue = true)
     }
-    acerca('dia', meta.dia < an.dia ? 5.5 : 3.2)
-    acerca('luz', meta.luz > an.luz ? 9 : 7)
+    if (onda) {
+      onda.p += (dt / onda.dur) * onda.va
+      if (onda.p >= 1 || onda.p <= 0) {
+        Object.assign(an, onda.p >= 1 ? onda.adentro : onda.afuera)
+        onda = null
+      }
+      sigue = true
+    } else {
+      acerca('dia', meta.dia < an.dia ? 5.5 : 3.2)
+      acerca('luz', meta.luz > an.luz ? 9 : 7)
+    }
+    if (golpe > 0) {
+      golpe = Math.max(0, golpe - dt * 2.4)
+      sigue = true
+    }
+    if (letras.paso < 1) {
+      letras.paso = Math.min(1, letras.paso + dt / letras.dur)
+      sigue = true
+    }
+    acerca('fuerza', letras.meta > letras.fuerza ? 5 : 7, letras, { fuerza: letras.meta })
     if (acerca('abre', ritmo.abre)) ponMeta()
     acerca('gato', ritmo.gato)
     if (prende > 0) {
@@ -465,6 +546,17 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
         vista[k] += dif * (1 - Math.exp(-dt * 4.6))
         sigue = true
       }
+    }
+    if (Math.abs(empujeMeta - empuje) < 0.001) empuje = empujeMeta
+    else {
+      empuje += (empujeMeta - empuje) * (1 - Math.exp(-dt * 5))
+      sigue = true
+    }
+    const uv = U.uVelo.value
+    if (Math.abs(uv.x - velo.x) + Math.abs(uv.y - velo.y) + Math.abs(uv.z - velo.z) + Math.abs(uv.w - velo.w) < 0.004) uv.copy(velo)
+    else {
+      uv.lerp(velo, 1 - Math.exp(-dt * 6))
+      sigue = true
     }
     for (const [k, m] of [['x', 'mx'], ['y', 'my']]) {
       const dif = ladea[m] - ladea[k]
@@ -489,18 +581,33 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     return sigue
   }
 
-  function pinta() {
+  const donde = new Vector3()
+  let punto = 0 // para una foto, las líneas van más gruesas que un pixel
+  function pinta(e = 1) {
+    const k = dpr * e
+    U.uPantalla.value.set(Math.round(W * k), Math.round(H * k))
+    U.uPunto.value = punto || k
     const parpadeo = prende > 0 ? (prende > 0.3 ? 0.5 : prende > 0.23 ? 0.06 : prende > 0.15 ? 0.85 : prende > 0.12 ? 0.3 : 1) : 1
-    U.uDia.value = an.dia
-    U.uLuz.value = an.luz * parpadeo * fuerza
+    const cambia = an.paso < 1 && an.dur > 1 ? 1 - 0.24 * Math.sin(an.paso * Math.PI) : 1 + 0.2 * golpe * golpe
+    const va = onda ? onda.adentro : an
+    U.uDia.value = va.dia
+    U.uLuz.value = va.luz * parpadeo * fuerza * cambia
+    if (onda) U.uAfuera.value.set(onda.afuera.dia, onda.afuera.luz * fuerza)
+    RU.uRotVa.value.set(letras.paso, letras.fuerza)
     U.uExpo.value = 1 + 0.75 * adapta * adapta
     U.uGato.value.w = an.gato * parpadeo
     lampara.rotation.y = giro
     U.uSombra.value.w = -giro
     acomoda()
+    if (onda) {
+      donde.set(0, (U.uFoco0.value.y + U.uFoco1.value.y) / 2, 0).project(camara)
+      const [x, y] = [((donde.x + 1) / 2) * W, ((donde.y + 1) / 2) * H]
+      const lejos = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) + 120
+      U.uOnda.value.set(x * k, y * k, 6 + lejos * Math.pow(onda.p, onda.adentro.dia ? 1.25 : 1.6), 60 + 0.24 * lejos * onda.p)
+    } else U.uOnda.value.z = -1
     polvo.visible = an.dia < 0.6 && an.luz > 0.05 && !quieto
-    capa?.antes(camara, { W, H, dpr })
-    gl.render(escena, camara)
+    capa?.antes(camara, { W, H, dpr: k })
+    foto.pinta(escena, camara, { escala: e, florece: florece * (onda ? 1 : (1 - an.dia) * tope(an.luz * 1.4, 0, 1)) })
     alPintar(api)
   }
 
@@ -530,17 +637,24 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       return { x, y, r: tmpC.r, g: tmpC.g, b: tmpC.b, fuerza: U.uLuz.value * an.impreso * (1 - an.dia), px: H / (4.25 / vista.zoom) }
     },
     /** De noche o de día. Prender hace titubear el foco un instante. */
-    luz(noche, { ya = false } = {}) {
+    luz(noche, { ya = false, segundos = noche ? 1.05 : 1.2 } = {}) {
+      const igual = meta.dia === (noche ? 0 : 1)
       if (noche && meta.luz < 0.5 && !ya) {
         prende = 0.46
         adapta = 1
       }
+      const afuera = { dia: an.dia, luz: an.luz }
       meta.dia = noche ? 0 : 1
       meta.luz = noche ? 1 : 0
       if (ya || quieto) {
         an.dia = meta.dia
         an.luz = meta.luz
         prende = adapta = 0
+        onda = null
+      } else if (!igual) {
+        if (onda) onda.va *= -1 // se arrepintió a medio camino: la onda se regresa por donde vino
+        else onda = { p: 0.0001, va: 1, dur: segundos, adentro: { dia: meta.dia, luz: meta.luz }, afuera }
+        Object.assign(an, { dia: meta.dia, luz: meta.luz })
       }
       ultimoToque = performance.now()
       pide()
@@ -550,6 +664,30 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       if (si && meta.luz < 0.5) prende = 0.46
       meta.luz = si ? 1 : 0
       if (ya) an.luz = meta.luz
+      pide()
+    },
+    /** Lo que va pintado en la pared, un pedazo de cada lado de la lámpara. Sin nada, se despinta. */
+    letrero(partes, { ya = false, segundos = 0.95, lugar } = {}) {
+      if (lugar) RU.uRotLugar.value.set(...lugar)
+      if (!partes) letras.meta = 0
+      else {
+        const c = RU.uRotCel.value
+        const [i, d] = partes.map((p) => rotulos.celda(p))
+        if (letras.fuerza < 0.02 || ya) c.set(i, d, i, d)
+        else if (c.z !== i || c.w !== d) {
+          // si iba a la mitad, se queda con lo que más se veía
+          if (letras.paso > 0.5) c.set(c.z, c.w, i, d)
+          else c.set(c.x, c.y, i, d)
+          letras.paso = 0
+          letras.dur = segundos
+        }
+        letras.meta = 1
+      }
+      if (ya || quieto) {
+        letras.paso = 1
+        letras.fuerza = letras.meta
+        if (partes) RU.uRotCel.value.set(...partes.map((p) => rotulos.celda(p)), ...partes.map((p) => rotulos.celda(p)))
+      }
       pide()
     },
     /** Un bajón de luz. */
@@ -580,10 +718,21 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       return { suelta: (seg = 1.4) => cine && Object.assign(cine, { va: true, dur: quieto ? 0.001 : seg }) && pide() }
     },
     /** Oscurece donde va el texto: abajo, a la izquierda o arriba (0 a 1). */
-    velo({ abajo = 0.001, izquierda = 0.001, arriba = 0.001, fuerza: f = 0.9 } = {}) {
-      U.uVelo.value.set(abajo, izquierda, arriba, f)
+    velo({ abajo = 0.001, izquierda = 0.001, arriba = 0.001, fuerza: f = 0.9 } = {}, ya = false) {
+      velo.set(abajo, izquierda, arriba, f)
+      if (ya || quieto) U.uVelo.value.copy(velo)
       pide()
     },
+    /** Un acercamiento leve que va con el dedo, de −0.5 a 0.5. */
+    empuja(q) {
+      if (q === empujeMeta) return
+      empujeMeta = quieto ? 0 : q
+      pide()
+    },
+    /** Por dónde va la onda, de 0 a 1. Sin onda, 1. */
+    get onda() { return onda ? (onda.va > 0 ? onda.p : 1 - onda.p) : 1 },
+    /** Cuánto va impreso, de 0 a 1. */
+    get impreso() { return meta.impreso === 0 ? 0 : an.impreso },
     gira(delta, inercia = 0) {
       giro += delta
       vel = tope(inercia, -7, 7)
@@ -653,6 +802,27 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       const k = (altura * mm - camara.position.y) / tmp.y
       return [(camara.position.x + tmp.x * k) / mm, (camara.position.z + tmp.z * k) / mm]
     },
+    /** Deja listo lo que viene, de a una lámpara por rato libre: cuando toca cambiar ya no hay nada que calcular. */
+    calienta(disenos) {
+      const cola = disenos.filter(Boolean)
+      const una = () => {
+        const d = cola.shift()
+        if (!d) return
+        const f = formaDe(d)
+        for (const t of [f.pos, f.nor, f.tin]) gl.initTexture(t)
+        rato(una)
+      }
+      rato(una)
+    },
+    /** Todos los materiales compilados antes de necesitarlos, sin detener la página. */
+    compila() {
+      gl.setRenderTarget(foto.foto)
+      const listo = gl.compileAsync(escena, camara)
+      gl.setRenderTarget(null)
+      foto.compila()
+      return listo
+    },
+    get calidad() { return { escala, florece, dpr } },
     /** Se cumple cuando terminó de imprimirse, aunque el celular vaya lento. */
     async listo() {
       while (an.impreso !== meta.impreso) await new Promise((r) => setTimeout(r, 30))
@@ -695,7 +865,12 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       Object.assign(an, { dia: meta.dia, luz: meta.luz, impreso: meta.impreso, abre: meta.abre, gato: meta.gato })
       PU.uImpreso.value = an.impreso >= 1 ? 1.01 : an.impreso
       Object.assign(vista, encuadre)
-      prende = adapta = vel = 0
+      onda = null
+      U.uVelo.value.copy(velo)
+      empuje = empujeMeta
+      letras.paso = 1
+      letras.fuerza = letras.meta
+      prende = adapta = vel = golpe = 0
       boquilla.visible = false
       ponMeta()
       pinta()
@@ -711,13 +886,14 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       gl.setPixelRatio(1)
       gl.setSize(ancho, alto, false)
       ;[W, H, dpr] = [ancho, alto, 1]
-      U.uPantalla.value.set(ancho, alto)
-      U.uPunto.value = 1.6
+      foto.mide(ancho, alto)
+      punto = 1.6
       const [pa, ad] = [prende, adapta]
       prende = adapta = 0
       pinta()
       const url = canvas.toDataURL(tipo, 0.92)
       ;[prende, adapta] = [pa, ad]
+      punto = 0
       ;[W, H, dpr] = era
       mide()
       pinta()
@@ -756,7 +932,8 @@ export function pliego() {
   const perfil = []
   const fondo = -2.5
   const curva = 1.7
-  for (let i = 0; i <= 24; i++) perfil.push([0, mezcla(9, fondo + curva, i / 24), 0, 1])
+  const frente = 16
+  for (let i = 0; i <= 24; i++) perfil.push([0, mezcla(frente, fondo + curva, i / 24), 0, 1])
   for (let i = 1; i <= 20; i++) {
     const a = ((i / 20) * Math.PI) / 2
     perfil.push([curva - Math.cos(a) * curva, fondo + curva - Math.sin(a) * curva, Math.sin(a), Math.cos(a)])
@@ -770,7 +947,7 @@ export function pliego() {
       const x = mezcla(-11, 11, i / nx)
       P.push(x, y, z)
       N.push(0, ny, nz)
-      Uv.push(0.52 + x / 8.4, 0.985 - (s - 4.4) / 8.4)
+      Uv.push(0.52 + x / 8.4, 0.985 - (s - 4.4 - (frente - 9)) / 8.4)
     }
   })
   const f = nx + 1
