@@ -1,12 +1,12 @@
 # skullcat_studio
 
-Un cuaderno de papel que se arma al bajar. Cada hoja es un lugar, y la lámpara es su sol.
+Un cuaderno abierto de noche. Cada hoja es un lugar de papel, la lámpara es su sol, y el gato trae el cable en el hocico.
 
-![SKULLCAT en letras de papel, con la lámpara prendida atrás](public/img/compartir.jpg)
+![SKULLCAT STUDIO en letras de papel prendidas, con la lámpara al frente y el gato jalando el cable](public/img/compartir.jpg)
 
-![La apertura, cuadro por cuadro](pulido/1-la-apertura.jpg)
+![La apertura: al cráneo se le cae el ojo, que es un foco. La sombra de una impresión que salió mal es el gato, muerde el cable, y la luz regresa cuarto por cuarto hasta la página](pulido/1-la-apertura.jpg)
 
-![El piso se levanta y se vuelve la pared de la hoja que sigue](pulido/2-el-piso-se-vuelve-pared.jpg)
+![De una hoja a otra, la luz corre por el cable](pulido/2-la-luz-corre-por-el-cable.jpg)
 
 ![Un solo render, y el color se le pone en la página](pulido/3-un-render-todos-los-colores.jpg)
 
@@ -25,6 +25,7 @@ Abre `localhost:5173/presenta/`: la página de un lado, el panel del estudio del
 | Cómo se llegó a la idea y qué se corrigió | [NOTAS.md](NOTAS.md) |
 | Seguir el trabajo | [PROGRESO.md](PROGRESO.md) y [DECISIONES.md](DECISIONES.md) |
 | El diseño y cómo se hizo el truco | [docs/diseno.md](docs/diseno.md) |
+| La apertura en Blender, paso por paso | [blender/apertura/LEEME.md](blender/apertura/LEEME.md) |
 | Entender la lámpara | [docs/motor.md](docs/motor.md) |
 | Conectar la impresora | [puente/LEEME.md](puente/LEEME.md) |
 

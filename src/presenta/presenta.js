@@ -49,6 +49,20 @@ JUNTOS.addEventListener('change', () => {
 document.fonts.ready.then(acomoda)
 acomoda()
 abre()
+// mientras corre la apertura, la lengüeta del panel se esconde
+document.body.dataset.corre = ''
+const mira = setInterval(() => {
+  let sigue = performance.now() < 40000
+  try {
+    const d = gente.contentDocument
+    if (d?.readyState === 'complete' && !d.documentElement.classList.contains('intro')) sigue = false
+  } catch {
+    sigue = performance.now() < 19000 // si no la deja ver, se cuenta el tiempo
+  }
+  if (sigue) return
+  clearInterval(mira)
+  delete document.body.dataset.corre
+}, 400)
 
 // ── En grande: la página sola, a todo lo ancho, como se ve en una computadora ──
 $('#grande').onclick = (e) => {
