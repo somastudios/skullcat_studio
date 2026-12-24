@@ -18,68 +18,76 @@ npm run dev
 
 Con `?ejemplo` nada sale del navegador ni se cobra nada. Con `?intro` se vuelve a ver la apertura.
 
-## Lo que se ve
+## La idea
 
-- **La apertura.** Siete segundos y medio hechos en Blender. El gato es un letrero que se prende, la cámara se mete por su ojo y sale por la boca de una lámpara. Pasan los anillos, las patas y la boquilla, y ocho lámparas escriben SKULLCAT al prenderse. La última se queda sola, cambia de forma y se despinta hasta su foco.
-- **No hay corte.** Ese foco ya es la página. El dibujo sale de él y se come a la foto.
-- **Las letras no se mueven ni tapan nada.** Bajas y la lámpara se vuelve a imprimir en otra, con un anillo al rojo. Su número está pintado en la pared, atrás, y se repinta con ella.
-- **El papel se quema.** Cada vez que se prende una lámpara, la noche sale del foco hacia afuera. Se jala la cadena o se toca la lámpara.
-- **Una polilla.** Llega con la luz, da unas vueltas, deja su sombra en la pared y se posa.
+**Es el cuaderno del estudio, abierto de noche en la mesa. Cada hoja es un lugar de papel que se arma al bajar, y la lámpara es su sol.**
+
+- **El piso se vuelve pared.** Bajas, la hoja se levanta, y lo que era el piso queda de fondo de la que sigue, con la lámpara anterior alumbrándola por detrás. La nueva se imprime conforme se abre su hoja.
+- **El color cambia el lugar entero.** No hay un video por color: Blender rindió tres luces sin color y la página se lo pone en vivo. Tocas otro carrete y el mundo se tiñe desde el foco hacia afuera.
+- **Apágala y amanece.** Tocas la lámpara, entra el sol por la ventana, las sombras del papel caminan por la mesa, y la ves del color de su plástico. La que dibujaste tú también: su sombra se calcula ahí mismo y se dobla del piso a la pared.
+- **La apertura.** Al cuaderno cerrado le cae el sello, se asoma a lo que trae adentro y se abre. Su último cuadro ya es la página.
+- **Un gato de cartulina** anda en todas las hojas. Su cabeza es el sello del estudio y solo se ve a contraluz.
+- **La tuya.** Dibujas una línea sobre la hoja en blanco, da la vuelta, se imprime, y un pueblo de papel se para a su alrededor.
+
+## Comprar son dos toques
+
+«La quiero» y «Pedir». Cada lámpara dice en una pantalla lo que mide, lo que cuesta y de qué colores hay. Su foto de verdad cambia con el color y se abre en grande, y desde ahí también se compra.
 
 ## Lo que hace y Shopify no
 
 - **Dibujas una línea y se vuelve lámpara.** También con la voz, desde arriba, o entre dos personas sin que ninguna vea la mitad de la otra.
 - **La de hoy.** El taller inventa una lámpara cada día y a la medianoche ya es otra. El panel arma su historia para Instagram en video.
+- **Mándala apagada.** Quien la recibe la prende, y hasta que hay luz no lee lo que le escribiste.
 - **El gato de luz.** Cada lámpara que alguien publica prende una de las 729 luces que forman el sello.
-- **Hoy.** El panel abre con lo que toca, en orden, cada cosa con su botón.
+- **Hoy.** El panel abre con lo que toca, en orden, cada cosa con su botón. Lo de diario está a la vista y lo demás en «Más».
 - **La cola que piensa.** Junta los pedidos por color para cambiar menos rollos y dice a qué hora acaba.
+- **La impresora se conecta con doble clic.** Baja un zip del panel, ábrelo y escribe el código que sale en su pantalla. Usa los perfiles oficiales de la Centauri 2 y cambia de rollo sola en las de dos colores.
 - **Capa por capa.** Quien la pidió ve crecer su lámpara mientras se imprime.
-- **De dónde llegan.** Una liga con su código para cada café, bazar o volante, con un letrero listo para la papelería. El panel dice cuántos entraron, dibujaron y pidieron desde cada uno.
+- **De dónde llegan.** Una liga con su código para cada café, bazar o volante. El panel dice cuántos entraron, dibujaron y pidieron desde cada uno.
 - **Avisos al celular** cuando cae un pedido pagado, aunque el panel esté cerrado.
-- **Una liga rota también vende.** La página que no existe es una lámpara apagada que se prende jalando la cadena.
 
 Y lo que Shopify sí hacía, resuelto: clientes, pedidos, existencias, etiquetas de envío, devoluciones, privacidad, cambios, buscadores, y traerse a los clientes de allá.
 
 ## Qué se probó hoy
 
-| Qué | Resultado | Cómo repetirlo |
+| Qué | Con qué | Cómo salió |
 |---|---|---|
-| Todo lo que no necesita navegador | 242 comprobaciones en 15 segundos | `npm run pruebas` |
-| Forma | 330 trazos raros: 327 se mueven menos del 2 %, el peor 2.4 %. Todos regresan igual desde su código | `node pruebas/motor.mjs` |
-| Impresión | Las 330 pasaron por PrusaSlicer sin error y caben en la cama | `npm run pruebas:laminador -- 30 0 96` |
-| Base y permisos | 96 de 96. Sin cuenta no se lee ningún pedido, cliente, visita ni clave | Va en `npm run pruebas` |
-| Servidor y cobros | Precio alterado, firma falsa, pago corto, aviso triple, tardío, devolución doble, dos personas por la última pieza | Va en `npm run pruebas` |
-| Respaldo | Se bajó, se metió en una base nueva y quedó idéntico, renglón por renglón. El siguiente folio siguió la cuenta | Va en `npm run pruebas` |
-| Modo de verdad | Del código de arranque al primer pago con tarjeta, en un navegador, contra una nube de mentiras | `npm run pruebas:navegador` |
-| Todo el camino | Se dibuja, se pide, se paga, cae en el panel, se descarga y el laminador lo abre: 38.5 m de filamento | `npm run pruebas:completa` |
-| Impresora | Sube, cuenta capas, aguanta sin internet, retoma tras un apagón, detiene | `npm run pruebas:impresora` |
-| Accesible | Teclado completo, sin 3D y con «reducir movimiento» | Va en `npm run pruebas:navegador` |
-| Sin internet | Se visita una vez, se corta la red y abre completa, con su escena y sus letras. Si se publica algo nuevo y llega a medias, sigue abriendo la de antes | `node pruebas/sin-red.mjs` |
-| En la calle | Sin 3D, girar el celular, volver de otra pestaña, detener la página con el dedo, saltarse la apertura con una imagen colgada, puro teclado. Salió de una revisión del código con ojos frescos: 17 de estas comprobaciones fallaban | `node pruebas/calle.mjs` |
-| Las letras | En ocho pantallas de 320 a 1440 px, con y sin la barra del navegador y en un celular acostado, ningún texto toca una lámpara: ni las seis, ni la más alta que se puede dibujar, ni un regalo con el mensaje más largo. Y ninguno se mueve al bajar | `node pruebas/escenario.mjs` |
-| Velocidad | Imitando un celular de gama media con 4G: lo principal en 0.65 s, sin brincos, 469 KB, 3D listo en 4.1 s | `npx vite build && node herramientas/velocidad.mjs` |
-| Fluidez | En el peor aparato que hay, uno sin tarjeta de video: cambiar de lámpara pasó de 3.7 a 12 cuadros por segundo y su peor tirón, de 528 a 120 ms. Cambiar de color, de 3.5 a 20 | `node herramientas/fluidez.mjs 1` |
-| La apertura | El último cuadro de Blender y el primero de la página difieren 4.1 de 255 en promedio en compu y 5.1 en celular. Pesa 598 KB en AV1, 853 en HEVC para iPhone y 1.5 MB en H.264, según lo que el aparato lea con su chip | `pulido/3-…jpg` |
+| El motor, el panel, la base, el respaldo y el servidor | `npm run pruebas` | 260 bien. 97 son de la base, entrando como cada tipo de usuario |
+| Que lo que se lee no tape la lámpara, en ocho pantallas | `pruebas/escenario.mjs` | 70 bien |
+| Lo que pasa en la calle: sin tarjeta de video, con poca memoria, si giras el celular, si no llega un archivo. Y que amanezca del color correcto | `pruebas/calle.mjs` | 53 bien |
+| Escoger, dibujar, pedir y regalar | `pruebas/pagina.mjs` | 30 bien |
+| Teclado y lector de pantalla | `pruebas/accesible.mjs` | 14 bien |
+| Sin internet, después de la primera visita | `pruebas/sin-red.mjs` | 16 bien |
+| Las historias para Instagram | `pruebas/historia.mjs` | 3 bien |
+| La página contra una nube de mentiras, con cobro y todo | `pruebas/nube.mjs` | 14 bien |
+| El puente contra una impresora de mentiras | `pruebas/puente.mjs` | 23 bien |
+| De un trazo a un archivo que el laminador abre | `pruebas/completa.mjs` | 9 bien |
+| Los perfiles oficiales de la Centauri 2 | `pruebas/centauri.mjs` | 11 bien |
+| Sesenta lámparas al azar por el laminador | `pruebas/laminar.mjs 60` | Las 103 piezas salen |
+
+| Medida | Resultado |
+|---|---|
+| Qué tan fluida va, con el procesador cuatro veces más lento | 1.9 ms por cuadro quieta, 7.9 al voltear hojas, 8.6 al cambiar de color y 4.1 mientras amanece. Para ir a 60 cuadros por segundo alcanzan 16.6 |
+| La peor traba | 185 ms, una vez: cuando se abre el motor 3D para dibujar la tuya |
+| Qué tan rápido abre, en un celular de gama media con 4G | 0.74 segundos, con 436 KB |
 
 Las del navegador necesitan `npm run dev` corriendo y Playwright.
 
-En el Supabase de verdad se comprobó: entrar con el código, guardar y borrar una clave en Vault, un pedido con el precio alterado, subir un comprobante, contar una visita y que nadie lea lo que no debe. Todo se borró, menos un archivo de 28 bytes en la carpeta privada `comprobantes`, que se quita desde el tablero.
-
-Capturas del antes y después en `pulido/`. Las que cuentan este cambio: `8` las letras, `9` el papel que se quema, `10` una lámpara que se vuelve otra, `4` y `12` la apertura cuadro por cuadro, `11` la portada en un iPhone con la barra puesta.
+Capturas en `pulido/`. Cómo se decidió, qué se descartó y las rondas de pulido, en `NOTAS.md`.
 
 ## Qué no se probó
 
-- **La impresora de verdad.** El puente habla el protocolo de la Centauri Carbon 2. En la Centauri 2 hay que confirmarlo con la máquina enfrente: `node puente/puente.mjs --revisa` lo dice en un minuto. Si no contesta, el panel sirve igual descargando los archivos.
+- **La impresora de verdad.** El puente habla el protocolo de la Centauri Carbon 2, y los archivos se laminaron con los perfiles oficiales de la Centauri 2. Falta juntarlos con la máquina enfrente: la página del puente dice en un minuto si contesta. Si no contesta, el panel sirve igual descargando los archivos.
+- **ElegooSlicer.** Se laminó con OrcaSlicer 2.3.2, que es el mismo programa por dentro, y los perfiles de Elegoo.
 - **Un cobro real.** Se probó contra una imitación de Mercado Pago, con la firma revisada por su propia librería. Falta un pago con la clave de prueba del negocio.
-- **La función `tienda` ya publicada, después del último cambio.** Es el mismo archivo que pasó las pruebas, pero nadie la ha llamado desde internet. El primer pedido de prueba lo confirma.
 - **Los avisos en un teléfono real.** Que vayan bien cifrados se comprobó abriéndolos con otra librería.
-- **Safari, el navegador de Instagram y un celular de verdad.** Aquí no hay ni tarjeta de video ni iPhone. El control de fluidez se probó con siete aparatos inventados: hasta en el malo llega a 60 cuadros por segundo bajando la resolución. Falta verlo en uno que se pueda tocar.
+- **Safari, el navegador de Instagram y un celular de verdad.** Aquí no hay ni tarjeta de video ni iPhone. Lo que gasta la página se midió; lo que tarda la tarjeta de video de cada aparato, no.
 
 ## Lo que falta, y quién
 
 **SOMA**
 
-1. Publicar. Unir esta rama a `main` y, en GitHub, Settings, Pages, escoger «GitHub Actions». El flujo ya está escrito: corre las pruebas y publica. Para otro hospedaje: `VITE_SITIO=https://eldominio npm run build` y subir `dist/`.
+1. Publicar. En GitHub, Settings, Pages, Source, escoger «GitHub Actions», y luego unir esta rama a `main`. En ese orden: al revés, la dirección pública enseña una página sin construir. Desde ese momento recibe pedidos de verdad.
 2. En Supabase, Authentication, apagar «Allow new users to sign up». Quien se registre por su cuenta no ve nada, pero así ni lo intenta.
 3. **Decidir el plan de Supabase antes de vender.** Hoy es el gratis: [se pausa si pasa una semana casi sin uso](https://supabase.com/docs/guides/platform/free-project-pausing) y [no hace copias](https://supabase.com/docs/guides/platform/backups). El de paga quita las dos cosas. Mientras, el panel recuerda cada mes bajar el respaldo.
 4. Que alguien que sepa de leyes lea `letras/`. Está escrito con lo que el sistema de verdad hace y con lo que pide la ley de datos personales, pero no lo revisó un abogado. La duda más importante: si una lámpara hecha a la medida se puede devolver nomás por cambiar de opinión.
@@ -88,11 +96,13 @@ Capturas del antes y después en `pulido/`. Las que cuentan este cambio: `8` las
 **El estudio**
 
 1. Entrar a `/panel/#arranque` con el código de arranque. Solo sirve una vez y no está en este repositorio.
-2. En Ajustes: precios, envío, tiempos, WhatsApp, domicilio y lo que cuesta cada cosa. Mientras sean de ejemplo, la página lo dice.
-3. En Clientes, «Traer de Shopify», con el archivo que da Shopify al exportar.
-4. En Cobros, su clave de Mercado Pago. Los pasos están en la pantalla. Primero la de prueba, luego pasar a modo real.
-5. **Imprimir la pieza de prueba** (Ajustes, Impresora). Nada a la medida se vende antes de eso. Después una lámpara completa, prendida cuatro horas con su foco, y tocarla.
-6. Prender los avisos en su celular y conectar la computadora del estudio.
+2. **Decir qué trae cada lámpara**: material, foco y cable. No lo sabíamos y no lo inventamos. Es lo primero que pregunta quien va a comprar, y el panel lo recuerda hasta que se escriba.
+3. En Ajustes: precios, envío, tiempos, WhatsApp, domicilio y lo que cuesta cada cosa. Mientras sean de ejemplo, la página lo dice.
+4. En Clientes, «Traer de Shopify», con el archivo que da Shopify al exportar.
+5. En Cobros, su clave de Mercado Pago. Los pasos están en la pantalla. Primero la de prueba, luego pasar a modo real.
+6. **Imprimir la pieza de prueba** (Ajustes, Impresora). Nada a la medida se vende antes de eso. Después una lámpara completa, prendida cuatro horas con su foco, y tocarla.
+7. Prender los avisos en su celular y conectar la impresora.
+8. Una foto de cada lámpara en cada color. Hoy faltan la MOD 01 en púrpura y azul, la MOD 02 en azul y rosa, la MOD 03 en púrpura y rosa, y la 04 y la 05 en blanco. Mientras, la página enseña la que hay y dice de qué color es.
 
 ## Si algo se pierde
 
@@ -100,13 +110,13 @@ Capturas del antes y después en `pulido/`. Las que cuentan este cambio: `8` las
 
 ## Lo que se aprendió
 
-- **La regla vive en el lugar más bajo.** «Una pieza a la vez» es un índice de la base, no un botón apagado. Las pruebas intentaron saltársela desde el panel y no pudieron.
-- **Una imitación fiel vale más que una promesa.** La impresora de mentiras descubrió que una impresión detenida se contaba como terminada. Con la máquina enfrente, eso habría sido una lámpara entregada a medias.
-- **Un respaldo que no se ha regresado no es un respaldo.** Por eso la prueba lo mete en otra base y compara.
-- **Primero hay que ver fallar la prueba.** La de «sin internet» pasaba porque el navegador contestaba de su memoria y nunca preguntaba por la versión nueva. Una prueba nueva se corre antes contra lo descompuesto: si ahí no falla, no está probando nada.
+- **Primero se hornea, luego se reproduce.** Lo caro se calcula una vez y el celular nomás escoge qué cuadro enseñar. Separar las luces antes de hornear deja abierto lo que en un video estaría cerrado: el color, el apagador, la noche.
+- **La regla vive en el lugar más bajo.** Que una impresión cancelada no arranque lo decide la base, en el último momento, no el programa que lamina.
+- **Ojos frescos con una sola pregunta.** Quien solo vio capturas dijo por qué no compraría; quien solo leyó código encontró dieciséis fallas que las pruebas no cubrían. Ninguno de los dos supo qué se buscaba.
+- **Primero hay que ver fallar la prueba.** Una prueba nueva se corre antes contra lo descompuesto: si ahí no falla, no está probando nada.
 
 ## La ideota
 
-**Cinco lámparas prestadas a un café.** Cada una con su letrero: «Dibuja una línea, se vuelve lámpara». El café luce, la gente juega mientras espera, y el gato se llena de luces de Ciudad Guzmán.
+**Una hoja nueva cada mes.** El cuaderno ya tiene cómo: un lugar de papel, una lámpara y su gato. En febrero, dos lámparas que se miran; en noviembre, un altar que se prende. Se rinde en una tarde, entra como la hoja uno y a fin de mes se arranca. Quien la tiene la tiene, y quien no, regresa a ver cuál sigue.
 
-Ya se puede probar hoy, y es barato: en Dinero, «Otra liga», el nombre del café, imprimir el letrero. En dos semanas esa misma tarjeta dice cuántos entraron, cuántos dibujaron y cuántos pidieron. Si no salen tres pedidos, se recogen las lámparas y se venden.
+Se prueba barato: una sola hoja, una publicación con el video de cómo se abre, y contar en el panel cuántos llegaron por esa liga.

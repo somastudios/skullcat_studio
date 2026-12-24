@@ -29,6 +29,12 @@ export function formato() {
   })())
 }
 
+/** Si el aparato tiene un chip que lee video. Con él alcanza para 48 cuadros por segundo; sin él, la película de 48 se atrasa y la de 24 no. */
+export const conChip = async () => {
+  const codec = (await formato()) === 'av1' ? 'av01.0.08M.08' : 'avc1.64002a'
+  return hayLector && VideoDecoder.isConfigSupported({ codec, codedWidth: 576, codedHeight: 1728, hardwareAcceleration: 'prefer-hardware' }).then((x) => x.supported, () => false)
+}
+
 /** Abre un MP4 de una sola pista, sin copiarlo: qué trae y dónde está cada cuadro. */
 export function lee(buf) {
   const v = new DataView(buf)

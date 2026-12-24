@@ -79,6 +79,7 @@ A la lámpara en vivo le pega el mismo sol. `src/escena/glsl.js` repite la venta
 | Una hoja quieta | Una foto más fina que el video, con su mapa de qué tan lejos está cada cosa |
 | Su día | Veinticuatro cuadros del sol moviéndose y una foto fina. Se bajan cuando ya estás en la hoja, para que amanezca en cuanto la apagas |
 | Mientras llega lo bueno | Una tira de doce cuadros chicos en una sola imagen |
+| La apertura | A 48 cuadros por segundo si el aparato tiene chip de video, y a 24 si no. Empieza en cuanto llega su principio |
 | Sin tarjeta de video | Cada hoja es una foto y se baja como cualquier página. Se diseña y se compra igual |
 
 El camino es `blender/rinde_cuaderno.py`, `herramientas/empaca.py`, `public/cuaderno/` y `src/cuaderno/`.

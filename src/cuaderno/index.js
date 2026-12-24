@@ -2,7 +2,7 @@
 
    Se rindió una sola vez en Blender con tres luces sin color: la lámpara que se va, la que llega y la luna. Aquí se escoge qué cuadro va y
    se le pone color. `pos` es en qué hoja vas: 2 es la hoja 2 quieta, 2.5 es la hoja 2 a medio voltear. */
-import { baja, corre, formato } from './cinta.js'
+import { baja, conChip, corre, formato } from './cinta.js'
 import { DIA, RAMPAS, SOMBRA, plastico, renglon } from './tinte.js'
 import { FILAS, vidrio } from './vidrio.js'
 
@@ -67,6 +67,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
   let pueblo = null // { p, meta }
   let aldea = null // el pueblo ya parado, en una foto más fina que su cinta: ahí se queda de fondo de tu lámpara
   let peli = null
+  let saltada = false
   const claros = new Map() // las hojas de día que ya están aquí: { t }
   let dia = null // { i, meta, cielo, sol, imprime, cinta }: qué tan claro está y por dónde va el sol, de 0 a 1. `cinta`: si se va a ver caminar
 
@@ -433,7 +434,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     }
 
     if (peli) {
-      if (rollo('apertura', 0, peli.k)) u.uPeso = [0, 0, 1]
+      if (rollo(peli.nombre, 0, peli.k)) u.uPeso = [0, 0, 1]
       const toma = peli.toma
       u.uFilas = [toma, toma, 14, 14]
       u.uPrende = [1, 1, luna]
@@ -679,10 +680,13 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     preparaPueblo: pidePueblo,
     get puebloVa() { return pueblo ? pueblo.p : 0 },
     /** La apertura: se lee al vuelo, porque solo se ve una vez. Regresa cuando acaba. */
-    abre({ alSalir } = {}) {
+    async abre({ alSalir } = {}) {
+      saltada = false
+      pideQuieta(0)
+      const nombre = (await conChip()) ? 'apertura' : 'apertura.24'
+      if (saltada) return false
       return new Promise((sale) => {
-        const r = pideRollo('apertura', 0, { anillo: 14 })
-        pideQuieta(0)
+        const r = pideRollo(nombre, 0, { anillo: 14 })
         const t0 = performance.now()
         const acaba = (bien) => {
           if (!peli) return
@@ -692,7 +696,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
           sale(bien)
         }
         peli = {
-          k: 0, total: 1, tarde: 0, toma: filas[0].ahora,
+          nombre, k: 0, total: 1, tarde: 0, toma: filas[0].ahora,
           paso(t) {
             if (r.rota || r.fuera || (!r.hay[3] && performance.now() - t0 > 3500)) return acaba(false)
             if (!r.t || !r.hay[Math.min(r.total - 1, 3)]) return
@@ -723,7 +727,10 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
         toca()
       })
     },
-    salta: () => peli?.corta(),
+    salta() {
+      saltada = true
+      peli?.corta()
+    },
     sombra(k) {
       sombra = k
       sucio = true

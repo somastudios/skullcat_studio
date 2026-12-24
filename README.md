@@ -1,12 +1,16 @@
 # skullcat_studio
 
-Dibujas una línea y se vuelve lámpara.
+Un cuaderno de papel que se arma al bajar. Cada hoja es un lugar, y la lámpara es su sol.
 
-![Ocho lámparas escriben SKULLCAT al prenderse](public/img/compartir.jpg)
+![SKULLCAT en letras de papel, con la lámpara prendida atrás](public/img/compartir.jpg)
 
-![La apertura, cuadro por cuadro](pulido/4-la-intro-cuadro-por-cuadro.jpg)
+![La apertura, cuadro por cuadro](pulido/1-la-apertura.jpg)
 
-![Al bajar, el papel se quema y se prende la primera lámpara](pulido/9-el-papel-se-quema.jpg)
+![El piso se levanta y se vuelve la pared de la hoja que sigue](pulido/2-el-piso-se-vuelve-pared.jpg)
+
+![Un solo render, y el color se le pone en la página](pulido/3-un-render-todos-los-colores.jpg)
+
+![Apagas la lámpara y amanece: se ve de qué color es su plástico](pulido/4-apagala-y-amanece.jpg)
 
 ```bash
 npm install
@@ -18,7 +22,9 @@ Abre `localhost:5173/presenta/`: la página de un lado, el panel del estudio del
 | Para | Lee |
 |---|---|
 | Saber qué hay y qué falta | [ENTREGA.md](ENTREGA.md) |
+| Cómo se llegó a la idea y qué se corrigió | [NOTAS.md](NOTAS.md) |
 | Seguir el trabajo | [PROGRESO.md](PROGRESO.md) y [DECISIONES.md](DECISIONES.md) |
+| El diseño y cómo se hizo el truco | [docs/diseno.md](docs/diseno.md) |
 | Entender la lámpara | [docs/motor.md](docs/motor.md) |
 | Conectar la impresora | [puente/LEEME.md](puente/LEEME.md) |
 

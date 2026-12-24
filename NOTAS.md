@@ -88,7 +88,7 @@ Ocho rondas, una por tema. De cada una, los defectos más graves y cómo quedaro
 | Al irse la lámpara, el hilo del foco se quedaba flotando como una vela | Se apaga antes de quedar al aire, y la base se dobla con el papel |
 | En la apertura las tomas eran fotos fijas con un acercamiento | La cámara entra con prisa y se detiene, el gato jala la caña y los globos se mecen |
 | Si el celular se trababa a medio viaje, la hoja se regresaba | Mientras vas a una hoja, nadie más mueve el cuaderno |
-| La película se podía quedar trabada en un aparato lento | Si se atrasa más de dos segundos y medio, entra directo a la página |
+| La película se podía quedar trabada en un aparato lento | Va a 48 cuadros por segundo donde hay chip de video y a 24 donde no. Si aun así se atrasa más de dos segundos y medio, entra directo a la página |
 
 **3. Luz y material**
 

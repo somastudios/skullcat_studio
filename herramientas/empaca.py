@@ -46,6 +46,14 @@ def ocho(g, semilla=0):
     r = np.random.default_rng(semilla); return (np.clip(g + (r.random(g.shape) - .5) / 255 * .9, 0, 1) * 255 + .5).astype(np.uint8)
 
 
+def empareja(G):
+    """Si unos cuadros se rindieron con más muestras que sus vecinos, alternados titilan. A cada uno se le deja la nitidez de los de junto."""
+    h = G[0].shape[0] * 2 // 3; B = [cv2.GaussianBlur(g[:h], (0, 0), 1.5) for g in G]; E = np.array([np.abs(g[:h].astype(np.int16) - b).mean() for g, b in zip(G, B)]) + 1e-3
+    for i in range(1, len(G) - 1):
+        if (E[i] - E[i - 1]) * (E[i] - E[i + 1]) > 0: k = np.clip((E[i - 1] + 2 * E[i] + E[i + 1]) / 4 / E[i], .8, 1.25); G[i][:h] = np.clip(B[i] + (G[i][:h].astype(np.float32) - B[i]) * k + .5, 0, 255)
+    return G
+
+
 def cinta(nombre, cuadros, llave=60, fps=30, **mas):
     """Escribe nombre.av1.mp4 y nombre.h264.mp4. Lo que la página necesita saber de más va en su comentario."""
     h, w = cuadros[0].shape; h -= h % 2; w -= w % 2; crudo = b''.join(np.ascontiguousarray(c[:h, :w]).tobytes() for c in cuadros); pesos = {}
@@ -102,8 +110,10 @@ elif A.que == 'apertura':
     # cerrado, el cuaderno solo tiene la luna: se le sube la luz como lo haría el ojo, y al abrirse se le regresa
     def ojo(n): i = n / 2; return 5.0 if i < 26 else 1.0 if i < 76 else 1 + 4 * max(0, 1 - (i - 76) / 40)
     def uno(f, n, i): a = montado(f); a[..., 2] *= ojo(n); return ocho(tres(a), i)
-    K = json.load(open(os.path.join(d, 'colores.json'))); col = [[next(i for i, n in enumerate(N) if n >= k), c] for k, c in K]
-    print(A.lado, 'apertura', len(F), cinta('apertura', [uno(f, n, i) for i, (f, n) in enumerate(zip(F, N))], llave=48, colores=col, fps_=48 if doble else 24))
+    K = json.load(open(os.path.join(d, 'colores.json'))); G = empareja([uno(f, n, i) for i, (f, n) in enumerate(zip(F, N))])
+    def sale(nombre, G, N, llave, fps): print(A.lado, nombre, len(G), cinta(nombre, G, llave=llave, colores=[[next(i for i, n in enumerate(N) if n >= k), c] for k, c in K], fps_=fps), flush=True)
+    if doble: sale('apertura', G, N, 48, 48)
+    sale('apertura.24', G[::2] if doble else G, N[::2] if doble else N, 24, 24) # para quien no tiene chip de video: la mitad de cuadros que leer
 elif A.que == 'compartir':
     def corta(a, color, sale, luna=.12):
         x = rv.revela(rv.empaca(florece(ablanda(a))), color, luna=luna); r = np.random.default_rng(1); x = np.clip(x + (r.random(x.shape) - .5) / 255, 0, 1); h, w = x.shape[:2]; k = 1200 / w
