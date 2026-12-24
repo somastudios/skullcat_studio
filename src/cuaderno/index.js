@@ -315,7 +315,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
       if (!lupa.p) lupa.a = null
       encaja()
     }
-    if (pueblo) pueblo.p += tope(pueblo.meta - pueblo.p, -dt * 2.2, dt / 1.7)
+    if (pueblo) pueblo.p += tope(pueblo.meta - pueblo.p, -dt * 2.2, dt / 1.5)
     const s = 1 - Math.exp(-dt * 5)
     asoma.x += (asoma.mx - asoma.x) * s
     asoma.y += (asoma.my - asoma.y) * s

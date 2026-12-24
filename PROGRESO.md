@@ -47,6 +47,7 @@ El detalle y quién hace cada cosa: `ENTREGA.md`.
 | `node blender/exporta.mjs` | Lo que Blender necesita del motor. Va antes de rendir |
 | `python blender/rinde_cuaderno.py paso portada faro --prueba 0,30,60,90 --pasada 45` | Cuatro cuadros chicos de un cambio de hoja, para ver antes de rendir. Con `--ancha`, los de compu |
 | `python blender/rinde_cuaderno.py paso portada faro` | El cambio completo. También `quieta`, `fondo`, `pueblo`, `pata` y `apertura`. Si se corta, sigue donde iba |
+| `python herramientas/parpadeo.py blender/cuadros/alta/portada-faro` | Antes de empacar: dice si a algún cuadro se le borró un dibujo que sus vecinos sí traen |
 | `python herramientas/empaca.py pasos --lado alta` | De los cuadros a `public/cuaderno`. También `quietas`, `pueblo`, `patas` y `apertura` |
 | `?a-mano` en la dirección | La escena no se mueve sola: `demo.app.escena.cuadroManual(1/60, 10)` avanza diez cuadros |
 

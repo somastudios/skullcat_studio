@@ -3,12 +3,13 @@
 Una carta es una silueta con sus hoyos y su dibujo. Se dibuja con PIL a buena resolución, se recorta con una curva de Blender (que ya sabe de
 hoyos) y se le da el grueso de una cartulina, para que la orilla agarre luz.
 """
-import math, os
+import atexit, math, os, shutil
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from taller import *
 
-TEX = os.path.join(DATOS, 'tinta'); os.makedirs(TEX, exist_ok=True)
+# Los dibujos de cada corrida van en su propia carpeta: si dos corren al mismo tiempo y comparten archivos, a una le puede tocar uno a medio escribir
+TEX = os.path.join(DATOS, 'tinta', str(os.getpid())); os.makedirs(TEX, exist_ok=True); atexit.register(shutil.rmtree, TEX, True)
 PX = 190 # pixeles por decímetro
 GRUESO = .011
 R = np.random.default_rng(7)
@@ -85,12 +86,12 @@ class Tinta:
 # ── El material ─────────────────────────────────────────────────────────────────────────────
 def papel_limpio():
     """El papel del sitio sin sus círculos de café: aquí cada hoja trae uno solo, y es su luna."""
-    ruta = os.path.join(TEX, 'papel-limpio.png')
+    ruta = os.path.join(DATOS, 'papel-limpio.png')
     if not os.path.exists(ruta):
         import cv2
         a = cv2.imread(os.path.join(RAIZ, 'public', 'img', 'papel.webp')); m = np.zeros(a.shape[:2], np.uint8)
         for x, y, r in ((478, 460, 153), (1270, 335, 188), (1005, 958, 200), (270, 1278, 191)): cv2.circle(m, (x, y), r, 255, 44)
-        a = cv2.resize(a, (800, 800), interpolation=cv2.INTER_AREA); m = cv2.resize(m, (800, 800), interpolation=cv2.INTER_NEAREST); cv2.imwrite(ruta, cv2.inpaint(a, m, 9, cv2.INPAINT_TELEA))
+        a = cv2.resize(a, (800, 800), interpolation=cv2.INTER_AREA); m = cv2.resize(m, (800, 800), interpolation=cv2.INTER_NEAREST); cv2.imwrite(TEX + '-limpio.png', cv2.inpaint(a, m, 9, cv2.INPAINT_TELEA)); os.replace(TEX + '-limpio.png', ruta)
     return ruta
 def papel_base(N, o, giro=0.0, corre=(0, 0), escala=.17, tono=1.0, negro=False):
     """El papel viejo, sin color: el color se lo pone la luz. Devuelve lo que se ve de frente, lo que se ve a contraluz y su relieve."""

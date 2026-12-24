@@ -46,12 +46,15 @@ elif A.que == 'quieta':
         L = libro(*((1728, 972) if A.ancha else (864, 1728))); L.sc.cycles.samples = max(A.muestras, 14); h = Hoja(x, getattr(hojas, x), A.ancha); espiral_(); s = sol_de(h, 0, A.ancha, 1); con_luces(h, s.pose('cierra', 0)); corre('quieta', [(ORDEN.index(x), 0)], lambda v: None, L)
 elif A.que == 'pueblo':
     L = libro(); h = Hoja('blanca', hojas.blanca, A.ancha); T = hojas.pueblo(A.ancha); bpy.context.view_layer.update(); espiral_(); s = sol_de(h, 0, A.ancha); s.pose('cierra', 0); M = [o.matrix_world.copy() for o in T]
-    eje = cuelga(bpy.data.objects.new('EjeP', None))
+    def holgura(o):
+        """Cuánto se puede pasar de parado sin atravesar la pared de atrás."""
+        P = [q.matrix_world @ Vector(v) for q in [o] + list(o.children_recursive) if q.type in ('MESH', 'CURVE') for v in q.bound_box]; return max(0, .88 * (-max(p.y for p in P) - .02) / max(.05, max(p.z for p in P)))
+    D = [holgura(o) for o in T]; eje = cuelga(bpy.data.objects.new('EjeP', None))
     for o in T: o.parent = eje
     def en(t):
-        for o, m in zip(T, M):
+        for o, m, d in zip(T, M, D):
             u = tramo(t, o['sale'], o['sale'] + .42); f = 90 * (1 - (1 - u) ** 3 * math.cos(u * 7.2)) if u > 0 else 0 # se para, se pasa tantito y se asienta
-            f = max(f, 0); c, z = math.cos(math.radians(f)), math.sin(math.radians(f)); o.matrix_parent_inverse = Matrix(((1, 0, 0, 0), (0, 1, -c, 0), (0, 0, z, 0), (0, 0, 0, 1))); o.matrix_basis = m; o.hide_render = u <= 0
+            c = max(math.cos(math.radians(max(f, 0))), -d); z = math.sqrt(1 - c * c); o.matrix_parent_inverse = Matrix(((1, 0, 0, 0), (0, 1, -c, 0), (0, 0, z, 0), (0, 0, 0, 1))); o.matrix_basis = m; o.hide_render = u <= 0
     lista = [(int(float(v) * 100), float(v)) for v in A.prueba.split(',')] if A.prueba else [(i, i / (A.cuadros - 1)) for i in range(A.de, A.cuadros, A.cada)]
     corre('pueblo', lista, en, L)
 
