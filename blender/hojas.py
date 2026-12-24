@@ -426,7 +426,7 @@ def blanca(ancha=False, eje=0.0):
         for i in range(int(2 * W / .245) + 1):
             for j in range(20): x, y = -W + .12 + i * .245, .42 + j * .245; t.raya([(x - .012, y), (x + .012, y)], .020, .62, fin=False)
         for j in range(26): t.raya([(eje, .95 + j * .15), (eje, 1.03 + j * .15)], .013, .8, fin=False)
-    I = arma('blanca', cielo, None, ancha)
+    import papel; papel.PAREJO = True; I = arma('blanca', cielo, None, ancha); papel.PAREJO = False
     x = -2.18 if not ancha else -3.4; de_pie(gato('Gato blanca', .60, pose='sentado', cola=.15), x, -3.0, 0)
     # las hojas que ya no quisieron ser
     q = np.random.default_rng(5); m = mat_papel('Bolita', tono=1.05)

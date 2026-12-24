@@ -18,8 +18,8 @@ out vec4 sale;
 uniform sampler2D uFoto0, uFoto1, uFondo0, uFondo1, uClaro, uRampa, uNiveles;
 uniform vec4 uEncaja, uFilas0, uFilas1, uSol, uRabo0, uRabo1;
 uniform vec3 uCola[${COLA}], uDia, uOro;
-uniform vec2 uPantalla, uPrende, uOnda, uAsoma;
-uniform float uMezcla, uLuna, uPulso, uHora, uFilo, uSombra, uLetrero;
+uniform vec2 uPantalla, uPrende, uOnda, uAsoma, uHondo;
+uniform float uTalla, uMezcla, uLuna, uPulso, uHora, uFilo, uSombra, uLetrero;
 
 const float DT = 2. / 3.;
 float azar(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -44,8 +44,14 @@ vec3 tinte(float l, float ahora, float antes, float onda, vec2 sol, vec2 p) {
   }
   return c;
 }
-vec3 revela(vec3 e, vec4 filas, float prende, float onda, vec2 sol, vec2 p) {
-  float l = luzDe(e.x), papel = max(1. - e.y - e.z, 0.) * l * prende, ella = e.y * l * prende;
+// hondo: qué tan transparente es su plástico. Entre más, más color guarda la pared y mejor se adivina el foco detrás
+vec3 revela(vec3 e, vec4 filas, float prende, float onda, vec2 sol, vec2 p, float hondo) {
+  float l = luzDe(e.x), papel = max(1. - e.y - e.z, 0.) * l * prende, ella = e.y * l;
+  if (hondo > 0.) {
+    vec2 q = (p - sol) * vec2(uEncaja.z / uEncaja.w, 1.) / uTalla; q *= q;
+    ella *= pow(clamp(ella * .19, .002, 1.), hondo) * (1. + hondo * (16. * exp(-q.x * 1500. - q.y * 70.) + 1.5 * exp(-q.x * 70. - q.y * 22.)));
+  }
+  ella *= prende;
   vec3 A = papel > 0. ? tinte(papel, filas.z, filas.w, onda, sol, p) : vec3(0.), B = ella > 0. ? tinte(ella, filas.x, filas.y, onda, sol, p) : vec3(0.);
   return 1. - (1. - A) * (1. - B) * (1. - rampa(vista(e.z * l * uLuna), ${LUNA}.));
 }
@@ -76,11 +82,11 @@ void main() {
   if (uLetrero > 0.) m = texture(uNiveles, p).r; // el letrero se prende letra por letra: cada pedazo de la foto trae cuánto lleva
   if (m < 1.) {
     vec2 q = rabo(mira ? asoma(uFondo0, p) : p, uRabo0); vec3 e = foto(uFoto0, q, uFilo);
-    c = revela(e, uFilas0, uPrende.x, uOnda.x, uSol.xy, p) * (1. - m); papel = e.z * luzDe(e.x) * (1. - m);
+    c = revela(e, uFilas0, uPrende.x, uOnda.x, uSol.xy, p, uHondo.x) * (1. - m); papel = e.z * luzDe(e.x) * (1. - m);
   }
   if (m > 0.) {
     vec2 q = rabo(mira ? asoma(uFondo1, p) : p, uRabo1); vec3 e = foto(uFoto1, q, uFilo);
-    c += revela(e, uFilas1, uPrende.y, uOnda.y, uSol.zw, p) * m; papel += e.z * luzDe(e.x) * m;
+    c += revela(e, uFilas1, uPrende.y, uOnda.y, uSol.zw, p, uHondo.y) * m; papel += e.z * luzDe(e.x) * m;
   }
   // la luz que va por el cable: un hilo al rojo blanco, y lo que le alcanza a dar al papel de junto
   if (uPulso > 0.) {

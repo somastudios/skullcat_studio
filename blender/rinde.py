@@ -22,9 +22,13 @@ def lampara2(id,watts=270,gira=.5,cuerpo=1.0,rayas=(.02,2.4),ella_=1.0):
     k=mat_filamento().node_tree.nodes['Emission']; k.inputs[0].default_value=(0,1,0,1); return L
 def gato2(escala=.60,x=-1.83,y=-3.28,**k):
     x+=DX; z=k.pop('z',0.0); k={**dict(pose='anda',paso=.14,cola=.22,cabeza=-4),**k}; g=gato('Gato jala',escala,**k); de_pie(g,x,y,z,0,0); bx,bz=dict(anda=(2.13,1.02),sentado=(1.44,1.20),colgado=(1.53,.95),asoma=(1.22,.42))[k['pose']]; return g,(x+bx*escala,y-.03,z+bz*escala)
+def bajo_ella():
+    """Las que tienen patas dejan ver por dónde sale el cable: de abajo del plato. Las demás lo traen escondido en la base."""
+    bpy.context.view_layer.update(); z=[(o.matrix_world@Vector(c)).z for o in L.raiz.children_recursive if o.name.startswith('Plato') for c in o.bound_box] if hasattr(L,'raiz') else []
+    return [(LX,LY,min(z)+.01),(LX-.02,LY-.05,min(z)*.62),(LX-.12,LY-.13,min(z)*.20)] if z else []
 def cable2(boca,cae=None):
     """Sale de la lámpara, pasa por el hocico del gato y se va por enfrente, siempre por el mismo lugar: ahí empata con la hoja que sigue."""
-    g=.034; def3=lambda P:np.array(P,float); gy=boca[1]+.03; A=cat([(LX-.40,LY-.10,g),(LX-.74,LY-.36,g),(boca[0]+.36,gy-.34,g),(boca[0]+.17,gy-.16,min(.20,boca[2]*.33)),(boca[0]+.05,gy-.04,boca[2]-.16),boca],28); fr=[] if cae is None else [(boca[0]+.02,cae+.30,boca[2]+.02),(boca[0]+.03,cae,boca[2]*.72)]; gy=cae or gy; B=cat([boca]+fr+[(boca[0]-.03,gy-.06,min(.42,boca[2]*.62)),(boca[0]-.10,gy-.20,g),(boca[0]-.26,gy-.60,g),(min(-.95+DX,boca[0]-.25),-4.42,g),(-.35+DX,-4.68,g),(.40+DX,-4.42,g),(1.10+DX,-4.52,g),(1.48+DX,-5.05,g),(1.42+DX,-6.4,g-.05),(1.15+DX,-8.2,g-.05),(.8+DX,-11.5,g-.05)],28); fo=forro(); P=[]
+    g=.034; def3=lambda P:np.array(P,float); gy=boca[1]+.03; sale=bajo_ella(); A=cat((sale+[(LX-.30,LY-.30,g),(boca[0]+.44,gy-.46,g),(boca[0]+.22,gy-.34,g+.05)] if sale else [(LX-.40,LY-.10,g),(LX-.74,LY-.36,g),(boca[0]+.36,gy-.34,g)])+[(boca[0]+(.10 if sale else .17),gy-.16,min(.30 if sale else .20,boca[2]*(.45 if sale else .33))),(boca[0]+.05,gy-.04,boca[2]-.16),boca],28); fr=[] if cae is None else [(boca[0]+.02,cae+.30,boca[2]+.02),(boca[0]+.03,cae,boca[2]*.72)]; gy=cae or gy; B=cat([boca]+fr+[(boca[0]-.03,gy-.06,min(.42,boca[2]*.62)),(boca[0]-.10,gy-.20,g),(boca[0]-.26,gy-.60,g),(min(-.95+DX,boca[0]-.25),-4.42,g),(-.35+DX,-4.68,g),(.40+DX,-4.42,g),(1.10+DX,-4.52,g),(1.48+DX,-5.05,g),(1.42+DX,-6.4,g-.05),(1.15+DX,-8.2,g-.05),(.8+DX,-11.5,g-.05)],28); fo=forro(); P=[]
     for Q in (A,B):
         Q[:,2]=np.maximum(Q[:,2],-.02)
         for _ in range(6): Q[1:-1]=(Q[:-2]+2*Q[1:-1]+Q[2:])/4
@@ -65,7 +69,7 @@ def volcan():
 def azotea():
     H1.azotea(AN); quita('Gato azotea','CasaC1','Prenda7','Palo'); mueve(DX,0,0,'CasaC0'); quita(*[o.name for o in O if o.name.startswith(('Tendedero','Pinza')) and min((o.matrix_world@Vector(v)).y for v in o.bound_box)<-3.0 and max((o.matrix_world@Vector(v)).x for v in o.bound_box)>.5]); return dict(lampara='mod-05',color='blanco',gira=.3,rayas=(.02,1.5),gato=dict(escala=.56,x=-1.86,y=-3.33,z=.60,paso=.18,cola=.1))
 def blanca():
-    H1.blanca(AN); quita('Gato blanca','Bolita'); return dict(lampara=None,color='blanco',gato=dict(escala=.60,x=-1.66,y=-3.10,pose='sentado',cola=.15,cabeza=-3),cola=(-1.90+DX,-3.10,.22))
+    H1.blanca(AN,LX*15.2/(15.2+LY)); quita('Gato blanca','Bolita'); return dict(lampara=None,color='blanco',gato=dict(escala=.60,x=-1.66,y=-3.10,pose='sentado',cola=.15,cabeza=-3),cola=(-1.90+DX,-3.10,.22))
 def pueblo():
     I=blanca(); H1.pueblo(AN); quita('Arbol82','Arbol83','Poste'); return I
 def caja():

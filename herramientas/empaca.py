@@ -17,6 +17,8 @@ import revelado as rv
 ap = argparse.ArgumentParser(); ap.add_argument('que', choices=['fotos', 'cables', 'compartir']); ap.add_argument('--lado', default='alta'); ap.add_argument('--solo'); ap.add_argument('--de', default=os.path.join(RAIZ, 'blender', 'datos', 'hojas'))
 A = ap.parse_args(); SALE = os.path.join(RAIZ, 'public', 'cuaderno', A.lado); os.makedirs(SALE, exist_ok=True)
 COLOR = dict(portada='naranja', faro='rosa', globos='purpura', fondo='azul', volcan='naranja', azotea='blanco', blanca='blanco', pueblo='blanco', caja='naranja')
+HONDO = dict(faro=.6, globos=.95, fondo=.35, volcan=.3, azotea=.12) # qué tan transparente es cada una. Los mismos números de HONDO en src/cuaderno/index.js
+TALLA = dict(alta=.4485, ancha=.5135) # cuánto de la foto mide una lámpara de 28 cm: talla() en src/cuaderno/index.js
 
 
 def florece(c):
@@ -39,6 +41,12 @@ def ocho(g, semilla=0):
     r = np.random.default_rng(semilla); return (np.clip(g + (r.random(g.shape) - .5) / 255 * .9, 0, 1) * 255 + .5).astype(np.uint8)
 def webp(ruta, g, q): cv2.imwrite(ruta, g, [cv2.IMWRITE_WEBP_QUALITY, q]); return os.path.getsize(ruta) // 1024
 def lee(n): return np.load(os.path.join(A.de, A.lado, n + '.npy')).astype(np.float32)
+def trasluce(a, n):
+    """El foco se adivina detrás de la pared. La misma cuenta que `revela` en src/cuaderno/vidrio.js, para las fotos que ya van pintadas."""
+    c = os.path.join(A.de, A.lado, n + '.json')
+    if n not in HONDO or not os.path.exists(c): return a
+    k, (fx, fy), (h, w) = HONDO[n], json.load(open(c))['foco'], a.shape[:2]; y, x = np.mgrid[0:h, 0:w].astype(np.float32); x = ((x / w - fx) * w / h / TALLA[A.lado]) ** 2; y = ((y / h - fy) / TALLA[A.lado]) ** 2
+    g = a[..., 1]; a = a.copy(); a[..., 1] = g * np.clip(g * .19, .002, 1) ** k * (1 + k * (16 * np.exp(-x * 1500 - y * 70) + 1.5 * np.exp(-x * 70 - y * 22))); return a
 def pinta(a, color, sale, luna=.12, ancho=None, calidad=74):
     x = rv.revela_hoja(florece(a), color, luna); r = np.random.default_rng(1); x = np.clip(x + (r.random(x.shape) - .5) / 255, 0, 1); im = (x[..., ::-1] * 255 + .5).astype(np.uint8)
     if ancho: m = ancho / im.shape[1]; im = cv2.resize(im, None, fx=m, fy=m, interpolation=cv2.INTER_AREA)
@@ -52,7 +60,7 @@ if A.que == 'fotos':
         if n.endswith('.fondo'): print(A.lado, n, webp(os.path.join(SALE, n + '.webp'), cv2.resize((np.clip(np.load(f).astype(np.float32), 0, 1) * 255).astype(np.uint8), None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), 60), 'KB'); continue
         if n.endswith('.dia'): print(A.lado, n, webp(os.path.join(SALE, n + '.webp'), ocho(tres(rv.de_dia(lee(n)), foco=False)), 80), 'KB'); continue
         if n.endswith('.sin'): print(A.lado, n, webp(os.path.join(SALE, n + '.webp'), ocho(tres(lee(n))), 82), 'KB'); continue # la portada con el letrero apagado
-        a = lee(n); print(A.lado, n, webp(os.path.join(SALE, n + '.webp'), ocho(tres(a)), 84), 'KB, y ya pintada', pinta(a, COLOR[n], os.path.join(SALE, n + '.jpg'), ancho=980 if A.lado == 'alta' else 1600), 'KB', flush=True)
+        a = lee(n); print(A.lado, n, webp(os.path.join(SALE, n + '.webp'), ocho(tres(a)), 84), 'KB, y ya pintada', pinta(trasluce(a, n), COLOR[n], os.path.join(SALE, n + '.jpg'), ancho=980 if A.lado == 'alta' else 1600), 'KB', flush=True)
         if n == 'blanca': b = a.copy(); b[..., :2] = 0; pinta(b, 'blanco', os.path.join(SALE, 'blanca-noche.jpg'), .46, 980 if A.lado == 'alta' else 1600) # con el foco apagado: es la página que no existe
 elif A.que == 'cables':
     D = {l: {os.path.basename(f)[:-5]: json.load(open(f)) for f in sorted(glob.glob(os.path.join(A.de, l, '*.json')))} for l in ('alta', 'ancha')}

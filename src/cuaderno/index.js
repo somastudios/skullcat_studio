@@ -13,10 +13,15 @@ import { COLA, FILAS, LUNA, vidrio } from './vidrio.js'
 
 export const HOJAS = ['portada', 'faro', 'globos', 'fondo', 'volcan', 'azotea', 'blanca', 'caja']
 /** Lo que mide la hoja adentro de la foto: su orilla de arriba y la de abajo. */
+/** Cuánto de la foto mide de alto una lámpara de 28 cm. */
+const talla = (lado) => enFoto(lado, 0, 0)[1] - enFoto(lado, 0, 2.8 * CAMARA[lado].escala)[1]
 const orillas = (lado) => [enFoto(lado, 0, 5.2, -3.1)[1], enFoto(lado, 0, 0, 2.1)[1]]
 export const HOJA = { alta: orillas('alta'), ancha: orillas('ancha') }
 /** Las hojas que tienen día: al apagar su lámpara entra el sol. */
 const CON_DIA = [null, 'faro', 'globos', 'fondo', 'volcan', 'azotea', 'pueblo', null]
+
+// Qué tan transparente es el plástico de la lámpara de cada hoja, comparado contra su foto: 0 es parejo, como la naranja
+const HONDO = [0, 0.6, 0.95, 0.35, 0.3, 0.12, 0, 0]
 
 // Cuándo pasa cada cosa al ir de una hoja a otra, en segundos
 const SALE = 0.34 // en esto la luz recorre el cable de aquí
@@ -189,7 +194,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     if (!lupa.a || lupa.p < 1e-4) return
     const e = CAMARA[lado].escala
     const [lx, arriba] = enFoto(lado, 0, 2.8 * e)
-    const L = { x: lx, y: (arriba + enFoto(lado, 0, 0)[1]) / 2, alto: enFoto(lado, 0, 0)[1] - arriba } // dónde está y qué tan alta sale una lámpara de 28 cm
+    const L = { x: lx, y: (arriba + enFoto(lado, 0, 0)[1]) / 2, alto: talla(lado) } // dónde está y qué tan alta sale una lámpara de 28 cm
     const p = suave(lupa.p)
     const k = Math.exp(Math.log(lupa.a.alto / (base.h * L.alto)) * p)
     const [x0, y0] = [base.x + base.w * L.x, base.y + base.h * L.y]
@@ -317,7 +322,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     }
     const u = {
       uPantalla: [canvas.width, canvas.height], uEncaja: [sitio.x * dpr, sitio.y * dpr, sitio.w * dpr, sitio.h * dpr], uHora: hora % 97, uSombra: sombra, uFilo: 0.05,
-      uFilas0: fila(de), uFilas1: fila(a), uPrende: [va * late, luz * late], uLuna: noche, uMezcla: mezcla, uOnda: [0, 0], uSol: [...camino(de).foco, ...camino(a).foco], uRabo0: rabo(de), uRabo1: rabo(a),
+      uFilas0: fila(de), uFilas1: fila(a), uPrende: [va * late, luz * late], uLuna: noche, uMezcla: mezcla, uOnda: [0, 0], uHondo: [HONDO[de], HONDO[a]], uTalla: talla(lado), uSol: [...camino(de).foco, ...camino(a).foco], uRabo0: rabo(de), uRabo1: rabo(a),
       uCola: cola, uPulso: 0, uAsoma: [0, 0], uDia: [0, 0, 0], uOro: [1, 1, 0], uLetrero: 0,
     }
     const tex = { uRampa: rampas, uFoto0: tiene(nombre(de)), uFoto1: c ? tiene(nombre(a)) : null }

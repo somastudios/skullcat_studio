@@ -8,9 +8,12 @@ def acaba(x,g,f): # el mismo revelado de la apertura, a la mitad de tamaño
     x=cm.florece(x*g,.75,1.5)*cm.VI[...,None]; y=cm.pantalla(x).astype(np.float32); y=y+(y-cv2.GaussianBlur(y,(0,0),1.3))*.30; y=cv2.resize(y,(W,H),interpolation=cv2.INTER_AREA)
     n=np.random.default_rng(f).normal(0,1,(H,W)).astype(np.float32); return (np.clip(y+n[...,None]*.007*(.45+.75*np.sqrt(np.clip(1-y.mean(-1,keepdims=True),0,1))),0,1)*255+.5).astype(np.uint8)
 if que=='cuadros':
-    L=json.load(open(S+'dedo/lugares.json')); json.dump(L,open(SALE+'lugares.json','w')); t=0
-    for i in range(len(L)):
-        x=np.maximum(np.load(S+'dedo/%03d.npy'%i).astype(np.float32),0); x=np.maximum(cv2.resize(x**(1/3),(cm.W,cm.H),interpolation=cv2.INTER_CUBIC),0)**3; r=SALE+'%03d.webp'%i; cv2.imwrite(r,acaba(x,cm.expo(T),7)[...,::-1],[cv2.IMWRITE_WEBP_QUALITY,76]); t+=os.path.getsize(r)
+    L=[(i,l) for i,l in enumerate(json.load(open(S+'dedo/lugares.json'))) if -.61<l<1.75 and os.path.exists(S+'dedo/%03d.npy'%i) and os.path.getsize(S+'dedo/%03d.npy'%i)]; t=0
+    for f in os.listdir(SALE):
+        if f.endswith('.webp'): os.remove(SALE+f)
+    json.dump([l for _,l in L],open(SALE+'lugares.json','w'))
+    for k,(i,_) in enumerate(L):
+        x=np.maximum(np.load(S+'dedo/%03d.npy'%i).astype(np.float32),0); x=np.maximum(cv2.resize(x**(1/3),(cm.W,cm.H),interpolation=cv2.INTER_CUBIC),0)**3; r=SALE+'%03d.webp'%k; cv2.imwrite(r,acaba(x,cm.expo(T),7)[...,::-1],[cv2.IMWRITE_WEBP_QUALITY,76]); t+=os.path.getsize(r)
     print(len(L),'cuadros,',t//1024,'KB')
 else:
     mv.tiembla_=lambda t:(0,0,0) # aquí nadie trae el celular en la mano: tiene que empatar con el cuadro en que se quedó

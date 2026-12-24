@@ -244,7 +244,9 @@ export const PANTALLA_F = /* glsl */ `
     // un filo de luz del cuarto en las crestas
     noche += luz * pow(1. - nvT, 4.) * .035 * (1. - adentro);
     // Por dentro se ve la pared pegándole el foco de frente.
-    vec3 lleno = luz * (directo * .95 + .75) * mix(1.12, .74, pi.x) + vec3(1., .78, .46) * luz * .30;
+    // Hacia la boca le llega menos: sin esa sombra el hueco parece tapa.
+    float hondo = smoothstep(-.015, .15, min(uImpreso, 1.) - vH);
+    vec3 lleno = pow(luz, vec3(mix(1.42, 1.08, hondo))) * (directo * .85 + .46) * mix(1.30, .42, pi.x) * mix(.50, 1.34, hondo) * mix(.70, 1., nv) + vec3(1., .74, .40) * luz * .26 * hondo * hondo;
     noche = mix(noche, lleno, adentro);
     }
 

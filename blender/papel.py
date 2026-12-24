@@ -84,14 +84,25 @@ class Tinta:
 
 
 # ── El material ─────────────────────────────────────────────────────────────────────────────
+PAREJO = False # la hoja en blanco va casi sin manchas: ahí no hay dibujo que las acompañe y parecían humedad
 def papel_limpio():
     """El papel del sitio sin sus círculos de café: aquí cada hoja trae uno solo, y es su luna."""
+    if PAREJO: return papel_parejo()
     ruta = os.path.join(DATOS, 'papel-limpio.png')
     if not os.path.exists(ruta):
         import cv2
         a = cv2.imread(os.path.join(RAIZ, 'public', 'img', 'papel.webp')); m = np.zeros(a.shape[:2], np.uint8)
         for x, y, r in ((478, 460, 153), (1270, 335, 188), (1005, 958, 200), (270, 1278, 191)): cv2.circle(m, (x, y), r, 255, 44)
         a = cv2.resize(a, (800, 800), interpolation=cv2.INTER_AREA); m = cv2.resize(m, (800, 800), interpolation=cv2.INTER_NEAREST); cv2.imwrite(TEX + '-limpio.png', cv2.inpaint(a, m, 9, cv2.INPAINT_TELEA)); os.replace(TEX + '-limpio.png', ruta)
+    return ruta
+def papel_parejo():
+    """El mismo papel con sus fibras y sus pecas, y las manchas grandes a la cuarta parte."""
+    global PAREJO
+    ruta = os.path.join(DATOS, 'papel-parejo.png')
+    if not os.path.exists(ruta):
+        import cv2
+        PAREJO = False; a = cv2.imread(papel_limpio()).astype(np.float32); PAREJO = True
+        b = cv2.GaussianBlur(a, (0, 0), 14, borderType=cv2.BORDER_REFLECT); m = b.mean((0, 1)); cv2.imwrite(ruta, np.clip(a / b * (m + (b - m) * .25), 0, 255).astype(np.uint8))
     return ruta
 def papel_base(N, o, giro=0.0, corre=(0, 0), escala=.17, tono=1.0, negro=False):
     """El papel viejo, sin color: el color se lo pone la luz. Devuelve lo que se ve de frente, lo que se ve a contraluz y su relieve."""

@@ -78,7 +78,7 @@ function pinta() {
       <div><h3>${escapa(r.titulo)}</h3><p>${escapa(r.abajo)}</p>
       <div class="cuantas" role="group" aria-label="Cuántas ${escapa(r.titulo)}"><button type="button" data-menos="${i}" aria-label="${x.cantidad > 1 ? 'Una menos' : 'Quitar'}">−</button><output>${x.cantidad}</output><button type="button" data-mas="${i}" aria-label="Una más"${r.hay !== null && r.hay !== undefined && x.cantidad >= r.hay ? ' disabled' : ''}>+</button></div></div>
       <p class="precio">${pesos(r.centavos * x.cantidad)}</p></li>`).join('')}</ul>
-    <fieldset><legend>¿Cómo la recibes?</legend><div class="opciones2">
+    <fieldset><legend>¿Cómo la recibes?</legend><p class="tarda">Prepararla toma de ${T.tiempos.min} a ${T.tiempos.max} días hábiles${forma.entrega === 'envio' ? ', después sigue la paquetería' : ''}.</p><div class="opciones2">
       ${recoger ? opcion('entrega', 'recoger', 'Paso por ella', escapa(T.envio.donde)) : ''}
       ${opcion('entrega', 'envio', 'Mándenmela', c.sub >= T.envio.gratis_desde ? 'Gratis, a todo México' : `${pesos(T.envio.centavos)}, a todo México. Te faltan ${pesos(c.falta)} para que sea gratis.`)}
     </div></fieldset>
@@ -91,7 +91,7 @@ function pinta() {
     <dl class="cuenta"><dt>Lámparas</dt><dd>${pesos(c.sub)}</dd>${forma.entrega === 'envio' ? `<dt>Envío</dt><dd>${c.envio ? pesos(c.envio) : 'gratis'}</dd>` : ''}<dt class="total">Total</dt><dd class="total">${pesos(c.total)}</dd></dl>
     <p class="error" role="alert" id="error-pedido">${escapa(error)}</p>
     <button class="sello grande" type="submit"${formas.length ? '' : ' disabled'}>${enviando ? 'Mandándolo…' : forma.forma === 'mercadopago' ? 'Pedir y pagar' : 'Hacer el pedido'}</button>
-    <p class="chico">Prepararla toma de ${T.tiempos.min} a ${T.tiempos.max} días hábiles${forma.entrega === 'envio' ? ', después sigue la paquetería' : ''}.${T.demo ? ' Esto es un ejemplo: no se cobra ni se imprime nada.' : ''}</p>
+    ${T.demo ? '<p class="chico">Esto es un ejemplo: no se cobra ni se imprime nada.</p>' : ''}
     <p class="chico">Skullcat Studio guarda tus datos para hacer, cobrar y entregar tu pedido. Lo demás está en <a href="${ligaLetras()}" target="_blank">las letras chicas</a>.</p>
   </form>`
   V.forEach(({ i, r }) => {
