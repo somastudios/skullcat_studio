@@ -81,7 +81,7 @@ header { position: fixed; z-index: 5; left: 0; right: 0; top: calc(var(--hoja-ar
 #pestanas a[aria-current] { height: 39px; background: linear-gradient(180deg, var(--t4), var(--t3) 120%); box-shadow: 0 -2px 18px -2px var(--t3), inset 0 1px 0 rgb(255 250 235 / 0.6); }
 #pestanas a:active { height: 28px; }
 #abre-caja { position: absolute; right: max(12px, calc((100vw - var(--hoja-ancho, 94vw)) / 2 + 12px)); top: calc(-1 * var(--hoja-arriba) + 37px + 8px + env(safe-area-inset-top, 0px)); pointer-events: auto; min-height: 40px; padding: 4px 14px 6px; border: 0; border-radius: 12px 15px 11px 16px / 15px 11px 16px 12px; background: var(--sello); color: #fff3dd; font-weight: 700; font-size: 15px; }
-#abre-caja span { font-variant-numeric: tabular-nums; }
+#abre-caja span { font-variant-numeric: lining-nums tabular-nums; }
 [data-modo='regalo'] header { opacity: 0; visibility: hidden; } /* quien llega por una liga no necesita menú */
 .fuera header { opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; }
 .con-taller header { opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; }
@@ -103,6 +103,9 @@ main { position: relative; z-index: 1; overflow-x: clip; }
 [data-va='portada'] #portada .pie > *, [data-va='tuya'] #tuya .pie > *, [data-va='caja'] #caja .pie > *, .ficha.va .pie > *, #arriba .pie > * { pointer-events: auto; }
 [data-va='portada'] #portada .pie, [data-va='tuya'] #tuya .pie, [data-va='caja'] #caja .pie, .ficha.va .pie { animation: se-para 0.5s var(--salida) 0.1s backwards; transform-origin: 50% 100%; }
 @keyframes se-para { from { transform: perspective(700px) rotateX(-58deg); opacity: 0; } }
+/* de día el papel es claro: las letras llevan su propia sombra, del alto que tengan */
+.pie::before { content: ''; position: absolute; z-index: -1; inset: -52px -100vw -80px; background: linear-gradient(transparent, rgb(11 7 9 / 0.56) 72px); opacity: 0; transition: opacity 0.7s; pointer-events: none; }
+.de-dia .pie::before { opacity: 1; }
 h1 { font-size: clamp(25px, 6.7vw, 40px); line-height: 1.04; max-width: 17em; }
 .pie h2 { font-size: clamp(31px, 8.4vw, 46px); line-height: 0.98; }
 .ficha h2 { white-space: nowrap; }
@@ -140,7 +143,7 @@ h1 { font-size: clamp(25px, 6.7vw, 40px); line-height: 1.04; max-width: 17em; }
 .polaroid img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1.08; object-fit: cover; object-position: 50% 42%; }
 .polaroid:active { transform: rotate(0) scale(1.08); }
 .ficha .dice { margin-top: 2px; font-size: 15.5px; line-height: 1.24; min-height: 3.72em; } /* tres renglones siempre: el nombre no cambia de altura entre una hoja y otra */
-.precio { position: relative; justify-self: end; padding: 7px 13px 8px 25px; font: 700 25px/1 Esténcil, Georgia, serif; font-variant-numeric: tabular-nums; white-space: nowrap; color: #241008; background: radial-gradient(circle 3.4px at 13px 50%, #0b0709 96%, transparent) , linear-gradient(170deg, var(--t4), var(--t3) 170%); clip-path: polygon(13px 0, 100% 0, 100% 100%, 13px 100%, 0 70%, 0 30%); transform: rotate(-2.4deg); }
+.precio { position: relative; justify-self: end; padding: 7px 13px 8px 25px; font: 700 25px/1 Esténcil, Georgia, serif; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; color: #241008; background: radial-gradient(circle 3.4px at 13px 50%, #0b0709 96%, transparent) , linear-gradient(170deg, var(--t4), var(--t3) 170%); clip-path: polygon(13px 0, 100% 0, 100% 100%, 13px 100%, 0 70%, 0 30%); transform: rotate(-2.4deg); }
 .eleccion { grid-area: color; display: flex; align-items: center; gap: 4px; min-height: 48px; margin-top: 9px; }
 .ficha .sello { margin-top: 9px; }
 .eleccion .cual { line-height: 1.12; font-size: 15px; font-weight: 700; }
@@ -196,7 +199,7 @@ h1 { font-size: clamp(25px, 6.7vw, 40px); line-height: 1.04; max-width: 17em; }
 #p-linea .fila { gap: 8px; }
 #p-linea .etiqueta { margin-top: 10px; }
 #panel label:not(.nombre, .interruptor) { display: flex; justify-content: space-between; font-weight: 700; line-height: 1.2; }
-.hoja output { font-weight: 400; font-variant-numeric: tabular-nums; }
+.hoja output { font-weight: 400; font-variant-numeric: lining-nums tabular-nums; }
 .junta { align-items: center; justify-content: space-between; }
 .etiqueta { margin: 14px 0 6px; font-weight: 700; line-height: 1.2; }
 input[type='range'] { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: -2px 0; background: none; cursor: pointer; touch-action: pan-y; }
@@ -338,10 +341,10 @@ html:has(#fotos[open]) .pie { visibility: hidden; } /* con la foto en grande, la
 .cuantas { display: inline-flex; align-items: center; margin: 2px 0 0 -12px; }
 .cuantas button { width: 44px; height: 44px; border: 0; background: none; font: 700 26px/1 Texto, sans-serif; }
 .cuantas button:disabled { opacity: 0.35; }
-.cuantas output { min-width: 1.4em; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cuantas output { min-width: 1.4em; text-align: center; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
 .cuenta { display: grid; grid-template-columns: 1fr auto; gap: 4px 20px; margin-top: 22px; padding-top: 12px; border-top: 2px solid var(--tinta); }
 .cuenta dt { font-weight: 400; }
-.cuenta dd { text-align: right; font-variant-numeric: tabular-nums; }
+.cuenta dd { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
 .cuenta .total { font: 700 30px/1.2 Esténcil, Georgia, serif; }
 .sello.grande { width: 100%; min-height: 58px; margin-top: 16px; font-size: 21px; }
 .orden .chico { margin-top: 14px; }
@@ -357,7 +360,7 @@ html:has(#fotos[open]) .pie { visibility: hidden; } /* con la foto en grande, la
 .que-sigue { width: 100%; }
 .banco { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; margin: 14px 0; }
 
-.copiable { padding: 0; border: 0; border-bottom: 2px dotted; background: none; font-weight: 700; font-variant-numeric: tabular-nums; text-align: left; overflow-wrap: anywhere; }
+.copiable { padding: 0; border: 0; border-bottom: 2px dotted; background: none; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; text-align: left; overflow-wrap: anywhere; }
 
 /* ── Desde arriba, el cuarto y el buró ── */
 #arriba, #cuarto, #buro { position: fixed; inset: 0; z-index: 12; height: 100dvh; }

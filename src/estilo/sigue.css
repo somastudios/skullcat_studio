@@ -30,12 +30,12 @@ main > * { pointer-events: auto; }
 @keyframes late { 50% { box-shadow: 0 0 0 7px rgb(191 38 48 / 0.18); } }
 .cuenta { display: grid; grid-template-columns: 1fr auto; gap: 4px 20px; margin-top: 22px; padding-top: 12px; border-top: 2px solid var(--tinta); }
 .cuenta dt { font-weight: 400; }
-.cuenta dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.cuenta dd { margin: 0; text-align: right; font-variant-numeric: lining-nums tabular-nums; }
 .sello.grande { width: 100%; min-height: 58px; margin-top: 16px; font-size: 21px; }
 .banco { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; margin: 14px 0; }
 .banco dt { font-weight: 700; }
 .banco dd { margin: 0; }
-.copiable { padding: 0; border: 0; border-bottom: 2px dotted; background: none; font-weight: 700; font-variant-numeric: tabular-nums; text-align: left; overflow-wrap: anywhere; }
+.copiable { padding: 0; border: 0; border-bottom: 2px dotted; background: none; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; text-align: left; overflow-wrap: anywhere; }
 .hoja .fila { margin-top: 18px; align-items: center; gap: 8px 22px; }
 .prueba { margin: auto 0; padding-block: 60px; }
 .prueba h1 { font-size: 44px; margin-bottom: 10px; }

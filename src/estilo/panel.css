@@ -27,7 +27,7 @@
 }
 * { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; scrollbar-color: #4a3527 transparent; background: var(--fondo); }
-body { margin: 0; min-height: 100dvh; color: var(--crema); font: 400 17px/1.45 Texto, 'Gill Sans', 'Trebuchet MS', sans-serif; background: radial-gradient(900px 620px at 58% -210px, rgb(255 158 74 / 0.2), transparent 70%) no-repeat, var(--fondo); overflow-x: clip; }
+body { margin: 0; min-height: 100dvh; color: var(--crema); font: 400 17px/1.45 Texto, 'Gill Sans', 'Trebuchet MS', sans-serif; font-variant-numeric: lining-nums; background: radial-gradient(900px 620px at 58% -210px, rgb(255 158 74 / 0.2), transparent 70%) no-repeat, var(--fondo); overflow-x: clip; }
 h1, h2, h3 { margin: 0; font: 700 1em/1.05 Esténcil, Georgia, serif; text-wrap: balance; }
 h1 { font-size: clamp(32px, 4vw, 46px); }
 h2 { font-size: 21px; }
