@@ -184,8 +184,8 @@ HOJAS = {
 ORDEN = list(HOJAS)
 def sol_de(h, k, ancha, cada=1):
     id = HOJAS[h.nombre][0]; w = 74 if ancha else 46; x, f = h.info.get('x', 0), h.info.get('f', 2.28); e = h.info.get('escala', ESCALA2 if ancha else 1)
-    s = Sol(id, k, x=x, f=f, cada=cada, watts=w, escala=e) if id else Foco(k, x, f, w, e)
-    for l in h.info.get('luces', []): canal(l.data, k)
+    s = Sol(id, k, x=x, f=f, cada=cada, watts=w, escala=e, gira=h.info.get('gira', .3)) if id else Foco(k, x, f, w, e)
+    for l in h.info.get('luces', []): canal(l.data, 2 if l.get('luna') else k)
     return s
 def con_luces(h, luz):
     for l in h.info.get('luces', []): l.data.energy = l['e'] * luz; l.hide_render = luz <= 0

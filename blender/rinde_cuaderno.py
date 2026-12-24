@@ -112,7 +112,7 @@ def vida(x, ancha):
             regato('Gato azotea', escala=.62, paso=.18, cola=.0 + t if False else 0) if False else regato('Gato azotea', escala=.62, paso=.18, cola=t)
             for i, o in enumerate(ro):
                 if o.name.startswith('Prenda'): m = B[o.name]; o.matrix_basis = m @ Matrix(((1, .10 * onda_(t, i * .19) + .02, 0, 0), (0, 1, 0, 0), (0, .05 * onda_(t, i * .19), 1, 0), (0, 0, 0, 1)))
-        return ((.0, .43, .86, .19) if not ancha else (.31, .46, .30, .31)), 8, f
+        return ((.0, .43, 1.0, .19) if not ancha else (.31, .46, .40, .31)), 8, f
     if x == 'blanca': return (((.0, .47, .30, .20) if not ancha else (.21, .44, .17, .34)), 8, lambda t: regato('Gato blanca', escala=.60, pose='sentado', cola=.15 + t, cabeza=3 * onda_(t, .1)))
     if x == 'caja':
         z0 = B['Gato caja']
@@ -143,7 +143,10 @@ def gomita():
     """El sello de goma con que lo marcan: su bloque de madera y su mango."""
     e = cuelga(bpy.data.objects.new('Gomita', None)); mad = mat_simple('Madera', (.20, .20, .20), .45, .4); gom = mat_simple('Goma', (.34, .34, .34), .7, .2); P = []
     def caja(x, y, z0, z1, mt): Q = [(a * x, b * y, z) for a in (-1, 1) for b in (-1, 1) for z in (z0, z1)]; o = objeto('Bloque', malla('Bloque', Q, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], liso=False), mt); o.modifiers.new('b', 'BEVEL').width = .05; o.modifiers['b'].segments = 3; return o
-    P += [caja(1.72, 1.55, .10, .62, mad), caja(1.64, 1.47, .0, .10, gom), objeto('Mango', torno([(.001, .62), (.30, .62), (.34, .70), (.20, .95), (.17, 1.5), (.24, 1.85), (.46, 2.1), (.50, 2.4), (.38, 2.66), (.001, 2.72)], 48), mad)]
+    # el mango va torneado: un pie, un cuello delgado y una bola del tamaño de la palma
+    pie = [(.001, .62), (.36, .62), (.385, .66), (.36, .71), (.27, .80), (.215, .95), (.185, 1.15), (.175, 1.38), (.19, 1.58), (.225, 1.74)]
+    bola = [(.50 * math.cos(a), 2.20 + .50 * math.sin(a)) for a in np.linspace(math.radians(-62), math.radians(89.8), 26)]; perfil = pie + [(max(r, .001), z) for r, z in bola]
+    P += [caja(1.72, 1.55, .10, .62, mad), caja(1.64, 1.47, .0, .10, gom), objeto('Mango', torno(perfil, 96), mad)]
     for o in P: o.parent = e
     return e, P
 CORTES = [ # qué hoja, desde dónde se ve (alta y ancha), y qué se mira

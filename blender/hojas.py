@@ -138,8 +138,8 @@ def azotea(ancha=False):
     # enfrente: la azotea por donde pasa el gato
     b0 = -3.55
     L += casa('CasaC0', -2.45, b0, 1.72, .60, .72, 3, 1, sem=11, a=.17, b=.20) + casa('CasaC1', 1.05, b0 - .1, 1.40, .46, .66, 3, 1, sem=12, a=.16, b=.15)
-    L += tendedero((-.98, b0 + .20, 1.16), (1.36, b0 + .05, 1.02), ['playera', 'calcetin', 'pantalon', 'vestido', 'toalla'], .10, 7)
-    L += [hilo('Palo', [(-.98, b0 + .20, .58), (-.98, b0 + .20, 1.22)], .016, mat_simple('Pinza', (.20, .20, .20), .7)), hilo('Palo', [(1.36, b0 + .05, .44), (1.36, b0 + .05, 1.08)], .016, mat_simple('Pinza', (.20, .20, .20), .7))]
+    L += tendedero((1.12, b0 + .10, 1.14), (2.38, b0 + .02, 1.04), ['calcetin', 'pantalon', 'vestido'], .07, 7) # a un lado: enfrente de la base parecía que la lámpara traía ropa adentro
+    L += [hilo('Palo', [(x, y, .44), (x, y, z)], .016, mat_simple('Pinza', (.20, .20, .20), .7)) for x, y, z in ((1.12, b0 + .10, 1.20), (2.38, b0 + .02, 1.10))]
     L.append(de_pie(gato('Gato azotea', .62, paso=.18), -2.30, b0 + .22, .600))
     return I
 
@@ -391,9 +391,9 @@ def volcan(ancha=False):
         def pinta(t):
             t.contorno(L, .015); t.trama([p for p in L if p[0] <= 0] + [(0, alto - .15), (0, 0)], 64, .038, .009, .85); t.trama([(0, 0), (0, alto - .15)] + [p for p in L if p[0] >= 0], 116, .030, .011, .9); [t.contorno([(a, b) for a, b in h], .014) for h in hoy]
         return de_pie(dibujada(n, L, hoy, pinta), 0, y, 0)
-    capa('VolcanA', -.30, W - .05, 2.75, .62, 1, [(-.25, -.35), (.30, .30)]); capa('VolcanB', -.85, W - .15 if not ancha else W - .9, 2.10, .92, 2, [(-.55, -.55), (.62, .55)] + ([(-1.2, -1.0), (1.3, 1.1)] if ancha else []))
+    capa('VolcanA', -.30, W - .05, 2.75, .62, 1, [(-.25, -.35), (.30, .30)]); capa('VolcanB', -.85, W - .15 if not ancha else W - .9, 2.10, .92, 2, [(.62, .50), (.80, 1.22)] + ([(.92, 2.1), (-.80, -1.9)] if ancha else [])) # la lava baja casi toda de un lado: pareja, parecían brazos
     capa('VolcanC', -3.32, W - .02, .80 if not ancha else .92, 1.25 if not ancha else 1.7, 5, [])
-    for (x, y, z, e) in ((-.42, -.58, 1.9, 5), (.52, -.58, 1.9, 5), (-.9, -.58, .8, 4), (1.0, -.58, .8, 4), (0, -.12, 2.2, 7), (-.6, -.14, 1.2, 4), (.7, -.14, 1.2, 4)): I['luces'].append(foquito(x, y, z, e, .12))
+    for (x, y, z, e) in ((-.42, -.58, 1.9, 5), (.78, -.60, 1.75, 34), (-.9, -.58, .8, 4), (1.10, -.60, 1.05, 40), (1.55, -.60, .55, 26), (0, -.12, 2.2, 7), (-.6, -.14, 1.2, 4), (.7, -.14, 1.2, 4)): I['luces'].append(foquito(x, y, z, e, .12))
     # el humo, en rollos
     for i, (x, y, z, k) in enumerate(((-.55, -.36, 2.62, .55), (.10, -.42, 2.95, .72), (.72, -.34, 3.38, .62), (.28, -.28, 3.92, .82), (1.12, -.26, 4.25, .60)) + (((1.9, -.25, 4.5, .7),) if ancha else ())):
         rollo(f'Humo{i}', x, y, z, k, i)
@@ -462,7 +462,7 @@ def caja(ancha=False):
     I = arma('caja', cielo, None, ancha)
     loma('LomaK1', -.25, (-W + .05, W - .05), lambda x: .80 + .30 * math.sin(x * 1.2 + 2.6) + .16 * math.sin(x * 2.7 + 1), 66); loma('LomaK2', -.55, (-W + .05, W - .05), lambda x: .50 + .18 * math.sin(x * 1.8 + 1), 116, .034)
     k = 1.22 if ancha else 1.0 # en la apaisada la caja crece con su lámpara
-    w, h, d, y0 = 2.30 * k, 1.72 * k, 1.70 * k, -3.10; x0 = -w / 2; m = mat_papel('Carton', tono=.80, pasa=.30, corre=(.4, .2))
+    w, h, d, y0 = 2.30 * k, 1.72 * k, 1.70 * k, -3.10; x0 = -w / 2; m = mat_papel('Carton', tono=1.15, pasa=.30, corre=(.4, .2))
     # el sello calado en el frente, con papel delgado atrás
     C = Image.open(os.path.join(DATOS, 'gato.png')).convert('L'); lado = 1.36 * k; cx, cy = 0, h * .50
     sello = [(cx + (x - .5) * lado, cy + (y - .5) * lado) for x, y in contorno_de(os.path.join(DATOS, 'gato.png'), mas=9)]
@@ -470,7 +470,7 @@ def caja(ancha=False):
         t.contorno(rect(x0, 0, w, h), .018); t.trama([(x0, 0), (-x0, 0), (-x0, h * .14), (x0, h * .10)], 60, .034, .008); t.raya([(x0, h * .5), (x0 + .24, h * .5)], .010); t.raya([(-x0 - .24, h * .5), (-x0, h * .5)], .010)
         for a, b in (((x0 + .12, .16), (x0 + .12, .42)), ((x0 + .22, .16), (x0 + .22, .42))): t.raya([a, b], .014); t.raya([(b[0] - .05, b[1] - .07), b, (b[0] + .05, b[1] - .07)], .014)
         t.raya([(x0 + .06, .12), (x0 + .28, .12)], .014)
-    f = dibujada('Frente', rect(x0, 0, w, h), [sello], frente, pasa=.16, tono=.86); de_pie(f, 0, y0, 0)
+    f = dibujada('Frente', rect(x0, 0, w, h), [sello], frente, pasa=.16, tono=1.22); de_pie(f, 0, y0, 0)
     inv = os.path.join(TEX, 'sello-caja.png'); Image.fromarray(255 - np.asarray(C)).save(inv)
     ho = carta('SelloHoja', [list(Polygon(sello).buffer(.03).exterior.coords)[:-1]], [], mat_papel('SelloHoja', (cx - lado / 2, cy - lado / 2, cx + lado / 2, cy + lado / 2), inv, pasa=.88), .004); ho.parent = f; ho.location = (0, 0, -.014)
     for x in (x0, -x0): de_lado(carta('Costado', [rect(-d, 0, d, h)], [], m), x, y0, 0)
@@ -481,5 +481,6 @@ def caja(ancha=False):
     for s_ in (-1, 1): tapa([(s_ * -x0, y0, h), (s_ * -x0, y0 + d, h), (s_ * (-x0 + a * .9), y0 + d - .04, h + a * .10), (s_ * (-x0 + a * .9), y0 + .04, h + a * .10)])
     de_pie(gato('Gato caja', .86 * k, pose='asoma'), -1.86 * k, y0 + .30, h - .20 * k)
     I['x'], I['f'] = .40 * k, -(y0 + d * .52)
+    l = foquito(-1.6 * k, y0 - 2.6, 2.5 * k, 34 * k * k, .55); l['luna'] = 1; I['luces'].append(l) # un poco de luna de frente, para que la caja se lea
     for i, (x, y, q) in enumerate(((-2.0, -2.0, .8), (2.05, -1.9, .95)) if not ancha else ((-3.9, -1.9, 1.2), (3.8, -1.8, 1.3), (-2.9, -1.5, .8), (4.4, -2.8, 1.0))): arbol(lejos(x, ancha), y, q, i + 70)
     return I
