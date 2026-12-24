@@ -109,6 +109,7 @@ Ocho rondas, una por tema. De cada una, los defectos más graves y cómo quedaro
 | El recado de un regalo parecía un aviso | Va de puño y letra |
 | Las hojas de abajo eran un beige liso | Son del mismo cuaderno, punteadas y alumbradas por la lámpara que estabas viendo |
 | El pedido hecho acababa en texto | Sale el dibujo de tu lámpara y le cae el sello |
+| La página que no existe era de otro mundo | Es la hoja en blanco a oscuras. Tocas el foco y se prende |
 
 **5. Interfaz**
 

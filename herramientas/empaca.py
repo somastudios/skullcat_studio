@@ -73,8 +73,11 @@ elif A.que == 'quietas':
         f = os.path.join(DE, 'quieta', '%03d.png' % i)
         if (A.solo and A.solo != n) or not os.path.exists(f): continue
         a = lee(f); g = tres(a); k = webp(os.path.join(SALE, n + '.webp'), ocho(g), 80)
-        x = rv.revela(rv.empaca(florece(ablanda(a))), COLOR[n], luna=.12); r = np.random.default_rng(1); x = np.clip(x + (r.random(x.shape) - .5) / 255, 0, 1); h, w = x.shape[:2]; m = 720 / w if A.lado == 'alta' else 1440 / w
-        im = cv2.resize((x[..., ::-1] * 255 + .5).astype(np.uint8), None, fx=m, fy=m, interpolation=cv2.INTER_AREA); cv2.imwrite(os.path.join(SALE, n + '.jpg'), im, [cv2.IMWRITE_JPEG_QUALITY, 72, cv2.IMWRITE_JPEG_OPTIMIZE, 1, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
+        def pinta(a, luna, sale):
+            x = rv.revela(rv.empaca(florece(ablanda(a))), COLOR[n], luna=luna); r = np.random.default_rng(1); x = np.clip(x + (r.random(x.shape) - .5) / 255, 0, 1); m = (720 if A.lado == 'alta' else 1440) / x.shape[1]
+            cv2.imwrite(os.path.join(SALE, sale), cv2.resize((x[..., ::-1] * 255 + .5).astype(np.uint8), None, fx=m, fy=m, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 72, cv2.IMWRITE_JPEG_OPTIMIZE, 1, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
+        pinta(a, .12, n + '.jpg')
+        if n == 'blanca': b = a.copy(); b[..., :2] = 0; pinta(b, .46, 'blanca-noche.jpg') # con el foco apagado: es la página que no existe
         z = os.path.join(DE, 'fondo', '%03d.png' % i); d = 0
         if os.path.exists(z): d = webp(os.path.join(SALE, n + '.fondo.webp'), cv2.resize(cv2.imread(z, 0), None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), 60)
         print(A.lado, n, 'quieta', k, 'KB, fondo', d, 'KB, foto', os.path.getsize(os.path.join(SALE, n + '.jpg')) // 1024, 'KB', flush=True)

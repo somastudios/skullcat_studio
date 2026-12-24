@@ -3,8 +3,6 @@
    VITE_INDICE=index.html   para lugares donde el servidor no abre solo la carpeta */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import * as L from '../motor/index.js'
-import { SELLO } from '../src/comun/sello.js'
 
 const raiz = path.resolve(import.meta.dirname, '..')
 const SECRETAS = ['panel/', 'sigue/', 'l/', 'presenta/'] // son de alguien en particular, o para enseñar
@@ -32,30 +30,8 @@ export default function sitio() {
   }
 }
 
-/** La primera lámpara, apagada. Se prende jalando la cadena. */
-export function noExiste(casa) {
-  const d = L.PRIMERA
-  const k = 1.5
-  const [x, piso] = [850, 772]
-  const pie = L.ALTO_BASE[d.base]
-  const P = ([a, b]) => `${(x + a * k).toFixed(1)} ${(piso - (b + pie) * k).toFixed(1)}`
-  const traza = (l) => 'M' + l.map(P).join('L')
-  const lineas = L.dibujo(d, { meridianos: 22 })
-  const [der, izq] = lineas
-  const boca = lineas.at(-2).pts
-  const r = L.radioBase(d) * k * 0.95
-  const alto = pie * k
-  const hoja = readFileSync(path.join(raiz, 'herramientas/404.html'), 'utf8')
-  const pon = {
-    raiz: casa,
-    sello: SELLO,
-    cuerpo: traza([...der.pts, ...[...izq.pts].reverse()]) + 'Z',
-    boca: traza(boca) + 'Z',
-    lineas: lineas.filter((l) => l.tipo === 'fina').map((l) => traza(l.pts)).join('') + traza(boca),
-    base: `M${x - r} ${piso - alto}V${piso - 4}Q${x} ${piso + 14} ${x + r} ${piso - 4}V${piso - alto}Z`,
-  }
-  return hoja.replace(/\{\{(\w+)\}\}/g, (_, q) => pon[q])
-}
+/** Una hoja en blanco, a oscuras. Se prende tocando el foco. */
+const noExiste = (casa) => readFileSync(path.join(raiz, 'herramientas/404.html'), 'utf8').replaceAll('{{raiz}}', casa)
 
 /** De cada paquete que de verdad terminó en el sitio, su licencia completa. */
 function licencias(trozos) {
