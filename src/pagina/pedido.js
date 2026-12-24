@@ -4,9 +4,9 @@ import { SELLO } from '../comun/sello.js'
 import { datos } from '../comun/datos/index.js'
 import { app, modeloDe, oye } from './app.js'
 import { bancos } from './banco.js'
-import { repon } from './coreografia.js'
+import { irA, repon } from './coreografia.js'
 import { mini } from './lamina.js'
-import { fotoDe, nombreColor } from './modelos.js'
+import { fotoDe, fotoPara, nombreColor } from './modelos.js'
 import { suena } from './sonido.js'
 import { $, $$, calma, escapa, espera, memoria, pesos, uuid, vibra } from './util.js'
 import { ligaLetras, ligaSigue } from '../comun/ligas.js'
@@ -26,7 +26,7 @@ const NOMBRE_FORMA = { mercadopago: 'Con Mercado Pago', transferencia: 'Transfer
 function renglon(x) {
   if (x.tipo === 'modelo') {
     const m = modeloDe(x.modelo)
-    return m && { titulo: m.nombre, abajo: nombreColor(x.color), centavos: m.centavos, foto: m.fotos[0], diseno: m.diseno && L.sanea({ ...m.diseno, colores: [x.color] }), hay: m.existencias }
+    return m && { titulo: m.nombre, abajo: nombreColor(x.color), centavos: m.centavos, foto: fotoPara(m, x.color), diseno: m.diseno && L.sanea({ ...m.diseno, colores: [x.color] }), hay: m.existencias }
   }
   const dis = L.descifra(x.codigo)
   if (!dis) return null
@@ -136,6 +136,7 @@ $('#abre-caja').onclick = abrePedido
 oye('tienda', () => d.open && $('form', d) && !enviando && repinta())
 d.addEventListener('close', () => {
   lee()
+  if ($('.orden.hecha', d)) return irA('caja') // ya la pediste: el cuaderno se va a la hoja de la caja en que te llega
   repon()
 })
 // en cuanto corriges, deja de regañarte
@@ -221,9 +222,10 @@ d.addEventListener('submit', async (e) => {
 async function listo(r) {
   const liga = ligaSigue(r.token)
   const primera = vivos()[0]
+  const llevas = vivos().map(({ x, r }) => (x.cantidad > 1 ? `${x.cantidad} × ` : '') + r.titulo + (x.tipo === 'modelo' && r.abajo ? ` en ${r.abajo.toLowerCase()}` : '')).join(' y ')
   memoria.pon('pedidos', [{ folio: r.folio, token: r.token }, ...(memoria.lee('pedidos', []) || [])].slice(0, 12))
   d.innerHTML = `<button class="cierra" type="button" aria-label="Cerrar" data-cierra>×</button>
-  <div class="orden hecha"><p class="folio">${escapa(r.folio)}</p><h2 id="t-pedido" tabindex="-1">Quedó tu pedido.</h2>
+  <div class="orden hecha"><p class="folio">${escapa(r.folio)}</p><h2 id="t-pedido" tabindex="-1">Quedó tu pedido</h2><p class="que-llevas">${escapa(llevas)}</p>
     <canvas id="orden-dibujo" width="420" height="440" aria-hidden="true"></canvas>
     <svg class="estampa" viewBox="0 0 400 345" aria-hidden="true"><path d="${SELLO}" fill-rule="evenodd"/></svg>
     <div class="que-sigue">${queSigue(r, liga)}</div></div>`
@@ -250,5 +252,5 @@ function queSigue(r, liga) {
   const ver = `<a class="${r.forma === 'mercadopago' ? 'raya' : 'sello'}" href="${escapa(liga)}">Ver cómo va</a>`
   if (r.forma === 'mercadopago') return `<p>${r.cobro?.url ? 'Te estamos llevando a pagar.' : 'Mercado Pago no contestó. Tu pedido está guardado, puedes pagarlo desde su página.'}</p><div class="fila">${r.cobro?.url ? `<a class="sello" href="${escapa(r.cobro.url)}">Ir a pagar ${pesos(r.total)}</a>` : ''}${ver}</div>`
   if (r.forma === 'transferencia') return `<p>Haz la transferencia por <b>${pesos(r.total)}</b> y mándanos la foto desde la página de tu pedido.</p>${bancos(r)}<div class="fila">${ver}</div>`
-  return `<p>Pagas ${pesos(r.total)} cuando pases por ella. Te escribimos en cuanto esté lista.</p><div class="fila">${ver}</div>`
+  return `<p>Pagas ${pesos(r.total)} cuando pases por ella. Te escribimos por WhatsApp en cuanto esté lista.</p><div class="fila">${ver}</div>`
 }

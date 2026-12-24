@@ -4,7 +4,7 @@
 export const COMUN = /* glsl */ `
   precision highp float;
   precision highp int;
-  uniform float uDia, uLuz, uExpo, uPunto;
+  uniform float uDia, uLuz, uExpo, uPunto, uLuna;
   uniform vec2 uPantalla;
   uniform vec4 uVelo;
   uniform vec2 uAfuera; // día y luz del lado de afuera de la onda
@@ -208,6 +208,9 @@ export const PANTALLA_F = /* glsl */ `
     }
 
     vec3 c = noche * LUZ + plast * .010;
+    // sobre el cuaderno entra la luna por la ventana: a la que está apagada le saca su filo
+    float deLuna = max(dot(N * ladoN, normalize(vec3(-.60, .66, .45))), 0.);
+    c += (plast * .7 + .12) * vec3(.15, .22, .50) * (deLuna * .34 + pow(1. - nv, 3.) * .20) * (1. - adentro * .7) * uLuna * (1. - .86 * LUZ);
     // la última capa todavía está caliente
     float frente = smoothstep(.022, 0., uImpreso - vH) * step(uImpreso, .999), tibio = smoothstep(.16, 0., uImpreso - vH) * step(uImpreso, .999);
     // y cuando una lámpara se vuelve otra, un anillo al rojo va subiendo por donde cambia
@@ -371,7 +374,8 @@ export const OSCURO_F = /* glsl */ `
       vec3 pelon = mix(costado, encima, plana) + vec3(.11, .062, .022) * smoothstep(.25, .6, N.y) * (1. - smoothstep(.8, .97, N.y)) * max(N.z, 0.);
       noche = mix(noche, pelon * mix(1., .16, smoothstep(1.02, 1.15, r)), uDesnudo); // más allá de la base solo queda el cable
     }
-    gl_FragColor = vec4(conOrilla(mix(aPantalla(noche * LUZ + vec3(.0016) * (1. - .96 * uDesnudo * LUZ)), pow(dia, vec3(.4545)), DIA)), 1.);
+    vec3 luna = vec3(.15, .22, .50) * (max(dot(N, normalize(vec3(-.60, .66, .45))), 0.) * .034 + pow(1. - nv, 3.) * .022) * uLuna * (1. - .8 * LUZ);
+    gl_FragColor = vec4(conOrilla(mix(aPantalla(noche * LUZ + luna + vec3(.0016) * (1. - .96 * uDesnudo * LUZ)), pow(dia, vec3(.4545)), DIA)), 1.);
   }`
 
 export const FOCO_F = /* glsl */ `

@@ -2,7 +2,7 @@
    Son las fotos del estudio, sin tocar. Cada una trae un mapa de qué está cerca y qué está lejos, y con eso se
    asoma un poquito cuando mueves el mouse o inclinas el celular. */
 import { fotoDe } from './modelos.js'
-import { $, calma, escapa } from './util.js'
+import { $, calma } from './util.js'
 
 const V = 'attribute vec2 p; varying vec2 q; void main() { q = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }'
 const F = `precision mediump float; varying vec2 q; uniform sampler2D foto, hondo; uniform vec2 mira; uniform float luz;
@@ -110,26 +110,44 @@ export function fotoViva(lienzo, f) {
   }
 }
 
-export function abreFotos(m) {
+/** La polaroid crece hasta tapar la hoja. `F`: [{ f, id, nombre, dice }]; `desde`: la chiquita de donde sale. */
+export function abreFotos(F, { empieza = 0, desde = null } = {}) {
   const d = $('#fotos')
-  let i = 0
+  let i = empieza
   let apaga = () => {}
+  d.innerHTML = `<div class="marco"><div class="foto"></div><p class="pie-foto"></p></div>
+    <div class="fila"><button class="sello" type="button" data-llevarse>La quiero</button>${F.length > 1 ? '<button class="raya" type="button" data-otra>Otra foto</button>' : ''}<button class="raya" type="button" data-cierra>Cerrar</button></div>`
   const pon = () => {
     apaga()
+    const x = F[i]
     const c = document.createElement('canvas')
     c.setAttribute('role', 'img')
-    c.setAttribute('aria-label', `Foto ${i + 1} de ${m.fotos.length} de la ${m.nombre}`)
-    $('.marco', d).replaceChildren(c)
-    apaga = fotoViva(c, m.fotos[i])
-    $('.cuenta', d).textContent = `${i + 1} de ${m.fotos.length}`
+    c.setAttribute('aria-label', `Foto de la ${x.nombre} ${x.dice}, ${i + 1} de ${F.length}`)
+    $('.foto', d).replaceChildren(c)
+    $('.foto', d).style.backgroundImage = `url("${fotoDe(x.f)}")` // mientras se prende, o si no hay tarjeta de video
+    $('.pie-foto', d).textContent = `${x.nombre}, ${x.dice}`
+    apaga = fotoViva(c, x.f)
   }
-  d.innerHTML = `<button class="cierra" type="button" aria-label="Cerrar" data-cierra>×</button><div class="marco"></div><div class="fila"><h2>${escapa(m.nombre)}</h2><p class="cuenta"></p>${m.fotos.length > 1 ? '<button class="raya" type="button" data-otra>Otra foto</button>' : ''}</div>`
   const otra = $('[data-otra]', d)
   if (otra) otra.onclick = () => {
-    i = (i + 1) % m.fotos.length
+    i = (i + 1) % F.length
     pon()
+  }
+  $('[data-llevarse]', d).onclick = () => {
+    d.close()
+    const s = document.getElementById(F[i].id)
+    if (F[i].color) s?.querySelector(`[data-color="${F[i].color}"]`)?.click() // te llevas la de la foto, no la que estaba escogida
+    s?.querySelector('[data-compra]')?.click()
   }
   d.addEventListener('close', () => apaga(), { once: true })
   d.showModal()
   pon()
+  const de = desde?.getBoundingClientRect()
+  const m = $('.marco', d)
+  if (!de || calma || !m.animate) return
+  const a = m.getBoundingClientRect()
+  m.animate([
+    { transform: `translate(${de.left + de.width / 2 - a.left - a.width / 2}px, ${de.top + de.height / 2 - a.top - a.height / 2}px) rotate(${getComputedStyle(desde).getPropertyValue('--g') || '0deg'}) scale(${de.width / a.width})` },
+    { transform: 'rotate(-1.4deg)' },
+  ], { duration: 520, easing: 'cubic-bezier(.16,1,.3,1)' })
 }

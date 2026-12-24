@@ -2,9 +2,10 @@
    Cada lámpara que publica la gente se para en su lugar sobre la mesa. De cerca es una lámpara; de lejos, un punto
    de luz; y desde arriba, todas juntas son el gato del sello. Las que faltan se ven apagadas.
    Todas salen de un solo dibujo repetido: su forma vive en una imagen de 16 × 16 por lámpara. */
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, FloatType, Group, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, Mesh, NearestFilter, OrthographicCamera, PlaneGeometry, Points, RGBAFormat, Scene, ShaderMaterial, Vector3, WebGLRenderTarget } from 'three'
+import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, DataTexture, DoubleSide, FloatType, Group, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, Mesh, NearestFilter, OrthographicCamera, PlaneGeometry, Points, RGBAFormat, Scene, ShaderMaterial, Vector3, WebGLRenderTarget } from 'three'
 import * as L from '../../motor/index.js'
 import { COMUN } from './glsl.js'
+import { SELLO } from '../comun/sello.js'
 import { E, LUGARES, TOTAL, lugar } from './puestos.js'
 
 const LADO = 16
@@ -96,14 +97,16 @@ const SUELO_V = /* glsl */ `
   void main() { vec3 p = vec3(position.x * ${ANCHO.toFixed(1)} * .5, 0., -position.y * ${FONDO.toFixed(1)} * .5); vUvL = position.xy * .5 + .5; vW = p; gl_Position = projectionMatrix * viewMatrix * vec4(p + uMueve, 1.); }`
 const SUELO_F = /* glsl */ `
   ${COMUN}
-  varying vec2 vUvL; varying vec3 vW; uniform sampler2D uMapa, uPapel; uniform float uNoche, uLejos;
+  varying vec2 vUvL; varying vec3 vW; uniform sampler2D uMapa, uPapel, uSello; uniform float uNoche, uLejos;
   ${BROTA}
   void main() {
     onda();
     vec3 luz = texture2D(uMapa, vUvL).rgb * brota(vW);
     vec3 papel = pow(mix(texture2D(uPapel, vW.xz / 8.4 + .5).rgb, vec3(.60, .43, .21), uLejos * .8), vec3(1.15));
     vec3 c = papel * luz * mix(1.5, 1.05, uLejos);
-    gl_FragColor = vec4(aPantalla(c * uNoche + papel * vec3(.012, .008, .006) * uNoche * (1. - uLejos)), 1.);
+    vec2 s = (vW.xz / ${E.toFixed(2)} + vec2(200., 172.)) / vec2(400., 345.); // el sello, apenas impreso: así se sabe qué se está llenando
+    float t = s.x > 0. && s.x < 1. && s.y > 0. && s.y < 1. ? texture2D(uSello, vec2(s.x, 1. - s.y)).r : 0.;
+    gl_FragColor = vec4(aPantalla(c * uNoche + papel * vec3(.012, .008, .006) * uNoche * (1. - uLejos) + vec3(.040, .020, .017) * t * uNoche * uLejos), 1.);
   }`
 // De lejos: puntos de luz
 const PUNTO_V = /* glsl */ `
@@ -126,6 +129,17 @@ const PUNTO_F = /* glsl */ `
     float a = mix(smoothstep(1., .5, r), pow(1. - r, 3.) * .34 + exp(-r * r * 34.) * .95, vPrendida) * vA;
     gl_FragColor = vec4(mix(vC, pow(vC, vec3(.55)) * vec3(1., .96, .86), vPrendida) * a, 1.);
   }`
+
+/** El sello en blanco sobre negro, para imprimirlo apenas en la mesa. */
+function selloEnTela() {
+  const c = Object.assign(document.createElement('canvas'), { width: 800, height: 690 })
+  const x = c.getContext('2d')
+  x.fillRect(0, 0, 800, 690)
+  x.scale(2, 2)
+  x.fillStyle = '#fff'
+  x.fill(new Path2D(SELLO), 'evenodd')
+  return new CanvasTexture(c)
+}
 
 export function hazCiudad(escena) {
   const { U, L: M } = escena
@@ -222,7 +236,7 @@ export function hazCiudad(escena) {
   cuartoLuz.add(charcos)
   let sucio = true
   const uPapel = { value: null }
-  const suelo = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ vertexShader: SUELO_V, fragmentShader: SUELO_F, side: DoubleSide, uniforms: { ...comun, uMapa: { value: mapa.texture }, uPapel, uLejos } }))
+  const suelo = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ vertexShader: SUELO_V, fragmentShader: SUELO_F, side: DoubleSide, uniforms: { ...comun, uMapa: { value: mapa.texture }, uPapel, uSello: { value: selloEnTela() }, uLejos } }))
   suelo.frustumCulled = false
   suelo.renderOrder = -1
   grupo.add(suelo)

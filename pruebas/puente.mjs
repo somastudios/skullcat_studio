@@ -115,6 +115,57 @@ else {
   bien(I.S.ordenes.some((x) => x.que === 'detiene') && I.S.sub === 2504 && cola(B).viva?.id === z3.id && B.ordenes[0].dice.includes('detuvo'), 'Detener desde el panel detiene la máquina, y no la cuenta como hecha')
   await panel.falla(z3.id, 5, 'La detuvimos')
 
+  console.log('Se arrepienten mientras se lamina')
+  const arranques = () => I.S.ordenes.filter((x) => x.que === 'imprime').length
+  // `hace` pasa justo cuando ya se laminó y se está subiendo, que es lo más tarde que se puede
+  const enLoUltimo = (hace) => {
+    const sube = Elegoo.prototype.sube
+    Elegoo.prototype.sube = async function (...a) {
+      Elegoo.prototype.sube = sube
+      await hace()
+      return sube.apply(this, a)
+    }
+  }
+  I.vacia()
+  const z5 = cola(await panel.carga()).piezas[0]
+  await panel.imprime(z5.id, null)
+  let eran = arranques()
+  enLoUltimo(() => panel.ordena(z5.id, 'detener'))
+  await P.vuelta()
+  B = await panel.carga()
+  bien(arranques() === eran && B.ordenes[0].dice.includes('antes de empezar'), `con «Detener», la máquina ni arranca: «${B.ordenes[0].dice}»`)
+  await panel.falla(z5.id, 0, 'Nos arrepentimos')
+  const z6 = cola(await panel.carga()).piezas[0]
+  await panel.imprime(z6.id, null)
+  eran = arranques()
+  enLoUltimo(() => panel.falla(z6.id, 0, 'No era esa'))
+  await P.vuelta()
+  bien(arranques() === eran && /se canceló antes de empezar/.test(dichos.at(-1)), `con «Falló», tampoco: «${dichos.at(-1)}»`)
+  const z7 = cola(await panel.carga()).piezas[0]
+  await panel.imprime(z7.id, null)
+  eran = arranques()
+  enLoUltimo(() => { sinRed = true; setTimeout(() => (sinRed = false), 400) })
+  await P.vuelta()
+  sinRed = false
+  bien(arranques() === eran, 'y si en ese momento se va el internet, no arranca sin preguntar')
+  await panel.falla(z7.id, 0, 'Sin internet')
+
+  console.log('Un color que dio de alta el estudio')
+  await N.db.query(`insert into public.colores (id, numero, nombre, plastico, luz, orilla) values ('verde', (select max(numero) + 1 from public.colores), 'Verde', '#4c8f5a', '#7be08a', '#1f5a2c')`)
+  L.agregaColores((await panel.carga()).colores)
+  const codigoVerde = L.codifica(L.sanea({ ...d, colores: ['verde'] }))
+  L.COLORES.length = 6 // el puente es otro programa: todavía no sabe que existe
+  const v = await panel.pedidoAMano({ llave: randomUUID(), cliente: { nombre: 'Prueba', telefono: '3410001111' }, entrega: 'recoger', forma: 'efectivo', cobrado: 1, partidas: [{ tipo: 'medida', nombre: 'Verde', codigo: codigoVerde, colores: ['verde'], cantidad: 1, precio: 60000, ...L.partida(L.sanea({ ...d, colores: ['naranja'] })) }] })
+  await panel.pasaA(v.id, 'en_cola')
+  const zv = (await panel.carga()).pedidos.find((x) => x.id === v.id).partidas[0].piezas.find((x) => !x.colores.includes('base'))
+  I.vacia()
+  await panel.imprime(zv.id, null)
+  eran = arranques()
+  I.S.lenta = false
+  await P.vuelta()
+  I.S.lenta = true
+  bien(arranques() === eran + 1 && L.COLORES.some((c) => c.id === 'verde'), 'también se imprime')
+
   console.log('Se va la luz')
   I.vacia()
   const z4 = cola(await panel.carga()).piezas[0]

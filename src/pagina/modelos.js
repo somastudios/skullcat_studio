@@ -1,5 +1,5 @@
 /* Las lámparas del estudio: qué es, cuánto cuesta, de qué color y un botón para llevársela */
-import { ALTO_BASE, COLORES, altoDe } from '../../motor/index.js'
+import { ALTO_BASE, COLORES, altoDe, dibujo, radioBase } from '../../motor/index.js'
 import { app, cambiaMia, di, disenoDe, modeloDe, oye } from './app.js'
 import { abrePedido, alaCaja } from './pedido.js'
 import { abreFotos } from './fotos.js'
@@ -11,21 +11,43 @@ export const nombreColor = (id) => app.tienda.colores.find((c) => c.id === id)?.
 const plastico = (id) => app.tienda.colores.find((c) => c.id === id)?.plastico || '#999'
 export const botonTinta = (id, si) => `<button type="button" role="radio" aria-checked="${si}" aria-label="${escapa(nombreColor(id))}" tabindex="${si ? 0 : -1}" data-color="${id}" style="--c:${plastico(id)}"></button>`
 
+// ── La foto de verdad, del color que escogiste ──
+const DE_QUE_COLOR = { 'mod02-completa': 'purpura', 'mod02-detalle-1': 'purpura', 'mod02-detalle-2': 'gris' }
+const colorDeFoto = (f) => DE_QUE_COLOR[f] || /-(gris|rosa|azul|naranja|purpura|blanco)\b/.exec(f)?.[1] || null
+export const fotoPara = (m, color) => m.fotos.find((f) => colorDeFoto(f) === color && f.includes('completa')) || m.fotos.find((f) => colorDeFoto(f) === color) || m.fotos[0]
+const colorDice = (f) => (colorDeFoto(f) ? nombreColor(colorDeFoto(f)).toLowerCase() : '')
+const diceFoto = (f) => (colorDeFoto(f) ? `en ${colorDice(f)}` : 'en su lugar')
+
+/** El contorno de una lámpara, para su pestaña. Todas a la misma escala: así se ve cuál es más grande. */
+function silueta(d) {
+  const zb = ALTO_BASE[d.base]
+  const [a, c] = dibujo(d, { meridianos: 0, nv: 30 }).map((l) => l.pts.map(([x, y]) => [x, -(y + zb)]))
+  const pon = (P) => P.map(([x, y]) => `${x.toFixed(0)} ${y.toFixed(0)}`).join('L')
+  const r = radioBase(d) * 0.95
+  const base = d.base === 'patas' ? `M${-r * 0.8} ${-zb}L${-r} 0h9L${-r * 0.5} ${-zb}zM${r * 0.8} ${-zb}L${r} 0h-9L${r * 0.5} ${-zb}z` : `M${-r} ${-zb + 4}h${2 * r}v${zb - 4}h${-2 * r}z`
+  return `<svg viewBox="-112 -280 224 284" aria-hidden="true"><path d="M${pon(a)}L${pon([...c].reverse())}z"/><path d="${base}" class="base"/></svg>`
+}
+
 export function pintaModelos() {
   const M = app.modelos
+  const orden = (id) => app.tienda.colores.findIndex((c) => c.id === id)
+  const trae = app.tienda.textos.trae
   $('#modelos').innerHTML = M.map((m, i) => {
     const agotada = m.existencias === 0
-    return `<article class="ficha pagina${m.id === app.aqui ? ' va' : ''}" id="${m.id}" aria-labelledby="t-${m.id}"><div class="pie">
-      ${m.fotos.length ? `<button class="polaroid" type="button" data-fotos="${m.id}" style="--g:${[-4, 3.5, -3, 4, -3.5][i % 5]}deg" aria-label="Fotos de la ${escapa(m.nombre)} en un cuarto de verdad"><img src="${m.diseno ? chicaDe(m.fotos[0]) : fotoDe(m.fotos[0])}" alt="" width="120" height="160" loading="lazy" decoding="async"></button>` : ''}
-      <div class="que"><h2 id="t-${m.id}">${escapa(m.nombre)}</h2>
-        <p class="dice">${escapa(m.dice)}${m.diseno ? ` Mide ${cm(altoDe(m.diseno) + ALTO_BASE[m.diseno.base])} cm.` : ''}</p></div>
+    const color = app.elegido[m.id]
+    const foto = m.fotos.length && fotoPara(m, color)
+    const mide = m.diseno ? `Mide ${cm(altoDe(m.diseno) + ALTO_BASE[m.diseno.base])} cm.` : ''
+    return `<article class="ficha pagina${m.diseno ? '' : ' sin-forma'}${m.id === app.aqui ? ' va' : ''}" id="${m.id}" aria-labelledby="t-${m.id}"><div class="pie">
+      ${foto ? `<button class="polaroid" type="button" data-fotos="${m.id}" style="--g:${[-4, 3.5, -3, 4, -3.5][i % 5]}deg" aria-label="Ver la foto de la ${escapa(m.nombre)}"><img src="${m.diseno ? chicaDe(foto) : fotoDe(foto)}" alt="" width="300" height="400"><i>${escapa(colorDice(foto))}</i></button>` : ''}
+      <h2 id="t-${m.id}">${escapa(m.nombre)}</h2>
       <p class="precio">${pesos(m.centavos)}</p>
-      <div class="eleccion">${m.colores.length > 1 ? `<div class="tintas" role="radiogroup" aria-label="Color de la ${escapa(m.nombre)}">${m.colores.map((c) => botonTinta(c, c === app.elegido[m.id])).join('')}</div>` : ''}
-        <p class="cual"><span data-cual>${m.colores.length ? escapa(nombreColor(app.elegido[m.id])) : ''}</span>${m.existencias > 0 ? `<span class="quedan">${m.existencias === 1 ? 'queda una' : `quedan ${m.existencias}`}</span>` : ''}</p></div>
+      <p class="dice">${[escapa(m.dice), mide, escapa(trae || '')].filter(Boolean).join(' ')}</p>
+      <div class="eleccion">${m.colores.length > 1 ? `<div class="tintas" role="radiogroup" aria-label="Color de la ${escapa(m.nombre)}">${[...m.colores].sort((x, y) => orden(x) - orden(y)).map((c) => botonTinta(c, c === color)).join('')}</div>` : ''}
+        <p class="cual"><span data-cual>${m.colores.length ? escapa(nombreColor(color)) : ''}</span>${m.existencias > 0 ? `<span class="quedan">${m.existencias === 1 ? 'queda una' : `quedan ${m.existencias}`}</span>` : ''}</p></div>
       <button class="sello" type="button" data-compra="${m.id}"${agotada ? ' disabled' : ''}>${agotada ? 'Se acabó' : 'La quiero'}</button>
     </div></article>`
   }).join('')
-  $('#numeros').innerHTML = M.map((m) => `<a href="#${m.id}" aria-label="${escapa(m.nombre)}">${escapa(m.nombre.match(/\d+/)?.[0].replace(/^0/, '') || m.nombre.slice(0, 2))}</a>`).join('')
+  $('#numeros').innerHTML = M.map((m) => `<a href="#${m.id}" aria-label="${escapa(m.nombre)}">${m.diseno ? silueta(m.diseno) : escapa(m.nombre.slice(0, 2))}</a>`).join('')
   marca(app.aqui)
   if (!app.cuaderno) pintaFijas()
   mideSecciones()
@@ -70,13 +92,25 @@ document.addEventListener('click', (e) => {
     abrePedido()
   }
   const fotos = e.target.closest('[data-fotos]')
-  if (fotos) abreFotos(fotos.dataset.fotos === 'todas' ? { nombre: 'Skullcat', fotos: app.modelos.flatMap((m) => m.fotos.slice(0, 2)) } : modeloDe(fotos.dataset.fotos))
+  if (fotos) {
+    const todas = fotos.dataset.fotos === 'todas'
+    const m = todas ? null : modeloDe(fotos.dataset.fotos)
+    const F = todas ? app.modelos.flatMap((q) => q.fotos.slice(0, 2).map((f) => ({ f, de: q }))) : m.fotos.map((f) => ({ f, de: m }))
+    abreFotos(F.map(({ f, de }) => ({ f, id: de.id, nombre: de.nombre, dice: diceFoto(f), color: colorDeFoto(f) })), { empieza: todas ? 0 : Math.max(0, m.fotos.indexOf(fotoPara(m, app.elegido[m.id]))), desde: todas ? null : fotos })
+  }
   const t = e.target.closest('.ficha .tintas button')
   if (t) {
     const s = t.closest('.ficha')
     app.elegido[s.id] = t.dataset.color
     $$('.tintas button', s).forEach((b) => ((b.tabIndex = b === t ? 0 : -1), b.setAttribute('aria-checked', b === t)))
     $('[data-cual]', s).textContent = nombreColor(t.dataset.color)
+    const m = modeloDe(s.id)
+    const p = $('.polaroid', s)
+    if (p) {
+      const f = fotoPara(m, t.dataset.color)
+      $('img', p).src = m.diseno ? chicaDe(f) : fotoDe(f)
+      $('i', p).textContent = colorDice(f)
+    }
     pintaDe(s.id)
     tine(s.id)
     if (enVivo(s.id)) di('cerca', s.id)

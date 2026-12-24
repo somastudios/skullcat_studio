@@ -43,6 +43,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   const U = {
     uDia: { value: 1 },
     uLuz: { value: 0 },
+    uLuna: { value: 0 },
     uExpo: { value: 1 },
     uPantalla: { value: new Vector2(1, 1) },
     uVelo: { value: v4(0.001, 0.001, 0.001, 0) },
@@ -663,6 +664,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     /** Dónde está la foto del cuaderno: ahí mismo se para la lámpara. */
     sitio(s) {
       sitio = s
+      U.uLuna.value = s ? 1 : 0
       toco = 2
       pide()
     },

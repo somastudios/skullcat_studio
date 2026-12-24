@@ -17,12 +17,19 @@ A = ap.parse_args(); LADO = 'ancha' if A.ancha else 'alta'
 def guarda16(a, ruta):
     """Las tres luces, con raíz cuarta para que lo oscuro no pierda escalones."""
     q = (np.clip(a / 40, 0, 1) ** .25 * 65535 + .5).astype(np.uint16); tmp = ruta + '.tmp.png'; cv2.imwrite(tmp, q[..., ::-1]); os.replace(tmp, ruta)
+def aparta(r):
+    """Varios de estos pueden correr al mismo tiempo: cada quien aparta el cuadro que va a hacer. Si alguien se murió a medias, a los 15 minutos se suelta."""
+    f = r + '.mio'
+    try:
+        if os.path.exists(f) and time.time() - os.path.getmtime(f) > 900: os.remove(f)
+        os.close(os.open(f, os.O_CREAT | os.O_EXCL)); return True
+    except FileExistsError: return False
 def corre(nombre, lista, pose, libro):
     d = os.path.join(A.salida, LADO, nombre); os.makedirs(d, exist_ok=True); t0 = time.time(); n = 0
     for i, v in lista:
         r = os.path.join(d, '%03d.png' % i)
-        if os.path.exists(r) and not A.prueba: continue
-        t = time.time(); pose(v); a = rinde(libro.sc, os.path.join(d, 'x%d.exr' % (os.getpid()))); guarda16(a, r); n += 1; print(LADO, nombre, i, round(v, 1), round(time.time() - t, 1), flush=True)
+        if not A.prueba and (os.path.exists(r) or not aparta(r)): continue
+        t = time.time(); pose(v); a = rinde(libro.sc, os.path.join(d, 'x%d.exr' % (os.getpid()))); guarda16(a, r); os.path.exists(r + '.mio') and os.remove(r + '.mio'); n += 1; print(LADO, nombre, i, round(v, 1), round(time.time() - t, 1), flush=True)
     x = os.path.join(d, 'x%d.exr' % os.getpid())
     if os.path.exists(x): os.remove(x)
     print('listo', LADO, nombre, n, round(time.time() - t0), flush=True)

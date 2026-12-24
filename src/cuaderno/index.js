@@ -175,6 +175,9 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
       return
     }
     if (!quietas[i]?.t && pos === Math.round(pos)) return
+    // lo que se soltó por estar lejos o por girar el celular, y ya hace falta otra vez
+    if (quietas[i]?.t) pideRollo(HOJAS[i] + '.pata', i)
+    if (pueblo?.meta) pideRollo('pueblo', 6)
     const usa = [Math.floor(tope(pos, 0, HOJAS.length - 1.001)), va > 0 ? i : i - 1, va > 0 ? i - 1 : i, va > 0 ? i + 1 : i - 2].filter((k, n, L) => k >= 0 && k < HOJAS.length - 1 && L.indexOf(k) === n)
     for (const k of usa.slice(0, 2)) pideTira(k)
     const caben = poca ? 1 : lado === 'ancha' ? 3 : 2
@@ -248,7 +251,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     base = { x, y, w: a, h: b }
     encaja()
     sucio = true
-    alMedir({ lado, ...sitio, W, H })
+    alMedir({ lado, ...base, W, H })
     surte()
     pide()
   }
@@ -257,7 +260,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
   function encaja() {
     sitio = base
     if (!lupa.a || lupa.p < 1e-4) return
-    const L = lado === 'alta' ? { y: 0.455, alto: 0.245 } : { y: 0.545, alto: 0.436 } // dónde está y qué tan alta sale una lámpara de 28 cm
+    const L = lado === 'alta' ? { y: 0.528, alto: 0.3 } : { y: 0.545, alto: 0.436 } // dónde está y qué tan alta sale una lámpara de 28 cm
     const p = suave(lupa.p)
     const k = Math.exp(Math.log(lupa.a.alto / (base.h * L.alto)) * p)
     const [x0, y0] = [base.x + base.w / 2, base.y + base.h * L.y]
@@ -473,6 +476,8 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     get pos() { return pos },
     get lado() { return lado },
     get sitio() { return sitio },
+    /** Lo mismo, sin la lupa. */
+    get base() { return base },
     get lista() { return Boolean(quietas[Math.round(pos)]?.t) },
     /** La primera foto ya está en la tarjeta. */
     primera: () => pideQuieta(Math.round(pos))?.llega ?? Promise.resolve(),
@@ -554,7 +559,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
         peli = {
           k: 0, total: 1, tarde: 0, toma: filas[0].ahora,
           paso(t) {
-            if (r.rota || (!r.t && performance.now() - t0 > 3500)) return acaba(false)
+            if (r.rota || r.fuera || (!r.hay[3] && performance.now() - t0 > 3500)) return acaba(false)
             if (!r.t || !r.hay[Math.min(r.total - 1, 3)]) return
             const dt = Math.min(0.12, (t - (peli.antes ?? t)) / 1000)
             peli.antes = t

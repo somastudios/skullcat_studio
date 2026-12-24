@@ -3,6 +3,7 @@
   python herramientas/empaca.py pasos --lado alta            los cambios de hoja, en AV1 y en H.264, más su tira de respaldo
   python herramientas/empaca.py quietas --lado alta          las hojas en reposo, con su profundidad y su versión ya pintada
   python herramientas/empaca.py pueblo | patas | apertura
+  python herramientas/empaca.py compartir                    las dos imágenes que salen al mandar una liga por WhatsApp
   … --solo portada-faro                                      nomás uno
 
 Cada cuadro se guarda en gris y en tres pedazos: arriba cuánta luz hay (T), abajo de quién es (u y v), a la mitad de tamaño.
@@ -20,6 +21,10 @@ HOJAS = ['portada', 'faro', 'globos', 'fondo', 'volcan', 'azotea', 'blanca', 'ca
 
 
 def lee(ruta): a = cv2.imread(ruta, -1)[..., ::-1].astype(np.float32) / 65535; return a ** 4 * 40
+def ablanda(a):
+    """El foco a través de la pared es una mancha de luz, no una figura: a los gajos de la MOD 02 les salía cuadrado."""
+    l = a.sum(-1, keepdims=True); base = a * np.minimum(1, 2.2 / np.maximum(l, 1e-6)); de_mas = a - base
+    return base + .22 * de_mas + .78 * cv2.GaussianBlur(de_mas, (0, 0), .0102 * min(a.shape[:2]))
 def florece(c):
     """Lo muy claro se derrama, como en una foto de noche."""
     h, w = c.shape[:2]; m = min(h, w) / 720; al = np.minimum(np.maximum(c - 1.2, 0), 6); sale = c.copy()
@@ -29,7 +34,7 @@ def florece(c):
     return sale
 def tres(a, w=None, h=None):
     """De las tres luces al cuadro gris: T completa arriba, u y v a la mitad abajo."""
-    a = florece(a)
+    a = florece(ablanda(a))
     if w: a = cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA)
     h, w = a.shape[:2]; b = a.copy(); b[..., 2] *= rv.LUNA_G; l = b.sum(-1); T = rv.t_de(l)
     # de quién es la luz solo importa donde hay luz: se promedia pesándola, y lo oscuro toma lo de su vecino
@@ -68,7 +73,7 @@ elif A.que == 'quietas':
         f = os.path.join(DE, 'quieta', '%03d.png' % i)
         if (A.solo and A.solo != n) or not os.path.exists(f): continue
         a = lee(f); g = tres(a); k = webp(os.path.join(SALE, n + '.webp'), ocho(g), 80)
-        x = rv.revela(rv.empaca(florece(a)), COLOR[n], luna=.12); r = np.random.default_rng(1); x = np.clip(x + (r.random(x.shape) - .5) / 255, 0, 1); h, w = x.shape[:2]; m = 720 / w if A.lado == 'alta' else 1440 / w
+        x = rv.revela(rv.empaca(florece(ablanda(a))), COLOR[n], luna=.12); r = np.random.default_rng(1); x = np.clip(x + (r.random(x.shape) - .5) / 255, 0, 1); h, w = x.shape[:2]; m = 720 / w if A.lado == 'alta' else 1440 / w
         im = cv2.resize((x[..., ::-1] * 255 + .5).astype(np.uint8), None, fx=m, fy=m, interpolation=cv2.INTER_AREA); cv2.imwrite(os.path.join(SALE, n + '.jpg'), im, [cv2.IMWRITE_JPEG_QUALITY, 72, cv2.IMWRITE_JPEG_OPTIMIZE, 1, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
         z = os.path.join(DE, 'fondo', '%03d.png' % i); d = 0
         if os.path.exists(z): d = webp(os.path.join(SALE, n + '.fondo.webp'), cv2.resize(cv2.imread(z, 0), None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), 60)
@@ -88,3 +93,10 @@ elif A.que == 'apertura':
     def uno(f, n, i): a = lee(f); a[..., 2] *= ojo(n); return ocho(tres(a), i)
     K = json.load(open(os.path.join(d, 'colores.json'))); col = [[next(i for i, n in enumerate(N) if n >= k), c] for k, c in K]
     print(A.lado, 'apertura', len(F), cinta('apertura', [uno(f, n, i) for i, (f, n) in enumerate(zip(F, N))], llave=48, colores=col, fps_=48 if doble else 24))
+elif A.que == 'compartir':
+    def corta(a, color, sale, luna=.12):
+        x = rv.revela(rv.empaca(florece(ablanda(a))), color, luna=luna); r = np.random.default_rng(1); x = np.clip(x + (r.random(x.shape) - .5) / 255, 0, 1); h, w = x.shape[:2]; k = 1200 / w
+        im = cv2.resize((x[..., ::-1] * 255 + .5).astype(np.uint8), None, fx=k, fy=k, interpolation=cv2.INTER_AREA); y = round((im.shape[0] - 630) * .62)
+        cv2.imwrite(os.path.join(RAIZ, 'public', 'img', sale), im[y:y+630], [cv2.IMWRITE_JPEG_QUALITY, 84, cv2.IMWRITE_JPEG_OPTIMIZE, 1, cv2.IMWRITE_JPEG_PROGRESSIVE, 1]); print(sale, os.path.getsize(os.path.join(RAIZ, 'public', 'img', sale)) // 1024, 'KB')
+    q = os.path.join(A.cuadros, 'ancha', 'quieta', '%03d.png'); corta(lee(q % 0), 'naranja', 'compartir.jpg')
+    a = lee(q % 5); a[..., :2] = 0; corta(a, 'blanco', 'apagada.jpg', .46) # una lámpara apagada, con la pura luna: es la que ve quien recibe un regalo

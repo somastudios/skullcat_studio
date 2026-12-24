@@ -466,6 +466,7 @@ function siembra() {
     gustos: [], clientes: [], pedidos: [], mensajes: [], movimientos: [], gastos: [], puentes: [], equipo: [{ id: 'ejemplo', nombre: 'Taller', rol: 'dueno' }], rollos: [], ligas: [], visitas: [],
   }
   B.ajustes.capacidad = { por_semana: 12 }
+  B.ajustes.textos.trae = 'Trae foco y cable.'
   B.ajustes.negocio.whatsapp = '3410000000'
   B.ajustes.respaldo = { hecho: hace(12) }
   B.ligas.push({ clave: 'cafe-de-ejemplo', nombre: 'Café de ejemplo', creada_en: hace(40) })

@@ -5,10 +5,10 @@ import { datos, EJEMPLO } from '../comun/datos/index.js'
 import { app, cambiaMia, di, oye } from './app.js'
 import { dibujaArriba } from './arriba.js'
 import { PUEBLO, irA, luz } from './coreografia.js'
-import { borra, denuevo, dice, nace, titulo, yaTocaron } from './dibujo.js'
+import { aTinta, borra, denuevo, dice, nace, titulo, yaTocaron } from './dibujo.js'
 import { mini, pintaLamina } from './lamina.js'
 import { suena } from './sonido.js'
-import { $, archivo, avisa, comparte, escapa, espera, guarda, memoria, pide, raiz } from './util.js'
+import { $, archivo, avisa, comparte, escapa, espera, guarda, memoria, pesos, pide, raiz } from './util.js'
 import { muestra, traeMotor } from './vivo.js'
 
 const d = $('#manda')
@@ -44,7 +44,7 @@ export function abreManda(dis = app.mio, { nombre = app.nombre, autores = app.au
     const quien = limpio($('#m-de').value, 20)
     memoria.pon('apodo', quien)
     const url = ligaDe(dis, { nombre: limpio(nombre, 24), de: quien, mensaje: limpio($('#m-mensaje').value, 140), autores })
-    const r = await comparte({ titulo: 'Te mandaron una lámpara', texto: quien ? `${quien} te mandó una lámpara. Está apagada, préndela.` : 'Te mandaron una lámpara. Está apagada, préndela.', url })
+    const r = await comparte({ titulo: 'Te dibujaron una lámpara', texto: quien ? `${quien} te dibujó una lámpara. Está apagada, préndela.` : 'Te dibujaron una lámpara. Está apagada, préndela.', url })
     if (r === 'copiada') $('#m-dice').textContent = 'Liga copiada, pégala donde quieras mandarla.'
     if (r === 'no') $('#m-dice').innerHTML = `Copia esta liga: <a href="${escapa(url)}">${escapa(url)}</a>`
   }
@@ -172,11 +172,15 @@ export async function recibe() {
   irA('tuya', { ya: true })
   app.apagado = true
   app.cuaderno?.prende(PUEBLO, false, { ya: true })
-  titulo(x.autores ? `${x.autores} hicieron una lámpara` : x.de ? `${x.de} te mandó una lámpara` : 'Te mandaron una lámpara', 'Está apagada. Tócala.')
+  titulo(x.autores ? `${x.autores} hicieron una lámpara` : x.de ? `${x.de} te dibujó una lámpara` : 'Te dibujaron una lámpara', 'Está apagada. Tócala.')
   document.body.style.overflow = 'hidden'
   const e = await muestra(dis, { ya: true })
   app.alJalar = prende
-  if (!e && !app.cuaderno) prende()
+  if (!e) {
+    // sin el motor (no hubo señal, o no hay tarjeta de video) la lámpara va a tinta, y ya prendida: no se deja a nadie frente a un regalo que no abre
+    if (app.cuaderno) aTinta(dis)
+    prende()
+  }
 
   async function prende() {
     if (app.modo !== 'regalo') return
@@ -189,11 +193,11 @@ export async function recibe() {
     await espera(520)
     app.cuaderno?.pueblo(true)
     const firma = [x.nombre && `Se llama ${x.nombre}.`, x.de && `De parte de ${x.de}.`].filter(Boolean).join(' ')
-    titulo(x.mensaje || x.nombre || 'Ya hay luz', x.mensaje || !x.nombre ? firma : x.de ? `De parte de ${x.de}.` : '')
+    titulo(x.mensaje || x.nombre || 'Ya hay luz', x.mensaje || !x.nombre ? firma : x.de ? `De parte de ${x.de}.` : '', { recado: !!x.mensaje })
     const pie = document.createElement('div')
     pie.id = 'pie-regalo'
     pie.className = 'fila'
-    pie.innerHTML = '<button class="sello" type="button" data-pedir>Quiero esta</button><button class="raya" type="button" id="hacer-mia">Hacer la mía</button>'
+    pie.innerHTML = '<button class="sello" type="button" data-pedir>La quiero por ' + pesos(L.precio(app.mio, app.tienda.tarifas).centavos) + '</button><button class="raya" type="button" id="hacer-mia">Dibujar la mía</button>'
     $('#pie-regalo')?.remove()
     $('#tuya .pie').append(pie)
     $('#tuya .pie').classList.add('de-regalo')

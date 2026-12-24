@@ -3,16 +3,17 @@ import * as L from '../../motor/index.js'
 import { app, cambiaMia, di, oye } from './app.js'
 import { irA, luz, tine } from './coreografia.js'
 import { aMundo, proyecta } from './encuadres.js'
+import { trazaDibujo } from './lamina.js'
 import { corre, pluma, trazador } from './pluma.js'
 import { suena } from './sonido.js'
-import { $, anima, calma, espera, manual, raiz, tope, vibra } from './util.js'
+import { $, anima, calma, cm, duracion, espera, manual, raiz, tope, vibra } from './util.js'
 import { muestra, quita, traeMotor } from './vivo.js'
 
 const zona = $('#zona')
 const tinta = $('#tinta')
 const cx = tinta.getContext('2d')
 const PIEL = { textura: 'tejida', densidad: 90, relieve: 1.2, pliegue: 1, base: 'cilindro' }
-const DICE = { titulo: 'Dibuja la tuya', abajo: 'Una línea con el dedo, de abajo hacia arriba. De ahí sale tu lámpara.' }
+const DICE = { titulo: 'Dibuja la tuya', abajo: 'Dibuja un solo lado, de abajo hacia arriba. La vuelta se la damos nosotros.' }
 let tocada = false
 /** La hoja ya se acabó de voltear. */
 const puesta = () => raiz.classList.contains('asentada')
@@ -20,11 +21,12 @@ const puesta = () => raiz.classList.contains('asentada')
 /** El papel para dibujar queda justo donde cabe la lámpara más grande. */
 export function acomodaZona() {
   if (!app.cuaderno) return
-  const [x0] = proyecta(-122, 0)
-  const [x1, y1] = proyecta(122, 20)
-  const [, yA] = proyecta(0, 296)
-  const [, py] = proyecta(66, L.ALTO_BASE.cilindro + 6)
-  const [vidrio] = proyecta(36, 90)
+  const P = (x, y) => proyecta(x, y, 0, app.cuaderno.base) // con la lupa puesta la hoja se ve más grande, pero el papel para dibujar es el de siempre
+  const [x0] = P(-122, 0)
+  const [x1, y1] = P(122, 20)
+  const [, yA] = P(0, 296)
+  const [, py] = P(66, L.ALTO_BASE.cilindro + 14)
+  const [libre] = P(103, 90) // más allá de por donde pasa el lápiz que enseña
   const caja = { left: x0 + 'px', width: x1 - x0 + 'px', top: yA + 'px', height: y1 - yA + 'px' }
   Object.assign(zona.style, caja)
   const k = Math.min(2, devicePixelRatio || 1)
@@ -33,7 +35,13 @@ export function acomodaZona() {
   cx.setTransform(k, 0, 0, k, -x0 * k, -yA * k) // se dibuja en coordenadas de la ventana
   const p = $('#pista')
   p.style.bottom = y1 - py + 2 + 'px'
-  p.style.left = vidrio + 8 - x0 + 'px' // al lado del foco, nunca encima
+  p.style.left = Math.min(libre, innerWidth - 96) - x0 + 'px'
+}
+/** La lámpara dibujada sobre su base, para cuando el motor no llega. */
+export function aTinta(d) {
+  const [x, piso] = proyecta(0, 0)
+  borra()
+  trazaDibujo(cx, d, x, piso, piso - proyecta(0, 250)[1], { fina: 0.8, gruesa: 2.2 })
 }
 export const borra = () => {
   cx.save()
@@ -43,16 +51,18 @@ export const borra = () => {
 }
 export function dice(texto) {
   const p = $('#pista')
-  p.lastElementChild.textContent = texto
+  $('span', p).textContent = texto
   p.style.opacity = 1
   borra()
 }
 /** Lo que se lee abajo de la hoja: un título y una línea. */
-export function titulo(texto, abajo = '') {
+export function titulo(texto, abajo = '', { recado = false } = {}) {
   const q = $('#tuya .pie')
   const pon = () => {
     $('#t-tuya').textContent = texto
-    $('#t-tuya').classList.toggle('largo', texto.length > 46) // un mensaje largo va en letra más chica: la lámpara no se tapa
+    // lo que alguien te escribió va a mano, y si es largo en letra más chica: la lámpara no se tapa
+    $('#t-tuya').classList.toggle('recado', recado)
+    $('#t-tuya').classList.toggle('largo', recado && texto.length > 62)
     $('#tuya-dice').textContent = abajo
     q.classList.remove('cambia')
   }
@@ -99,7 +109,7 @@ function aDiseno(linea) {
 }
 
 /** Una lámpara nueva. Con `linea`, la línea de la persona se acomoda y da la vuelta; sin ella, sale desde la base. */
-export async function nace(d, { linea = null, texto = 'Esa lámpara no existía hace un minuto', abajo = 'Nadie más tiene una igual.' } = {}) {
+export async function nace(d, { linea = null, texto = 'Hace un minuto no existía', abajo } = {}) {
   if (app.aqui !== 'tuya') irA('tuya', { ya: true })
   app.ocupada = true
   tocada = true
@@ -169,6 +179,8 @@ export async function nace(d, { linea = null, texto = 'Esa lámpara no existía 
     vibra(8)
   }
   // 3. sale capa por capa sobre su base
+  app.dibujada = true // desde aquí ya existe: si giran el celular a media impresión, no se quita
+  cambiaMia(d)
   const e = await motor
   if (e) {
     quita({ ya: true })
@@ -176,15 +188,13 @@ export async function nace(d, { linea = null, texto = 'Esa lámpara no existía 
     await muestra(d, { segundos: 1.5 })
     if (!calma) {
       await anima(1300, (p) => (tinta.style.opacity = 1 - Math.max(0, p * 1.5 - 0.5)))
-      await e.listo()
+      await Promise.race([e.listo(), espera(4000)]) // si se van de la hoja el motor descansa y nunca avisa
     }
     suena.imprime(false)
     borra()
     tinta.style.opacity = 1
   }
   // 4. un golpe de luz, y el pueblo se para a su alrededor
-  app.dibujada = true
-  cambiaMia(d)
   tine()
   e?.parpadea()
   suena.clic()
@@ -193,7 +203,8 @@ export async function nace(d, { linea = null, texto = 'Esa lámpara no existía 
   $('#pie-antes').hidden = true
   $('#pie-despues').hidden = false
   zona.classList.add('hecha')
-  titulo(texto, abajo)
+  const p = L.planea(app.mio)
+  titulo(texto, abajo ?? `Mide ${cm(L.medidas(app.mio).alto)} cm y tarda ${duracion(p.segundos)} en imprimirse.`)
   await espera(500)
   app.ocupada = false
   di('nacio', d)

@@ -2,7 +2,7 @@
    La primera vez pregunta lo único que no puede averiguar, el código que sale en la pantalla de la impresora. Después se queda contando
    qué está pasando. Nadie de afuera la puede abrir: solo contesta aquí. */
 import { execFile } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import { homedir, platform } from 'node:os'
 import path from 'node:path'
@@ -17,8 +17,8 @@ const AQUI = path.dirname(fileURLToPath(import.meta.url))
 const PUERTO = 4747
 
 export class Asistente {
-  constructor({ config = path.join(AQUI, 'config.json'), puerto = PUERTO, red = {}, di = console.log } = {}) {
-    Object.assign(this, { config, puerto, red, di, dichos: [], estado: {}, corriendo: false })
+  constructor({ config = path.join(AQUI, 'config.json'), puerto = PUERTO, red = {}, di = console.log, alMorir = () => {} } = {}) {
+    Object.assign(this, { config, puerto, red, di, alMorir, dichos: [], estado: {}, corriendo: false })
     this.c = existsSync(config) ? JSON.parse(readFileSync(config, 'utf8')) : {}
   }
   guarda() {
@@ -80,7 +80,11 @@ export class Asistente {
     const late = p.nube.bind(p)
     p.nube = (accion, y) => (y?.estado && typeof y.estado === 'object' && (this.estado = y.estado), late(accion, y))
     this.dice('Todo listo. Lo que mandes desde el panel se imprime aquí.')
-    p.corre().then(() => (this.corriendo = false))
+    // solo regresa cuando su clave ya no vale: bajaron otro puente. Este se quita para dejarle el lugar
+    p.corre().then(() => {
+      this.corriendo = false
+      this.alMorir()
+    })
   }
   abre() {
     return new Promise((bien, mal) => {
@@ -89,6 +93,7 @@ export class Asistente {
         const casa = [`127.0.0.1:${this.puerto}`, `localhost:${this.puerto}`]
         if (!casa.includes(r.headers.host) || (r.headers.origin && !casa.includes(r.headers.origin.replace('http://', '')))) return w.writeHead(403).end()
         if (r.method === 'GET' && r.url === '/') return w.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'self' 'unsafe-inline'; frame-ancestors 'none'" }).end(PAGINA)
+        if (r.method === 'GET' && r.url === '/estado') this.arranca() // puede que lo que faltaba se haya instalado aparte
         if (r.method === 'GET' && r.url === '/estado') return w.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(this.cuadro()))
         if (r.method !== 'POST' || r.headers['content-type'] !== 'application/json') return w.writeHead(404).end()
         let t = ''
@@ -113,7 +118,7 @@ function arranque() {
   return path.join(homedir(), '.config', 'autostart', 'puente-skullcat.desktop')
 }
 export function textoDeArranque(sistema, node = process.execPath, guion = path.join(AQUI, 'abre.mjs')) {
-  if (sistema === 'win32') return `@echo off\r\nstart "Puente de Skullcat" /min "${node}" "${guion}" --callado\r\n`
+  if (sistema === 'win32') return `@echo off\r\nchcp 65001 >nul\r\nstart "Puente de Skullcat" /min "${node}" "${guion}" --callado\r\n`
   if (sistema === 'darwin') return `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>Label</key><string>studio.skullcat.puente</string><key>ProgramArguments</key><array><string>${node}</string><string>${guion}</string><string>--callado</string></array><key>RunAtLoad</key><true/></dict></plist>\n`
   return `[Desktop Entry]\nType=Application\nName=Puente de Skullcat\nExec="${node}" "${guion}" --callado\n`
 }
@@ -121,7 +126,7 @@ function sola(si) {
   const f = arranque()
   mkdirSync(path.dirname(f), { recursive: true })
   if (si) writeFileSync(f, textoDeArranque(platform()))
-  else if (existsSync(f)) writeFileSync(f, '')
+  else rmSync(f, { force: true })
 }
 const navega = (url) => {
   const [q, a] = platform() === 'win32' ? ['cmd', ['/c', 'start', '', url]] : platform() === 'darwin' ? ['open', [url]] : ['xdg-open', [url]]
@@ -141,21 +146,22 @@ ul{list-style:none;margin:10px 0 0;padding:0}li{padding:7px 0;border-top:1px sol
 </style><main><h1 id="t">El puente</h1><p id="s"></p>
 <section id="panel"><h2>El panel</h2><p class="bien">Ya está conectado.</p><div class="falta"><p>Pega la clave que te da el panel en Ajustes, Impresora.</p><form class="fila"><label>Clave<input name="clave" autocomplete="off" spellcheck="false"></label><button>Conectar</button></form></div></section>
 <section id="impresora"><h2>La impresora</h2><p class="bien" id="ip"></p><div class="falta"><p>En su pantalla entra a Ajustes, Red, y prende «Solo LAN». Ahí mismo sale el código.</p><form class="fila"><label>Dónde está<input name="ip" placeholder="La estamos buscando…" inputmode="decimal"></label><label>Código de acceso<input name="codigo" autocomplete="off"></label><button>Conectar</button></form><p id="hallo"></p></div></section>
-<section id="laminador"><h2>El laminador</h2><p class="bien">ElegooSlicer está instalado y ya trae los perfiles de la Centauri 2.</p><div class="falta"><p id="lam"></p><div class="fila"><button type="button" onclick="mira()">Ya lo instalé</button><button type="button" class="dos" onclick="open('https://www.elegoo.com/pages/download')">Bajar ElegooSlicer</button></div></div><div class="fila" id="fil" hidden><label>Con qué filamento imprimes<select></select></label></div></section>
+<section id="laminador"><h2>El laminador</h2><p class="bien">ElegooSlicer está instalado y ya trae los perfiles de la Centauri 2.</p><div class="falta"><p id="lam"></p><div class="fila"><button type="button" onclick="mira()">Ya lo instalé</button><button type="button" class="dos" onclick="window.open('https://www.elegoo.com/pages/download')">Bajar ElegooSlicer</button></div></div><div class="fila" id="fil" hidden><label>Con qué filamento imprimes<select></select></label></div></section>
 <p class="mal" id="mal" role="alert"></p>
 <section id="pasa" hidden><h2>Qué ha pasado</h2><ul></ul></section>
 <label class="prende"><input type="checkbox" id="sola">Que se abra solo al prender la computadora</label></main>
 <script>
-const $=(s)=>document.querySelector(s);let buscando=false
+const $=(s)=>document.querySelector(s);let buscando=false,mudo=0
 async function pide(que,x){$('#mal').textContent='';const r=await fetch('/'+que,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(x||{})});const d=await r.json();if(d.mal){$('#mal').textContent=d.mal;throw 0}return d}
-function pinta(q){for(const [k,si] of [['panel',q.panel],['impresora',q.impresora],['laminador',q.laminador&&q.perfiles]])$('#'+k).classList.toggle('ya',!!si)
+function pinta(q){for(const [k,si] of [['panel',q.panel],['impresora',q.impresora&&q.estado.como!=='sin conexión'],['laminador',q.laminador&&q.perfiles]])$('#'+k).classList.toggle('ya',!!si)
 $('#t').textContent=q.corriendo?'Todo conectado':'Vamos a conectar la impresora';$('#s').textContent=q.corriendo?'Deja esta ventana abierta. Lo que mandes desde el panel se imprime aquí.':'Son tres cosas, y dos se hacen solas.'
 $('#ip').textContent='Está en '+q.ip+(q.estado.como?', '+({libre:'sin nada que hacer',imprimiendo:'imprimiendo',termino:'terminó, falta sacar la pieza'}[q.estado.como]||q.estado.como):'')+'.'
 $('#lam').textContent=q.laminador?'Encontramos uno, pero no trae los perfiles de la Centauri 2. Ábrelo una vez y escoge tu impresora.':'Todavía no está instalado en esta computadora.'
 const s=$('#fil select');if(q.filamentos.length&&s.length!==q.filamentos.length){s.innerHTML='';for(const f of q.filamentos)s.add(new Option(f.replace(/ @EC2$/,''),f,false,f===q.filamento))}$('#fil').hidden=!q.filamentos.length
 $('#sola').checked=q.sola;$('#pasa').hidden=!q.dichos.length;$('#pasa ul').replaceChildren(...q.dichos.map(d=>{const l=document.createElement('li'),h=document.createElement('small');h.textContent=d.h;l.append(h,d.t);return l}))
-if(!q.impresora&&!buscando){buscando=true;pide('busca').then(b=>{const i=$('#impresora [name=ip]');i.placeholder='192.168.1.50';if(b.halladas[0]&&!i.value)i.value=b.halladas[0];$('#hallo').textContent=b.halladas.length?'La encontramos, nomás falta su código.':'No apareció en la red. Revisa que esté prendida, en el mismo WiFi y con «Solo LAN».'}).catch(()=>{})}}
-async function mira(){pinta(await (await fetch('/estado')).json())}
+const perdida=q.impresora&&q.estado.como==='sin conexión';if(perdida)$('#hallo').textContent=(q.estado.dice||'No contesta.')+' Si cambió de lugar en la red o de código, ponlos otra vez.'
+if((!q.impresora||perdida)&&!buscando){buscando=true;pide('busca').then(b=>{const i=$('#impresora [name=ip]');i.placeholder='192.168.1.50';if(b.halladas[0]&&!i.value)i.value=b.halladas[0];$('#hallo').textContent=b.halladas.length?'La encontramos, nomás falta su código.':'No apareció en la red. Revisa que esté prendida, en el mismo WiFi y con «Solo LAN».'}).catch(()=>{}).finally(()=>setTimeout(()=>{buscando=false},10000))}}
+async function mira(){try{pinta(await (await fetch('/estado')).json());mudo=0}catch{if(++mudo>1){$('#t').textContent='Este puente ya se cerró';$('#s').textContent='Si bajaste otro del panel, abre ese. Si no, vuelve a abrir este.'}}}
 for(const k of ['panel','impresora'])$('#'+k+' form').onsubmit=async(e)=>{e.preventDefault();const b=e.target.querySelector('button'),t=b.textContent;b.disabled=true;b.textContent='Probando…';try{pinta(await pide(k,Object.fromEntries(new FormData(e.target))))}catch{}b.disabled=false;b.textContent=t}
 $('#fil select').onchange=async(e)=>pinta(await pide('filamento',{filamento:e.target.value}));$('#sola').onchange=async(e)=>pinta(await pide('sola',{si:e.target.checked}))
 mira();setInterval(mira,4000)
@@ -164,7 +170,7 @@ mira();setInterval(mira,4000)
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const url = `http://localhost:${PUERTO}`
   try {
-    await new Asistente().abre()
+    await new Asistente({ alMorir: () => process.exit() }).abre()
     console.log(`El puente está abierto en ${url}. Deja esta ventana así.`)
   } catch (e) {
     if (e.code !== 'EADDRINUSE') throw e

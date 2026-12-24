@@ -12,11 +12,12 @@ export const AJUSTES = {
   textos: {
     publico: true,
     valor: {
+      trae: '', // material, foco, cable: solo el estudio lo sabe. Mientras no lo escriba, la página no lo dice
       dudas: [
-        { p: '¿Hacen envíos?', r: 'A todo México. Desde $1,000 el envío es gratis.' },
+        { p: '¿Hacen envíos?', r: 'Sí, a todo México. De $1,000 para arriba el envío va gratis.' },
         { p: '¿Y si mi dibujo queda muy raro?', r: 'Se imprime raro. Si hace falta la hacemos en piezas y la armamos, la forma no se toca.' },
-        { p: '¿Puedo cambiar mi pedido?', r: 'Sí, mientras no haya salido. Escríbenos lo antes posible.' },
-        { p: '¿Y si algo llega dañado?', r: 'Avísanos y te ayudamos a resolverlo con la paquetería.' },
+        { p: '¿Puedo cambiar mi pedido?', r: 'Sí, mientras no te la hayamos mandado. Entre más pronto nos escribas, mejor.' },
+        { p: '¿Y si algo llega dañado?', r: 'Mándanos una foto y lo arreglamos con la paquetería.' },
       ],
     },
   },

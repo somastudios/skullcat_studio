@@ -182,8 +182,112 @@ async function pierdeTarjeta() {
   await cierra(p)
 }
 
+
+// ── Lo que encontró una revisión del código con ojos frescos. Cada caso dejaba a alguien trabado ──
+const REGALO = async (p) => '/?' + new URLSearchParams({ ejemplo: '', d: await p.evaluate(() => demo.L.codifica(demo.L.inventa(28))), n: 'Trompo', p: 'Ana', m: 'Para que ya no leas a oscuras.' })
+async function regaloSinMotor() {
+  const p = await abre('/?ejemplo')
+  const liga = await REGALO(p)
+  await p.route(/src\/escena\/index\.js/, (r) => r.abort())
+  await p.goto(BASE + liga)
+  const abrio = await p.waitForSelector('#hacer-mia', { timeout: 20000 }).then(() => true, () => false)
+  bien(abrio && (await p.evaluate(() => getComputedStyle(document.body).overflowY !== 'hidden' && document.querySelector('#t-tuya').textContent.includes('oscuras'))), 'un regalo abre aunque el motor 3D no llegue: se lee el recado y se puede bajar')
+  const tinta = await p.evaluate(() => { const c = document.querySelector('#tinta'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 40) if (d[i] > 60) n++; return n })
+  bien(tinta > 60, 'y la lámpara sale dibujada a tinta')
+  await cierra(p)
+  const q = await abre('/?sin3d&ejemplo')
+  await q.goto(BASE + (await REGALO(q)) + '&sin3d')
+  bien(await q.waitForSelector('#hacer-mia', { timeout: 20000 }).then(() => true, () => false), 'y sin tarjeta de video también')
+  await cierra(q)
+}
+async function girarAMedias() {
+  // apagado, un regalo no se prende solo por girar
+  const p = await abre('/?ejemplo')
+  await p.goto(BASE + (await REGALO(p)))
+  await p.waitForFunction(() => window.listo && demo.app.alJalar, null, { timeout: 40000 })
+  await p.setViewportSize({ width: 844, height: 390 })
+  await espera(900)
+  await p.setViewportSize({ width: 390, height: 844 })
+  await espera(900)
+  bien(await p.evaluate(() => demo.app.apagado && !demo.app.cuaderno.prendida(6) && demo.app.modo === 'regalo'), 'girar el celular no prende el regalo antes de tiempo')
+  await cierra(p)
+  // el pueblo, después de girar
+  const q = await abre('/?ejemplo')
+  await q.evaluate(() => demo.irA('tuya', { ya: true }))
+  await espera(500)
+  await q.click('#tuya [data-dado]')
+  await q.waitForFunction(() => demo.app.dibujada && !demo.app.ocupada, null, { timeout: 60000 })
+  await q.click('#ajusta')
+  await espera(700)
+  await q.setViewportSize({ width: 844, height: 390 })
+  await espera(700)
+  await q.setViewportSize({ width: 390, height: 844 })
+  await espera(700)
+  await q.click('#cierra-taller')
+  await espera(900)
+  const r = await q.evaluate(() => ({ arriba: parseFloat(document.documentElement.style.getPropertyValue('--hoja-arriba')), hoja: demo.app.cuaderno.base.y + demo.app.cuaderno.base.h * 0.105, pueblo: demo.app.cuaderno.cuentas.rollos.some((x) => /^pueblo [1-9]/.test(x)), vivo: document.documentElement.classList.contains('en-vivo') }))
+  bien(Math.abs(r.arriba - r.hoja) < 2, `girar con los controles abiertos no mueve las pestañas de su hoja (${r.arriba}, ${r.hoja.toFixed(0)})`)
+  bien(r.pueblo && r.vivo, 'y el pueblo y la lámpara siguen ahí')
+  // tu celular de lámpara
+  await q.click('#ajusta')
+  await espera(600)
+  await q.evaluate(() => document.querySelector('#de-buro').click())
+  await espera(900)
+  bien(await q.evaluate(() => getComputedStyle(document.querySelector('#escena')).opacity === '1' && demo.app.cuaderno.oculta), 'con «Usar mi celular de lámpara» se ve la lámpara, no la hoja')
+  await q.evaluate(() => document.querySelector('#buro').click())
+  await espera(700)
+  bien(await q.evaluate(() => !demo.app.cuaderno.oculta && demo.app.modo === 'normal'), 'y al tocar regresa el cuaderno')
+  await cierra(q)
+}
+async function apagadas() {
+  const p = await abre('/?ejemplo')
+  await p.evaluate(() => demo.irA('mod-01', { ya: true }))
+  await espera(400)
+  await p.evaluate(() => document.querySelector('#foco').click())
+  await espera(500)
+  await p.evaluate(() => demo.irA('mod-02', { ya: true }))
+  await espera(300)
+  await p.evaluate(() => demo.irA('mod-01', { ya: true }))
+  await espera(300)
+  bien(await p.evaluate(() => demo.app.cuaderno.prendida(1) && document.querySelector('#foco').textContent.includes('Apagar')), 'la que dejaste apagada está prendida cuando regresas, y el botón dice lo mismo')
+  // la de la foto es la que te llevas
+  await p.evaluate(() => demo.irA('mod-01', { ya: true }))
+  await p.click('#mod-01 [data-color=rosa]')
+  await p.click('#mod-01 .polaroid')
+  await p.waitForSelector('#fotos[open] [data-otra]')
+  for (let i = 0; i < 4 && !(await p.textContent('#fotos .pie-foto')).includes('gris'); i++) await p.click('#fotos [data-otra]')
+  await p.click('#fotos [data-llevarse]')
+  await p.waitForSelector('#pedido[open] form')
+  bien((await p.textContent('#pedido')).includes('Gris'), 'desde la foto de una gris, lo que entra al pedido es la gris')
+  await cierra(p)
+}
+async function soloFotos() {
+  const p = await abre('/?ejemplo')
+  const r = await p.evaluate(async () => {
+    const t = structuredClone({ ...demo.app.tienda })
+    t.modelos.push({ id: 'mod-06', nombre: 'MOD 06', dice: 'Todavía sin medidas.', codigo: null, centavos: 50000, colores: ['blanco'], existencias: 2, fotos: ['mod05-naranja-completa-1'] })
+    demo.ponTienda(t)
+    demo.app.mio = demo.L.inventa(3)
+    demo.app.dibujada = true
+    demo.irA('tuya', { ya: true })
+    await new Promise((q) => setTimeout(q, 1500))
+    demo.irA('mod-06', { ya: true })
+    await new Promise((q) => setTimeout(q, 900))
+    const c = document.querySelector('#mod-06 .polaroid').getBoundingClientRect()
+    return { vivo: document.documentElement.classList.contains('en-vivo'), aqui: demo.app.aqui, ancho: c.width, arriba: c.top, compra: !!document.querySelector('#mod-06 [data-compra]:not([disabled])') }
+  })
+  bien(r.aqui === 'mod-06' && !r.vivo && r.ancho > 150 && r.arriba > 60 && r.compra, `una lámpara que solo trae fotos enseña la suya en grande, no la de quien visita (${Math.round(r.ancho)} px)`)
+  await cierra(p)
+}
+async function sinPortada() {
+  const p = await abre('/?ejemplo', undefined, { listo: false, antes: (c) => c.route(/portada\.webp/, (r) => r.abort()) })
+  await espera(1500)
+  bien(await p.evaluate(() => !document.documentElement.classList.contains('hay-cuaderno') && document.querySelector('#primera img').naturalWidth > 0), 'si la primera hoja no llega, se queda la foto: nadie ve una pantalla negra')
+  await cierra(p)
+}
+
 const solo = process.argv[2]
-const casos = { sinTarjeta, saltarColgada, sinLector, dedo, gira, regresa, teclado, sinFotos, pierdeTarjeta }
+const casos = { regaloSinMotor, girarAMedias, apagadas, soloFotos, sinPortada, sinTarjeta, saltarColgada, sinLector, dedo, gira, regresa, teclado, sinFotos, pierdeTarjeta }
 for (const [n, f] of Object.entries(casos)) if (!solo || solo === n) await f().catch((e) => bien(false, `${n}: ${e.message.split('\n')[0]}`))
 bien(!fallas.length, 'sin errores' + (fallas.length ? ': ' + fallas[0] : ''))
 await b.close()

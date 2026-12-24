@@ -151,7 +151,7 @@ export function aplica({ ya = false } = {}) {
 
 /** Si se quedó a media hoja, se acaba de voltear hacia donde iba. */
 function acomoda() {
-  if (conDedo || !S.length || !app.cuaderno || app.ocupada || app.modo !== 'normal') return
+  if (conDedo || !S.length || !app.cuaderno || app.modo !== 'normal') return
   const p = lugar()
   if (scrollY <= S[0].y || scrollY >= S[S.length - 1].y) return
   const f = p - Math.floor(p)
@@ -193,7 +193,8 @@ export function repon({ ya = false } = {}) {
 export function luz(si, { ya = false } = {}) {
   app.apagado = !si
   const h = hojaDe(app.aqui)
-  if (h !== undefined) app.cuaderno?.prende(h, si)
+  // la que dejaste apagada en otra hoja se prende también: al volver, el botón y la lámpara dicen lo mismo
+  if (app.cuaderno) HOJAS.forEach((_, i) => app.cuaderno.prende(i, si || i !== h))
   if (enVivo(app.aqui)) app.escena?.foquito(si, { ya })
   const b = $('#foco')
   b.setAttribute('aria-pressed', si)

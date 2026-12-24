@@ -12,7 +12,7 @@ import { abrePedido, alaCaja } from './pedido.js'
 import { suena } from './sonido.js'
 import { $, $$, avisa, calma, cm, duracion, memoria, pesos, raiz, vibra } from './util.js'
 import { ENCUADRE } from './encuadres.js'
-import { muestra, pintaPueblo, traeMotor } from './vivo.js'
+import { aSolas, muestra, pintaPueblo, traeMotor } from './vivo.js'
 
 const NOMBRE_TEX = { lisa: 'Lisa', costilla: 'Costillas', gajo: 'Gajos', tejida: 'Tejida', olas: 'Olas', panal: 'Panal', rombo: 'Rombos' }
 const NOMBRE_BASE = { disco: 'Al ras', cilindro: 'Cilindro', patas: 'Patas', bloque: 'Bloque', cono: 'Cono' }
@@ -65,7 +65,8 @@ export function refleja() {
   // colores
   cual = Math.min(cual, d.colores.length - 1)
   marca('#colores button', 'color', d.colores[cual])
-  $('#cual-color').textContent = [...new Set(d.colores)].map(nombreColor).join(', ')
+  const mas = app.tienda.tarifas.colorExtra
+  $('#cual-color').textContent = [...new Set(d.colores)].map(nombreColor).join(', ') + (mas && d.colores.length < 4 ? `. Cada color de más son ${pesos(mas)}.` : '')
   pintaFranjas(d)
   $('#mezcla-si').hidden = d.colores.length < 2
   $('#mezcla').checked = d.mezcla
@@ -75,8 +76,8 @@ export function refleja() {
   $('#ver-piezas').hidden = n === 1 || !app.escena
   if (n === 1 && $('#ver-piezas').getAttribute('aria-pressed') === 'true') verPiezas(false)
   const p = L.precio(d, app.tienda.tarifas)
-  $('#panel [data-pedir]').textContent = `Pedirla por ${pesos(p.centavos)}`
-  $('#tuya-cuesta').textContent = `Cuesta ${pesos(p.centavos)}.`
+  $('#panel [data-pedir]').textContent = `La quiero por ${pesos(p.centavos)}`
+  $('#tuya-precio').textContent = pesos(p.centavos)
   const w = app.tienda.semana
   $('#nota-precio').textContent = [app.tienda.tarifas.ejemplo ? 'Precio de ejemplo.' : '', w ? (w.quedan > 0 ? `Esta semana ${w.quedan === 1 ? 'queda un lugar' : `quedan ${w.quedan} lugares`}.` : 'Esta semana ya se llenó, la tuya entra en la que sigue.') : ''].filter(Boolean).join(' ')
   const lienzo = $('#muestra')
@@ -234,6 +235,8 @@ function acerca() {
   app.cuaderno.acerca({ x: innerWidth / 2, y: (libre + 16) / 2, alto: Math.min(libre - 34, innerWidth * 0.96) })
 }
 addEventListener('resize', () => setTimeout(acerca, 60))
+// cada pestaña mide distinto: al cambiar, la lámpara se vuelve a acomodar en lo que queda libre
+if (globalThis.ResizeObserver) new ResizeObserver(() => acerca()).observe(hoja)
 $('#ajusta').onclick = () => (hoja.hidden ? app.abreTaller() : app.cierraTaller({ foco: true }))
 $('#cierra-taller').onclick = () => app.cierraTaller({ foco: true })
 hoja.addEventListener('keydown', (e) => e.key === 'Escape' && (e.preventDefault(), app.cierraTaller({ foco: true })))
@@ -354,13 +357,10 @@ $('#de-buro').onclick = async () => {
   app.modo = 'buro'
   raiz.dataset.modo = 'buro'
   $('#buro').hidden = false
-  e.sitio(null)
-  e.fondo(1)
-  e.cuarto(1)
+  aSolas(true)
   e.encuadra(ENCUADRE.buro(), true)
   e.velo({ fuerza: 0 })
   e.foquito(true)
-  e.pausa(false)
   try {
     seguro = await navigator.wakeLock?.request('screen')
     document.documentElement.requestFullscreen?.().catch(() => {})
@@ -373,6 +373,7 @@ $('#buro').onclick = () => {
   seguro?.release?.()
   seguro = null
   if (document.fullscreenElement) document.exitFullscreen?.()
+  aSolas(false)
   muestra(app.mio, { ya: true })
   repon()
 }

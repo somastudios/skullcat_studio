@@ -61,3 +61,27 @@ El guía es un gato de cartulina negra. Su cabeza es el sello: la calavera solo 
 ## Cómo está hecho el truco
 
 Se rinde una sola vez con tres luces de colores puros: la lámpara que se va en rojo, la que llega en verde y la luna en azul, sobre papel gris. Cada canal es una luz. En la página cada una se tiñe con la rampa del plástico que escogiste, así que el mundo entero cambia de color en vivo y sigue siendo un render.
+
+## Rondas de pulido
+
+**Composición.** Lo peor: en celulares con la barra del navegador el nombre pisaba la base de la lámpara; acostado, todo se encimaba; en compu las lámparas se veían chicas; el nombre brincaba de altura entre una hoja y otra; la caja se perdía en lo oscuro. El encuadre ahora se calcula con lo que ocupan los textos, y en compu las lámparas van 22 % más grandes que el papel.
+
+**Movimiento.** Lo peor: con treinta cuadros por vuelta se notaban los escalones; la nota a lápiz y la línea roja flotaban mientras la hoja volteaba; al salir de la última hoja sus letras pasaban encima de la lámpara; la película se podía quedar trabada en un aparato lento; el pueblo no regresaba después de girar el celular.
+
+**Luz y material.** Lo peor: el foco de la MOD 02 salía cuadrado; la lava parecía dos brazos; la ropa tendida parecía estar adentro de la lámpara; el mango del sello se veía poligonal; la lámpara apagada de un regalo era una mancha negra. Ahora la luna le saca filo.
+
+**Decoración.** Las pestañas llevan la silueta de cada lámpara, el gato de luz tiene su sello apenas impreso debajo, y el recado de quien te manda una va de su puño y letra.
+
+**Interfaz.** La foto de verdad cambia con el color y se abre en grande hasta tapar la hoja. Desde ahí se compra, en el color de la foto.
+
+**Celular.** Todo lo que se toca responde en 40 px o más, también acostado.
+
+**Velocidad.** El cambio de tono recalculaba la página entera en cada cuadro. Puesto nada más donde se ve, voltear hojas pasó de 12.5 a 6.3 ms por cuadro con el procesador cuatro veces más lento.
+
+**Ojos frescos.** Dos revisiones sin explicarles nada. Quien solo vio capturas le puso 7 y dijo por qué no compraba: no sabía de qué material era ni si traía foco, la foto real medía 50 px y el papel beige parecía otro sitio. Quien solo leyó código encontró 16 fallas; la peor, que una impresión cancelada mientras se laminaba arrancaba de todos modos. Todas tienen su prueba.
+
+## Lo que se probó y no
+
+- Inventar los cuadros de en medio siguiendo el movimiento (flujo óptico): se rompe en las orillas del papel. Se rindieron de verdad.
+- Girar la MOD 03 para que se le vieran las tres patas: siempre se tapa una. Se cambió el texto.
+- Que la polilla y el papel que se quema siguieran en la portada: en un mundo de papel que ya se mueve, sobraban.

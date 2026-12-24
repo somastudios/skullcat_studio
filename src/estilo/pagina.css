@@ -41,16 +41,20 @@ header { position: fixed; z-index: 5; left: 0; right: 0; top: calc(var(--hoja-ar
 #pestanas { width: min(var(--hoja-ancho, 94vw), 100vw - 24px); display: flex; align-items: flex-end; gap: 3px; padding: 0 clamp(8px, 2.6vw, 22px); }
 #pestanas a { position: relative; pointer-events: auto; flex: 1 1 34px; max-width: 58px; height: 32px; display: grid; place-items: center; font: 700 17px/1 Esténcil, Georgia, serif; text-decoration: none; color: #160904; background: linear-gradient(180deg, color-mix(in oklab, var(--t3) 58%, var(--t2)), color-mix(in oklab, var(--t2) 86%, var(--t3)) 100%); border-radius: 8px 10px 0 0 / 10px 8px 0 0; box-shadow: inset 0 1px 0 rgb(255 236 205 / 0.28); transition: height 0.26s var(--salida), background-color 0.2s; -webkit-tap-highlight-color: transparent; }
 #pestanas a::after { content: ''; position: absolute; inset: -9px -2px 0; } /* el dedo alcanza más de lo que se ve */
+@supports not (color: color-mix(in oklab, red, red)) { #pestanas a:not([aria-current]) { background: linear-gradient(180deg, var(--t3), var(--t2)); } }
 #numeros { display: contents; }
 #pestanas { container-type: inline-size; }
 #pestanas .corta { display: none; }
 @container (max-width: 306px) { #pestanas .larga { display: none; } #pestanas .corta { display: inline; } }
 #pestanas .ancha { flex: 2.6 1 74px; max-width: 150px; font: 700 14.5px/1 Texto, sans-serif; white-space: nowrap; }
+#numeros svg { width: 20px; height: 26px; fill: currentColor; }
+#numeros .base { opacity: 0.62; }
 #pestanas .marca img { width: 24px; height: auto; filter: brightness(0) opacity(0.82); }
 #pestanas a[aria-current] { height: 39px; background: linear-gradient(180deg, var(--t4), var(--t3) 120%); box-shadow: 0 -2px 18px -2px var(--t3), inset 0 1px 0 rgb(255 250 235 / 0.6); }
 #pestanas a:active { height: 28px; }
 #abre-caja { position: absolute; right: max(12px, calc((100vw - var(--hoja-ancho, 94vw)) / 2 + 12px)); top: calc(-1 * var(--hoja-arriba) + 37px + 8px + env(safe-area-inset-top, 0px)); pointer-events: auto; min-height: 40px; padding: 4px 14px 6px; border: 0; border-radius: 12px 15px 11px 16px / 15px 11px 16px 12px; background: var(--sello); color: #fff3dd; font-weight: 700; font-size: 15px; }
 #abre-caja span { font-variant-numeric: tabular-nums; }
+[data-modo='regalo'] header { opacity: 0; visibility: hidden; } /* quien llega por una liga no necesita menú */
 .fuera header { opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; }
 .con-taller header { opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; }
 
@@ -71,7 +75,9 @@ main { position: relative; z-index: 1; overflow-x: clip; }
 h1 { font-size: clamp(25px, 6.7vw, 40px); line-height: 1.04; max-width: 17em; }
 .pie h2 { font-size: clamp(31px, 8.4vw, 46px); line-height: 0.98; }
 .ficha h2 { white-space: nowrap; }
-#t-tuya.largo { font-size: clamp(16.5px, 4.3vw, 25px); line-height: 1.14; }
+/* el recado de quien la mandó va de su puño y letra */
+#t-tuya.recado { font: 400 clamp(27px, 7.4vw, 40px)/0.92 Mano, cursive; }
+#t-tuya.recado.largo { font-size: clamp(20px, 5.3vw, 32px); line-height: 0.9; }
 .pie .dice { margin-top: 5px; font-size: 17px; line-height: 1.32; max-width: 32em; opacity: 0.92; }
 .pie .fila { margin-top: 13px; gap: 10px; }
 .pie .raya { background: rgb(11 7 9 / 0.35); }
@@ -83,17 +89,29 @@ h1 { font-size: clamp(25px, 6.7vw, 40px); line-height: 1.04; max-width: 17em; }
 #pie-despues #otra { padding-inline: 5px; }
 #caja .pie { opacity: calc(1 - 6 * var(--al-gato, 0)); } /* al irse la última hoja, sus letras se van antes de pasar encima de la lámpara */
 .con-taller #tuya .pie { visibility: hidden; }
-#zona:not(.hecha) ~ .pie #tuya-cuesta, .de-regalo #tuya-cuesta { display: none; } /* a quien se la regalaron no se le dice el precio */
+#tuya .pie { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; align-items: center; }
+#tuya .fila { grid-column: 1 / -1; }
+#zona:not(.hecha) ~ .pie #tuya-precio, [data-modo='regalo'] #tuya-precio, .de-regalo #tuya-precio { display: none; } /* a quien le mandaron una no se le recibe con el precio: va en el botón */
+#zona.hecha ~ .pie h2:not(.recado) { font-size: clamp(23px, 6.3vw, 36px); line-height: 1.02; }
+#pie-despues .sello, #pie-regalo .sello { flex: 1; }
 
 /* la ficha de una lámpara */
-.ficha .pie { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; }
-.polaroid { position: relative; align-self: end; width: 52px; padding: 4px 4px 9px; border: 0; background: #f3e6cb; box-shadow: 0 3px 9px rgb(0 0 0 / 0.55); transform: rotate(var(--g)); transition: transform 0.3s var(--salida); }
-.polaroid img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1.12; object-fit: cover; }
+.ficha .pie { display: grid; grid-template: 'foto nombre precio' 'foto dice dice' 'color color llevar' / auto minmax(0, 1fr) auto; gap: 0 13px; align-items: center; }
+.ficha h2 { grid-area: nombre; }
+.ficha .precio { grid-area: precio; }
+.ficha .dice { grid-area: dice; }
+.ficha .sello { grid-area: llevar; }
+.polaroid { position: relative; grid-area: foto; align-self: end; width: 74px; padding: 5px 5px 0; border: 0; background: #f3e6cb; color: var(--tinta); box-shadow: 0 3px 11px rgb(0 0 0 / 0.6); transform: rotate(var(--g)); transition: transform 0.3s var(--salida); }
+.polaroid i { display: block; height: 19px; margin-bottom: 2px; font: 400 19px/20px Mano, cursive; text-align: center; white-space: nowrap; }
+/* una lámpara que solo trae fotos: la suya va en grande, pegada en la hoja */
+.sin-forma .polaroid { position: absolute; left: 50%; bottom: calc(100% + 34px); width: min(56vw, 31svh); padding: 9px 9px 0; transform: translateX(-50%) rotate(var(--g)); }
+.sin-forma .polaroid i { height: 34px; font-size: 32px; line-height: 34px; }
+.polaroid img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1.08; object-fit: cover; object-position: 50% 42%; }
 .polaroid:active { transform: rotate(0) scale(1.08); }
-.ficha .que { align-self: center; }
 .ficha .dice { margin-top: 2px; font-size: 15.5px; line-height: 1.24; min-height: 3.72em; } /* tres renglones siempre: el nombre no cambia de altura entre una hoja y otra */
 .precio { position: relative; justify-self: end; padding: 7px 13px 8px 25px; font: 700 25px/1 Esténcil, Georgia, serif; font-variant-numeric: tabular-nums; white-space: nowrap; color: #241008; background: radial-gradient(circle 3.4px at 13px 50%, #0b0709 96%, transparent) , linear-gradient(170deg, var(--t4), var(--t3) 170%); clip-path: polygon(13px 0, 100% 0, 100% 100%, 13px 100%, 0 70%, 0 30%); transform: rotate(-2.4deg); }
-.eleccion { grid-column: 1 / 3; display: flex; align-items: center; gap: 4px; min-height: 48px; }
+.eleccion { grid-area: color; display: flex; align-items: center; gap: 4px; min-height: 48px; margin-top: 9px; }
+.ficha .sello { margin-top: 9px; }
 .eleccion .cual { line-height: 1.12; font-size: 15px; font-weight: 700; }
 .eleccion .tintas { flex-wrap: nowrap; gap: 0; }
 .eleccion .tintas button { width: 43px; flex: 0 1 43px; }
@@ -121,8 +139,8 @@ h1 { font-size: clamp(25px, 6.7vw, 40px); line-height: 1.04; max-width: 17em; }
 [data-va='tuya'] #zona { pointer-events: auto; }
 #zona.hecha { pointer-events: none !important; }
 #tinta { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-#pista { position: absolute; width: 112px; display: flex; flex-direction: column-reverse; gap: 4px; font: 400 29px/0.86 Mano, cursive; color: #2a160b; transition: opacity 0.3s; pointer-events: none; }
-#pista svg { width: 44px; margin-left: 4px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#pista { position: absolute; width: 96px; display: flex; flex-direction: column; gap: 0; font: 400 29px/0.86 Mano, cursive; color: #2a160b; transition: opacity 0.3s; pointer-events: none; }
+#pista svg { width: 40px; margin: 2px 0 0 -34px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ── Los controles: la hoja del taller sube y el cuaderno se acerca ── */
 #taller { position: fixed; z-index: 8; left: 0; right: 0; bottom: 0; max-height: 60svh; overflow-y: auto; overscroll-behavior: contain; animation: sube-hoja 0.42s var(--salida); }
@@ -177,6 +195,7 @@ input[type='range']:active::-webkit-slider-thumb { transform: scale(1.16); }
 .cierre { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
 .nombre { display: flex; flex-direction: column; gap: 2px; font-size: 16px; font-weight: 700; }
 .nombre input { width: 100%; min-height: 44px; padding: 2px 4px; border: 0; border-bottom: 2px solid var(--tinta); border-radius: 0; background: none; font: 400 31px/1 Mano, cursive; outline-offset: 2px; }
+.nombre input:focus-visible { outline: 2px solid var(--tinta); border-radius: 6px; }
 .nombre input::placeholder { color: var(--tinta); opacity: 0.6; }
 #nota-precio { margin-top: 10px; }
 #nota-precio:empty { display: none; }
@@ -188,7 +207,6 @@ input[type='range']:active::-webkit-slider-thumb { transform: scale(1.16); }
 #gato.completo:not(.de-cerca, .se-va) .gato-dice { opacity: 1; transform: none; pointer-events: auto; }
 #gato.se-va .gato-dice { transition-duration: 0.18s; }
 .gato-dice h2 { font-size: clamp(36px, 9.6vw, 78px); line-height: 0.98; }
-:root .gato-dice h2.alumbrada { color: transparent; background: linear-gradient(100deg, #ffe9c4, #f0a862 60%, #c98a56); -webkit-background-clip: text; background-clip: text; }
 .gato-dice p { margin: 12px 0 18px; font-size: 20px; line-height: 1.35; max-width: 24em; }
 #etiqueta-gato { position: absolute; left: 0; top: 0; pointer-events: none; color: var(--crema); }
 #etiqueta-gato::before { content: ''; position: absolute; left: 0; top: -34px; width: 1.5px; height: 28px; background: currentColor; opacity: 0.7; }
@@ -206,8 +224,7 @@ input[type='range']:active::-webkit-slider-thumb { transform: scale(1.16); }
 
 /* ── Lo último: dudas y pie ── */
 .pliego { position: relative; z-index: 1; color: var(--tinta); --letra: var(--tinta); padding: clamp(64px, 11vw, 130px) 0 0; isolation: isolate; }
-/* el mismo papel, emparejado para que se repita hacia abajo sin costura */
-.pliego::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url(/img/papel-seguido.webp) 60% 0 / max(1100px, 100%); box-shadow: inset 0 0 120px rgb(110 62 18 / 0.4); clip-path: var(--roto); }
+.pliego::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--hoja-papel); box-shadow: inset 0 0 120px rgb(110 62 18 / 0.4); clip-path: var(--roto); }
 .ancho { max-width: 1180px; margin: 0 auto; padding: 0 var(--margen) calc(28px + env(safe-area-inset-bottom, 0px)); }
 .pliego h2 { font-size: clamp(36px, 9vw, 68px); }
 .lamina { margin: clamp(48px, 8vw, 90px) 0 0; display: grid; gap: 18px 40px; align-items: center; }
@@ -238,12 +255,15 @@ footer :is(a, .liga) { display: inline-flex; align-items: center; min-height: 44
 #voz-dice { min-height: 28px; font-weight: 700; }
 #manda { width: min(100% - 24px, 640px); }
 #manda-dibujo { display: block; width: 180px; margin: 6px auto 0; }
-#fotos { width: min(100% - 16px, 560px); padding: 14px 14px 12px; background-color: #1b0d06; }
-#fotos .marco canvas { display: block; width: 100%; height: auto; max-height: calc(100dvh - 130px); object-fit: contain; background: #0c0502; }
-#fotos .fila { align-items: center; margin-top: 10px; }
-#fotos h2 { flex: none; font-size: 30px; padding: 0; }
-#fotos .cuenta { flex: 1; margin: 0; }
-#fotos .cierra { color: var(--crema); }
+#fotos { width: min(100vw - 28px, 72dvh, 620px); padding: 10px 0 4px; overflow: visible; background: none; box-shadow: none; color: var(--crema); --letra: var(--crema); }
+#fotos[open] { animation: none; }
+#fotos::backdrop { background: rgb(8 4 5 / 0.9); }
+#fotos .marco { padding: 3.2% 3.2% 0; background: #f3e6cb; color: var(--tinta); box-shadow: 0 24px 70px #000; transform: rotate(-1.4deg); }
+#fotos .foto { aspect-ratio: 3 / 4; max-height: calc(100dvh - 190px); width: 100%; background: #0c0502 center / cover; }
+#fotos .foto canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
+#fotos .pie-foto { margin: 0; padding: 5px 0 7px; font: 400 clamp(28px, 7.6vw, 38px)/1 Mano, cursive; text-align: center; }
+#fotos .fila { justify-content: center; margin-top: 20px; gap: 10px; }
+#fotos .raya { background: rgb(11 7 9 / 0.5); }
 .cajon { width: min(100%, 560px); max-width: none; max-height: none; height: 100dvh; margin: 0 0 0 auto; padding: 0; border-radius: 0; }
 .cajon[open] { animation: cajon 0.42s var(--salida); }
 @keyframes cajon { from { transform: translateX(40px); opacity: 0; } }
@@ -269,7 +289,8 @@ footer :is(a, .liga) { display: inline-flex; align-items: center; min-height: 44
 .orden.hecha { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
 .folio { font: 400 40px/1 Mano, cursive; color: var(--sello-hondo); }
 #orden-dibujo { align-self: center; width: min(76%, 320px); margin: 10px 0; }
-.estampa { position: absolute; right: 8%; top: 40%; width: 190px; fill: var(--sello); opacity: 0; mix-blend-mode: multiply; }
+.que-llevas { margin: 4px 0 0; font-size: 20px; }
+.estampa { position: absolute; right: 9%; top: 34%; width: 118px; fill: var(--sello); opacity: 0; mix-blend-mode: multiply; }
 .estampa.cae { animation: estampa 0.62s both; }
 @keyframes estampa { 0% { opacity: 0; transform: rotate(-4deg) scale(2.1); } 30% { opacity: 0.95; transform: rotate(-11deg) scale(0.965); } 42% { transform: rotate(-10deg) scale(1.01); } 100% { opacity: 0.84; transform: rotate(-10deg) scale(1); } }
 .cajon.tiembla { animation: tiembla 0.32s linear; }
@@ -319,15 +340,19 @@ footer :is(a, .liga) { display: inline-flex; align-items: center; min-height: 44
   .pie { max-width: none; left: 50%; right: auto; width: min(var(--hoja-ancho, 90vw), 1180px); transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
   @keyframes se-para { from { transform: translateX(-50%) perspective(900px) rotateX(-58deg); opacity: 0; } }
   :is(#portada, #tuya, #caja) .pie { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 40px; align-items: center; }
-  :is(#portada, #tuya, #caja) .pie .fila { grid-column: 2; grid-row: 1 / 3; margin: 0; }
+  :is(#portada, #caja) .pie .fila { grid-column: 2; grid-row: 1 / 3; margin: 0; }
+  #tuya .pie { grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 30px; }
+  #tuya .pie .fila { grid-column: 3; margin: 0; }
   h1 { font-size: clamp(26px, 2.5vw, 38px); }
   .pie h2 { font-size: clamp(32px, 3vw, 46px); }
-  .ficha .pie { grid-template-columns: auto minmax(0, 1fr) auto auto auto; gap: 0 26px; }
-  .ficha .eleccion { grid-column: auto; order: 0; gap: 10px; }
-  .ficha .precio { order: 1; font-size: 31px; padding: 9px 17px 10px 30px; }
-  .ficha .sello { order: 2; min-width: 148px; }
+  .ficha .pie { grid-template: 'foto nombre color precio llevar' 'foto dice color precio llevar' / auto minmax(0, 1fr) auto auto auto; gap: 0 26px; }
+  .ficha .eleccion { gap: 10px; margin: 0; }
+  .ficha .precio, #tuya .precio { font-size: 31px; padding: 9px 17px 10px 30px; }
+  .ficha .sello { min-width: 148px; margin: 0; }
   .ficha .cual { min-width: 74px; }
-  .polaroid { width: 74px; padding: 5px 5px 13px; margin-top: -26px; }
+  .polaroid { width: 104px; padding: 6px 6px 0; margin-top: -64px; }
+  .polaroid i { height: 24px; font-size: 23px; line-height: 24px; }
+  #numeros svg { width: 24px; height: 31px; }
   .ficha .dice { font-size: 17.5px; min-height: 0; }
   #nota-foco { left: 60%; top: calc(var(--hoja-arriba) + 15svh); font-size: 38px; }
   #pista { font-size: 33px; width: 130px; }
@@ -344,10 +369,13 @@ footer :is(a, .liga) { display: inline-flex; align-items: center; min-height: 44
 /* el celular acostado: la mitad de alto */
 @media (min-aspect-ratio: 19/20) and (max-height: 519px) {
   .pie { bottom: 8px; width: min(100vw - 2 * max(20px, env(safe-area-inset-left, 0px)), 1180px); }
-  #t-tuya.largo { max-width: 34vw; font-size: 17px; }
+  #t-tuya.recado { max-width: 34vw; font-size: 25px; }
+  #t-tuya:not(.recado) { font-size: 23px !important; }
   #pestanas a::after { inset: -10px -2px -11px; }
   :is(.ficha, #portada, #caja) .dice { display: none; }
-  .polaroid { width: 46px; padding: 3px 3px 7px; }
+  .polaroid { width: 60px; padding: 4px 4px 0; margin-top: -40px; }
+  .polaroid i { height: 15px; font-size: 16px; line-height: 15px; }
+  #numeros svg { height: 21px; }
   .sello, .raya { min-height: 44px; }
   #pestanas a { height: 24px; } #pestanas a[aria-current] { height: 29px; } header { height: 30px; top: max(0px, calc(var(--hoja-arriba) - 29px)); }
   .gato-dice { width: 44vw; } .gato-dice h2 { font-size: min(5.6vw, 12svh); } .gato-dice p { margin: 6px 0 10px; font-size: 17px; }
@@ -355,7 +383,7 @@ footer :is(a, .liga) { display: inline-flex; align-items: center; min-height: 44
 }
 @media (max-width: 374px) { .pie { left: 12px; right: 12px; } .ficha .pie { gap: 6px 9px; } .eleccion .tintas button { flex-basis: 37px; } .ficha .sello { min-width: 104px; padding-inline: 12px; } .precio { font-size: 22px; padding-left: 23px; } .campos { grid-template-columns: minmax(0, 1fr); } #pestanas .ancha { font-size: 13px; } .pie .raya, .pie .sello { padding-inline: 14px; font-size: 16.5px; } }
 @media (max-height: 600px) and (max-aspect-ratio: 19/20) { .ficha .dice, #portada h1 { font-size: 15px; } #portada h1 { font-size: 22px; } .pie .dice { font-size: 15px; } .pie .fila { margin-top: 9px; } .sello, .raya { min-height: 46px; } }
-@media (min-width: 600px) and (max-aspect-ratio: 19/20) { .pie { max-width: 640px; } .polaroid { width: 78px; padding: 5px 5px 14px; } .ficha .dice { font-size: 19px; } }
+@media (min-width: 600px) and (max-aspect-ratio: 19/20) { .pie { max-width: 640px; } .polaroid { width: 104px; } .ficha .dice { font-size: 19px; } }
 @media (hover: hover) and (pointer: fine) {
   #pestanas a:hover { height: 38px; }
   .polaroid:hover { transform: rotate(0deg) scale(1.08); }

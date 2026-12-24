@@ -5,6 +5,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import * as L from '../motor/index.js'
 import { Elegoo } from './elegoo.mjs'
 import { encuentra, forma, lamina } from './laminador.mjs'
 
@@ -73,7 +74,15 @@ export class Puente {
   /** Se cerró el puente o se fue la luz: si la impresora sigue con lo suyo, la acompaña otra vez. */
   async retoma() {
     if (!existsSync(this.apunte)) return null
-    const { o, archivo, capas } = JSON.parse(readFileSync(this.apunte, 'utf8'))
+    let x
+    try {
+      x = JSON.parse(readFileSync(this.apunte, 'utf8'))
+    } catch { // se fue la luz justo cuando se escribía
+      rmSync(this.apunte, { force: true })
+      this.di('Se cerró el puente a media pieza y su nota no se pudo leer. Ve a ver la impresora.')
+      return null
+    }
+    const { o, archivo, capas } = x
     try {
       const e = await (await this.impresora()).estado()
       if (e.archivo !== archivo) throw new Error('Se cerró el puente a media pieza y no supimos cómo acabó. Ve a verla.')
@@ -88,6 +97,32 @@ export class Puente {
     if (!['libre', 'termino', 'detenida'].includes(e.como)) throw new Error(e.dice || `La impresora no está libre, está ${e.como}.`)
     const i = await this.impresora()
     this.di(`Sigue ${o.nombre} de ${o.folio}. Laminando…`)
+    if (o.catalogo) L.agregaColores(o.catalogo) // los que el estudio dio de alta: sin ellos el código no se entiende
+    const oido = this.oye()
+    try {
+      await this.prepara(o, i, oido)
+    } finally {
+      oido.calla()
+    }
+  }
+  /** Entre la orden y el arranque pasan minutos. Mientras se lamina y se sube, sigue preguntando: alguien se puede arrepentir. */
+  oye() {
+    const q = { parada: false }
+    const pregunta = async () => {
+      const x = await this.nube('late', { estado: { como: 'preparando', rollos: this.rollos } }).catch(() => null)
+      if (x?.tipo === 'detener') q.parada = true
+      return q.parada
+    }
+    let vivo = true
+    ;(async () => {
+      while (vivo) {
+        await espera(this.c.cada || 5000)
+        if (vivo) await pregunta()
+      }
+    })()
+    return { pregunta, calla: () => (vivo = false) }
+  }
+  async prepara(o, i, oido) {
     const f = forma(o.codigo, o.nombre)
     const l = encuentra(this.c.laminador)
     if (!l) throw new Error('No hay laminador en esta computadora. Instala ElegooSlicer.')
@@ -99,10 +134,16 @@ export class Puente {
     if (f.colores.length > 1 && ranuras.some((r) => !r)) throw new Error('Falta decir en qué ranura está cada color. Ponlo en Filamento.')
     this.di(`Son ${capas} capas. Mandándolo…`)
     await i.sube(nombre + '.gcode', g)
+    // La última palabra la tiene el panel. Si alguien la detuvo, si la orden ya no está viva o si no contesta, no se arranca
+    oido.calla()
+    if (await oido.pregunta()) throw new Error('Se detuvo antes de empezar.')
+    if ((await this.nube('cuenta', { orden: o.orden, estado: 'imprimiendo', capa: 0, capas })) !== true) {
+      this.di(`${o.nombre} de ${o.folio} se canceló antes de empezar. No se mandó.`)
+      return
+    }
     mkdirSync(this.carpeta, { recursive: true })
     writeFileSync(this.apunte, JSON.stringify({ o, archivo: nombre + '.gcode', capas })) // antes de empezar, no después
     await i.imprime(nombre + '.gcode', ranuras.every(Boolean) ? ranuras : [])
-    await this.cuenta(o.orden, { estado: 'imprimiendo', capa: 0, capas })
     this.di('Ya empezó.')
     await this.sigue(o, nombre + '.gcode', capas)
   }

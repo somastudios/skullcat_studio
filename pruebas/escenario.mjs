@@ -99,9 +99,9 @@ async function pantalla(tam) {
     document.querySelector('#pie-antes').hidden = true
     document.querySelector('#pie-despues').hidden = false
     document.querySelector('#zona').classList.add('hecha')
-    document.querySelector('#t-tuya').textContent = 'Esa lámpara no existía hace un minuto'
-    document.querySelector('#tuya-dice').textContent = 'Nadie más tiene una igual.'
-    document.querySelector('#tuya-cuesta').textContent = 'Cuesta $1,250.'
+    document.querySelector('#t-tuya').textContent = 'Hace un minuto no existía'
+    document.querySelector('#tuya-dice').textContent = 'Mide 28 cm y tarda 6 h 48 min en imprimirse.'
+    document.querySelector('#tuya-precio').textContent = '$1,250'
     await revisa('tuya', 'la tuya, muy alta')
     return { tapan, mueven, salen, enciman, chicos, n: app.modelos.length, ancho: document.documentElement.scrollWidth - innerWidth }
   })

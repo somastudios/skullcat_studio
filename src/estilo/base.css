@@ -11,6 +11,8 @@
   --letra: var(--tinta);
   --margen: max(20px, 5vw, env(safe-area-inset-left, 0px));
   --salida: cubic-bezier(0.23, 1, 0.32, 1);
+  /* la hoja del cuaderno: la misma de la mesa, con sus puntitos, y alumbrada desde arriba por la lámpara que estás viendo */
+  --hoja-papel: radial-gradient(95% 420px at 50% -60px, color-mix(in oklab, var(--t4, #ffcf8e) 72%, transparent), transparent 100%), radial-gradient(circle, rgb(60 34 16 / 0.3) 1.1px, transparent 1.6px) 11px 11px / 24px 24px, linear-gradient(rgb(52 24 10 / 0.05), rgb(52 24 10 / 0.24)), url(/img/papel-cuaderno.webp) 0 0 / 900px;
   /* las tres luces de las letras, las pone letras.js */
   --l0: #fff1d0;
   --l1: #f3a765;
@@ -18,6 +20,8 @@
   --alcance: 520px;
 }
 :root[data-luz='noche'] { --letra: var(--crema); }
+/* los iPhone que se quedaron en iOS 15 no mezclan colores, y con una sola capa que no entienden tiran todo el fondo */
+@supports not (color: color-mix(in oklab, red, red)) { :root { --hoja-papel: radial-gradient(circle, rgb(60 34 16 / 0.3) 1.1px, transparent 1.6px) 11px 11px / 24px 24px, linear-gradient(rgb(52 24 10 / 0.05), rgb(52 24 10 / 0.24)), url(/img/papel-cuaderno.webp) 0 0 / 900px; } }
 
 * { box-sizing: border-box; min-width: 0; }
 html { background: #cdb27c; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scrollbar-color: var(--sello-hondo) transparent; }
@@ -67,8 +71,8 @@ main :focus:not(:focus-visible), section:focus { outline: none; }
 
 /* ── Hojas y diálogos ── */
 .hoja { position: relative; color: var(--tinta); --letra: var(--tinta); padding: 30px var(--margen) calc(20px + env(safe-area-inset-bottom, 0px)); isolation: isolate; }
-.hoja::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url(/img/papel.webp) 30% 20% / 1100px; box-shadow: inset 0 0 60px rgb(110 62 18 / 0.45); clip-path: var(--roto); }
-dialog { width: min(100% - 24px, 900px); max-height: calc(100dvh - 24px); padding: 26px 22px; border: 0; color: var(--tinta); --letra: var(--tinta); background: url(/img/papel.webp) 20% 60% / 1200px; box-shadow: inset 0 0 70px rgb(110 62 18 / 0.45), 0 30px 80px rgb(0 0 0 / 0.55); border-radius: 5px; overflow-y: auto; overscroll-behavior: contain; }
+.hoja::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--hoja-papel); box-shadow: inset 0 0 70px rgb(80 38 12 / 0.42); clip-path: var(--roto); }
+dialog { width: min(100% - 24px, 900px); max-height: calc(100dvh - 24px); padding: 26px 22px; border: 0; color: var(--tinta); --letra: var(--tinta); background: var(--hoja-papel); box-shadow: inset 0 0 80px rgb(80 38 12 / 0.42), 0 30px 80px rgb(0 0 0 / 0.55); border-radius: 5px; overflow-y: auto; overscroll-behavior: contain; }
 dialog::backdrop { background: rgb(22 9 3 / 0.72); }
 dialog[open] { animation: entra 0.34s var(--salida); }
 dialog[open]::backdrop { animation: oscurece 0.25s ease-out; }

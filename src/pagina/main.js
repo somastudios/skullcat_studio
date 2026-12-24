@@ -55,7 +55,8 @@ function ponTienda(t) {
   for (const m of app.modelos) if (!m.colores.includes(app.elegido[m.id])) app.elegido[m.id] = [NACE[m.id], m.diseno?.colores[0]].find((c) => m.colores.includes(c)) || m.colores[0]
   $('#dudas').innerHTML = (t.textos.dudas || []).map((q) => `<dt>${escapa(q.p)}</dt><dd>${escapa(q.r)}</dd>`).join('')
   const e = t.envio
-  $('#caja-dice').textContent = `Queda en ${t.tiempos.min} a ${t.tiempos.max} días hábiles. ${e.recoger !== false ? 'Pasas por ella, o te la mandamos' : 'Te la mandamos'} por ${pesos(e.centavos)}.`
+  const paga = e.recoger !== false && t.cobros.some((c) => c.forma === 'efectivo') // en efectivo solo se puede al recogerla
+  $('#caja-dice').textContent = `Lista en máximo ${t.tiempos.max} días hábiles. ${e.recoger !== false ? `Pasas por ella${paga ? ' y ahí la pagas' : ''}, o te la mandamos` : 'Te la mandamos'} por ${pesos(e.centavos)}.`
   const w = $('#wa')
   w.hidden = !t.negocio.whatsapp
   if (t.negocio.whatsapp) w.href = `https://wa.me/52${t.negocio.whatsapp}`
@@ -94,12 +95,13 @@ app.cuaderno = pide.has('sin3d') || pide.has('sinpapel') ? null : abreCuaderno($
   alPintar: sigueAlCuaderno,
 })
 ponTienda(cache && !EJEMPLO ? cache : DE_FABRICA)
-if (app.cuaderno) app.cuaderno.primera().then(() => raiz.classList.add('hay-cuaderno'))
+if (app.cuaderno) app.cuaderno.primera()
 else {
   // Sin tarjeta de video cada hoja es una foto y la tuya se dibuja a tinta. Se compra igual
   document.body.classList.add('sin-3d')
   const c = Object.assign(document.createElement('canvas'), { className: 'quieta', width: 720, height: 760 })
-  $('#zona').replaceWith(c)
+  $('#zona').before(c)
+  $('#zona').classList.add('hecha')
   trazaDibujo(c.getContext('2d'), app.mio, 360, 735, 640, { fina: 0.6, gruesa: 1.6 })
   $('#tuya-dice').textContent = 'Parte de esta y cámbiale lo que quieras.'
   $('#pie-antes').hidden = true
@@ -119,12 +121,12 @@ oye('motor', cargaGato)
 const foco = $('#foco')
 function acomodaFoco() {
   if (!app.cuaderno) return
-  const [x, y] = proyecta(0, 150)
-  const [x1] = proyecta(95, 150)
-  const [, y0] = proyecta(0, 280)
-  const [, y1] = proyecta(0, 20)
+  const P = (x, y) => proyecta(x, y, 0, app.cuaderno.base)
+  const [x] = P(0, 150)
+  const [x1] = P(95, 150)
+  const [, y0] = P(0, 280)
+  const [, y1] = P(0, 20)
   Object.assign(foco.style, { left: 2 * x - x1 + 'px', width: 2 * (x1 - x) + 'px', top: y0 + 'px', height: y1 - y0 + 'px' })
-  void y
 }
 foco.onclick = () => {
   vibra(12)
@@ -299,7 +301,7 @@ setTimeout(entra, 2500)
 oye('nacio', () => cuenta('dibuja'))
 guardate()
 window.demo = {
-  app, L, proyecta, repon, luz, irA, HOJAS, PUEBLO, rampa, aplica, ancha, traeMotor,
+  app, L, ponTienda, proyecta, repon, luz, irA, HOJAS, PUEBLO, rampa, aplica, ancha, traeMotor,
   ya() {
     app.cuaderno?.ya()
     app.escena?.ya()

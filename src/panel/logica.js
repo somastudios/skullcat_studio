@@ -194,6 +194,8 @@ export function hoy(b, ahora = new Date(), { historia = null } = {}) {
   const vuelve = b.pedidos.filter((p) => p.estado === 'entregado' && p.cliente.avisos && dias(p.entregado_en, ahora) > 80 && !yaSeDijo(p, 'regreso') && !b.pedidos.some((q) => q.cliente_id === p.cliente_id && new Date(q.creado_en) > new Date(p.entregado_en)))[0]
   if (vuelve) pon(20, 'avisa', { pedido: vuelve, manda: 'regreso' })
   if (historia !== L.fechaDe(ahora)) pon(24, 'historia', { id: 'hoy' })
+  // lo primero que pregunta quien va a comprar. Mientras no se escriba, la página no lo dice
+  if (b.yo?.rol === 'dueno' && !b.ajustes.textos?.trae) pon(58, 'trae', { id: 'trae' })
   // la base no guarda copias sola: una al mes, fuera de aquí
   const copia = b.ajustes.respaldo?.hecho || b.pedidos.at(-1)?.creado_en
   if (b.yo?.rol === 'dueno' && copia && dias(copia, ahora) > 30) pon(26, 'respaldo', { id: 'mes' })

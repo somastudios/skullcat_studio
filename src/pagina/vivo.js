@@ -35,6 +35,8 @@ const donde = () => (app.cuaderno ? { lado: app.cuaderno.lado, ...app.cuaderno.s
 
 /** La lámpara se ve nomás cuando su hoja ya está puesta. */
 export function sigueAlCuaderno(q) {
+  // la foto de arranque se queda hasta que el cuaderno de verdad ya tiene algo que enseñar
+  if (!sigueAlCuaderno.lista && app.cuaderno?.lista) raiz.classList.toggle('hay-cuaderno', (sigueAlCuaderno.lista = true))
   // lo escrito a lápiz sobre la hoja solo se ve cuando la hoja ya está puesta: si no, se queda flotando mientras voltea
   const quieta = Math.abs(q.pos - Math.round(q.pos)) < 0.045
   if (quieta !== sigueAlCuaderno.quieta) raiz.classList.toggle('asentada', (sigueAlCuaderno.quieta = quieta))
@@ -103,20 +105,20 @@ export function aSolas(si) {
 
 // Al llegar a una hoja de estas se pone su lámpara; al irse, se quita
 oye('cerca', async (id) => {
-  if (!enVivo(id) || app.modo === 'regalo') return
+  if (!enVivo(id) || app.modo !== 'normal') return
   if (id === 'tuya' && !app.dibujada) {
     if (viendo) quita()
     app.cuaderno?.preparaPueblo()
     return void setTimeout(traeMotor, 700) // cuando la hoja ya se asentó: abrirlo ocupa al celular un momento
   }
   const d = id === 'tuya' ? app.mio : disenoDe(id)
-  if (!d) return
+  if (!d) return void (viendo && quita()) // una que solo trae fotos: su hoja no enseña la de alguien más
   const e = await traeMotor()
   if (e && app.aqui === id && viendo !== d) await muestra(d)
 })
 oye('llega', (id) => {
   if (!enVivo(id) && viendo) quita()
-  if (app.apagado && id !== 'gato') luz(true)
+  if (app.apagado && id !== 'gato' && app.modo === 'normal') luz(true)
   if (id === 'gato') traeMotor().then((e) => {
     if (!e || app.aqui !== 'gato') return
     e.sitio(null)
