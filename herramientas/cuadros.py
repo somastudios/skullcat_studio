@@ -18,3 +18,18 @@ def montado(f):
         c = lee(g); h, w = c.shape[:2]; x, y = exacto(json.load(open(z))['rect'], a.shape[1], a.shape[0], w, h, g); m = np.zeros((h, w), np.float32); m[9:-9, 9:-9] = 1; m = cv2.GaussianBlur(m, (0, 0), 3.2)[..., None]
         a[y:y+h, x:x+w] = a[y:y+h, x:x+w] * (1 - m) + c * m
     return a
+def estela(lee, n, M, curva, obturador=.62, tomas=5):
+    """De `n` cuadros rendidos a `M` que ya traen la velocidad y la estela de una cámara de verdad. `curva(t)`: por dónde va, de 0 a 1.
+    Cada uno junta lo que pasó mientras el obturador estuvo abierto, y se junta en luz y no en pantalla: así lo claro deja más rastro que lo oscuro."""
+    cerca = {}
+    def en(i):
+        if i not in cerca:
+            for k in [k for k in cerca if abs(k - i) > 6]: cerca.pop(k)
+            cerca[i] = lee(i)
+        return cerca[i]
+    for j in range(M):
+        t = j / (M - 1); h = obturador / (M - 1) / 2; X = [t] if j in (0, M - 1) else [min(1, max(0, t + h * (2 * q / (tomas - 1) - 1))) for q in range(tomas)]; peso = {}
+        for x in X:
+            x = curva(x) * (n - 1); i = min(n - 1, int(x)); f = x - i; peso[i] = peso.get(i, 0) + 1 - f
+            if f > 1e-6: peso[min(n - 1, i + 1)] = peso.get(min(n - 1, i + 1), 0) + f
+        yield sum(en(i) * (w / len(X)) for i, w in sorted(peso.items()))

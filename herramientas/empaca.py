@@ -1,22 +1,25 @@
 """Empaca los cuadros del cuaderno para la web: de blender/cuadros a public/cuaderno.
 
-  python herramientas/empaca.py pasos --lado alta            los cambios de hoja, en AV1 y en H.264, más su tira de respaldo
+  python herramientas/empaca.py vueltas --lado alta          pasar la hoja, de ida y de regreso
   python herramientas/empaca.py quietas --lado alta          las hojas en reposo, con su profundidad y su versión ya pintada
   python herramientas/empaca.py pueblo | patas | apertura | dias
   python herramientas/empaca.py compartir                    las dos imágenes que salen al mandar una liga por WhatsApp
   … --solo portada-faro                                      nomás uno
 
-Cada cuadro se guarda en gris y en tres pedazos: arriba cuánta luz hay (T), abajo de quién es (u y v), a la mitad de tamaño.
+Cada cuadro se guarda en gris y en tres pedazos: cuánta luz hay (T), y de quién es (u y v) a la mitad de tamaño.
 Así ningún video le embarra los colores, y el color se pone en la página (ver blender/revelado.py y src/cuaderno/tinte.js).
+
+Lo que se mueve va a 60 cuadros por segundo, con su velocidad y su estela ya puestas: el teléfono nomás lo pasa de corrido, como un video.
+Uno de cada dos cuadros se puede brincar sin que los demás lo noten, para los aparatos que no alcanzan a leer 60.
 """
 import argparse, glob, json, os, subprocess, sys
 import cv2, numpy as np
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0] = [os.path.join(RAIZ, 'blender'), os.path.join(RAIZ, 'herramientas')]
 import revelado as rv
-from cuadros import montado, exacto, lee
+from cuadros import montado, exacto, lee, estela
 
-ap = argparse.ArgumentParser(); ap.add_argument('que'); ap.add_argument('--lado', default='alta'); ap.add_argument('--solo'); ap.add_argument('--cuadros', default=os.path.join(RAIZ, 'blender', 'cuadros')); ap.add_argument('--av1', type=int, default=34); ap.add_argument('--h264', type=int, default=25); ap.add_argument('--rapido', action='store_true', help='para probar: empaca en un momento y pesa más')
+ap = argparse.ArgumentParser(); ap.add_argument('que'); ap.add_argument('--lado', default='alta'); ap.add_argument('--solo'); ap.add_argument('--cuadros', default=os.path.join(RAIZ, 'blender', 'cuadros')); ap.add_argument('--h264', type=int, default=27); ap.add_argument('--rapido', action='store_true', help='para probar: empaca en un momento y pesa más')
 A = ap.parse_args(); DE = os.path.join(A.cuadros, A.lado); SALE = os.path.join(RAIZ, 'public', 'cuaderno', A.lado); os.makedirs(SALE, exist_ok=True)
 HOJAS = ['portada', 'faro', 'globos', 'fondo', 'volcan', 'azotea', 'blanca', 'caja']; COLOR = dict(portada='naranja', faro='rosa', globos='purpura', fondo='azul', volcan='naranja', azotea='blanco', blanca='blanco', caja='naranja')
 
@@ -48,34 +51,43 @@ def ocho(g, semilla=0):
 
 def empareja(G):
     """Si unos cuadros se rindieron con más muestras que sus vecinos, alternados titilan. A cada uno se le deja la nitidez de los de junto."""
-    h = G[0].shape[0] * 2 // 3; B = [cv2.GaussianBlur(g[:h], (0, 0), 1.5) for g in G]; E = np.array([np.abs(g[:h].astype(np.int16) - b).mean() for g, b in zip(G, B)]) + 1e-3
+    h, w = G[0].shape[0] - CARTA, G[0].shape[1] * 2 // 3; B = [cv2.GaussianBlur(g[:h, :w], (0, 0), 1.5) for g in G]; E = np.array([np.abs(g[:h, :w].astype(np.int16) - b).mean() for g, b in zip(G, B)]) + 1e-3
     for i in range(1, len(G) - 1):
-        if (E[i] - E[i - 1]) * (E[i] - E[i + 1]) > 0: k = np.clip((E[i - 1] + 2 * E[i] + E[i + 1]) / 4 / E[i], .8, 1.25); G[i][:h] = np.clip(B[i] + (G[i][:h].astype(np.float32) - B[i]) * k + .5, 0, 255)
+        if (E[i] - E[i - 1]) * (E[i] - E[i + 1]) > 0: k = np.clip((E[i - 1] + 2 * E[i] + E[i + 1]) / 4 / E[i], .8, 1.25); G[i][:h, :w] = np.clip(B[i] + (G[i][:h, :w].astype(np.float32) - B[i]) * k + .5, 0, 255)
     return G
 
 
-def cinta(nombre, cuadros, llave=60, fps=30, **mas):
-    """Escribe nombre.av1.mp4 y nombre.h264.mp4. Lo que la página necesita saber de más va en su comentario."""
-    h, w = cuadros[0].shape; h -= h % 2; w -= w % 2; crudo = b''.join(np.ascontiguousarray(c[:h, :w]).tobytes() for c in cuadros); pesos = {}
+CARTA = 16 # renglones de abajo con dieciséis grises que ya se saben: con ellos la página ve cómo lee los videos este aparato, y lo corrige
+CABEZA = 12 # los primeros cuadros van en su propio paquete: se dejan leídos desde antes, y son los que siguen al dedo
+def de_lado(a, w, h, foco=True):
+    """Un cuadro de cinta: T a la izquierda, u y v en una columna a la derecha y la carta abajo. Así acostado o parado cabe en 1080, que es lo que lee el chip de cualquier teléfono."""
+    a = cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA if a.shape[1] > w else cv2.INTER_CUBIC); g = tres(np.maximum(a, 0), foco=foco); T, uv = g[:h], g[h:]; m = w // 2
+    carta = (np.arange(w + m) * 16 // (w + m)) / 15
+    return np.concatenate([np.concatenate([T, np.concatenate([uv[:, :m], uv[:, m:]], 0)], 1), np.repeat(carta[None], CARTA, 0)], 0)
+MIDE = (720, 1440) if A.lado == 'alta' else (1280, 720)
+
+def escribe(nombre, cuadros, op, fps, mas):
+    h, w = cuadros[0].shape; h -= h % 2; w -= w % 2; r = os.path.join(SALE, nombre + '.mp4')
     base = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'gray', '-color_range', 'pc', '-s', f'{w}x{h}', '-r', str(fps), '-i', '-', '-vf', 'scale=in_range=pc:out_range=tv,format=yuv420p', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709']
-    for f in ('av1', 'h264'):
-        r = os.path.join(SALE, f'{nombre}.{f}.mp4')
-        if f == 'av1': op = ['-c:v', 'libsvtav1', '-preset', '9' if A.rapido else '3', '-crf', str(A.av1), '-g', str(llave), '-svtav1-params', 'tune=0:film-grain=0:enable-overlays=0:scd=0:fast-decode=1:lookahead=32']
-        else: op = ['-c:v', 'libx264', '-preset', 'veryfast' if A.rapido else 'veryslow', '-crf', str(A.h264), '-g', str(llave), '-bf', '0', '-refs', '3', '-tune', 'fastdecode', '-profile:v', 'high', '-x264-params', 'scenecut=0:deblock=0,0']
-        subprocess.run(base + op + ['-map_metadata', '-1', '-fflags', '+bitexact', '-metadata', 'comment=' + json.dumps(mas, separators=(',', ':')), '-movflags', '+faststart', r], input=crudo, check=True, stderr=subprocess.DEVNULL); pesos[f] = os.path.getsize(r) // 1024
-    return pesos
+    subprocess.run(base + ['-c:v', 'libx264', '-preset', 'veryfast' if A.rapido else 'veryslow', '-profile:v', 'high'] + op + ['-map_metadata', '-1', '-fflags', '+bitexact', '-metadata', 'comment=' + json.dumps(mas, separators=(',', ':')), '-movflags', '+faststart', r], input=b''.join(np.ascontiguousarray(c[:h, :w]).tobytes() for c in cuadros), check=True, stderr=subprocess.DEVNULL)
+    return os.path.getsize(r) // 1024
+def cinta(nombre, cuadros, cabeza=CABEZA, crf=None, **mas):
+    """Lo que se pasa de corrido a 60. Uno sí y uno no son cuadros de los que nadie depende."""
+    llaves = ['-force_key_frames', f'expr:eq(n,0)+eq(n,{cabeza})'] if cabeza else []
+    return escribe(nombre, cuadros, ['-level', '4.2', '-crf', str(crf or A.h264), '-x264-params', 'keyint=9999:min-keyint=1:scenecut=0:bframes=1:b-adapt=0:b-pyramid=none:ref=3:aq-mode=3:deblock=-1,-1'] + llaves, 60, dict(alto=MIDE[1], **mas))
+def vuelta_y_vuelta(nombre, cuadros, **mas):
+    """Lo que se repite solo mientras ves la hoja. Es chico y se guarda completo."""
+    return escribe(nombre, cuadros, ['-crf', '25', '-g', str(len(cuadros)), '-bf', '0', '-refs', '3', '-x264-params', 'scenecut=0:deblock=0,0'], 30, mas)
 def webp(ruta, g, q): cv2.imwrite(ruta, g, [cv2.IMWRITE_WEBP_QUALITY, q]); return os.path.getsize(ruta) // 1024
 
 
-if A.que == 'pasos':
+def con_el_dedo(x): return (1 - (1 - x) ** 2.1) * .55 + x * x * (3 - 2 * x) * .45 # sale con el dedo, corre y se asienta
+if A.que == 'vueltas':
     for a, b in zip(HOJAS, HOJAS[1:]):
         n = a + '-' + b; F = sorted(glob.glob(os.path.join(DE, n, '[0-9]*.png')))
-        if (A.solo and A.solo != n) or len(F) < 30: continue
-        if len(F) < 60: F = [f for f in F if int(os.path.basename(f)[:3]) % 2 == 0]
-        G = [tres(montado(f)) for f in F]; p = cinta(n, [ocho(g, i) for i, g in enumerate(G)])
-        # la tira: doce cuadros chiquitos en una sola foto, para lo que tarda la cinta en llegar y para quien no puede leerla
-        w, h = (288, 576) if A.lado == 'alta' else (512, 288); C = [cv2.resize(G[round(i * (len(G) - 1) / 11)], (w, h * 3 // 2), interpolation=cv2.INTER_AREA) for i in range(12)]
-        col = 6 if A.lado == 'alta' else 4; T = np.concatenate([np.concatenate(C[i:i+col], 1) for i in range(0, 12, col)], 0); print(A.lado, n, len(F), p, 'tira', webp(os.path.join(SALE, n + '.tira.webp'), ocho(T), 62), 'KB', flush=True)
+        if (A.solo and A.solo != n) or len(F) < 60: continue
+        for nombre, curva in ((n, con_el_dedo), (b + '-' + a, lambda x: 1 - con_el_dedo(x))):
+            print(A.lado, nombre, cinta(nombre, [ocho(de_lado(c, *MIDE), i) for i, c in enumerate(estela(lambda i: montado(F[i]), len(F), 60, curva))]), 'KB', flush=True)
 elif A.que == 'quietas':
     for i, n in enumerate(HOJAS):
         f = os.path.join(DE, 'quieta', '%03d.png' % i)
@@ -90,30 +102,32 @@ elif A.que == 'quietas':
         if os.path.exists(z): d = webp(os.path.join(SALE, n + '.fondo.webp'), cv2.resize(cv2.imread(z, 0), None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), 60)
         print(A.lado, n, 'quieta', k, 'KB, fondo', d, 'KB, foto', os.path.getsize(os.path.join(SALE, n + '.jpg')) // 1024, 'KB', flush=True)
 elif A.que == 'pueblo':
-    F = sorted(glob.glob(os.path.join(DE, 'pueblo', '[0-9]*.png'))); F = F if len(F) >= 40 else [f for f in F if int(os.path.basename(f)[:3]) % 2 == 0]; print(A.lado, 'pueblo', len(F), cinta('pueblo', [ocho(tres(lee(f)), i) for i, f in enumerate(F)])); q = os.path.join(DE, 'pueblo-quieto', '000.png')
+    F = sorted(glob.glob(os.path.join(DE, 'pueblo', '[0-9]*.png'))); print(A.lado, 'pueblo', len(F), cinta('pueblo', [ocho(de_lado(c, *MIDE), i) for i, c in enumerate(estela(lambda i: lee(F[i]), len(F), 78, lambda x: x))]), 'KB', flush=True); q = os.path.join(DE, 'pueblo-quieto', '000.png')
     if os.path.exists(q): print(A.lado, 'pueblo ya parado', webp(os.path.join(SALE, 'pueblo.webp'), ocho(tres(lee(q))), 80), 'KB')
 elif A.que == 'dias':
+    SEG, CAE = 1.8, 2.6 # cuánto tarda en entrar el sol y qué tan pronto se asienta. Son los mismos números de src/cuaderno/index.js
+    def sale_el_sol(x): return (1 - np.exp(-CAE * SEG * x)) / (1 - np.exp(-CAE * SEG))
     for i, n in enumerate(HOJAS[1:6] + ['pueblo']):
         if A.solo and A.solo != n: continue
         F = sorted(glob.glob(os.path.join(DE, 'dia-' + n, '[0-9]*.png'))); q = os.path.join(DE, 'dia-quieta', '%03d.png' % (i + 1)); k = 0
         if os.path.exists(q): k = webp(os.path.join(SALE, n + '.dia.webp'), ocho(tres(rv.de_dia(lee(q)), foco=False)), 78)
-        print(A.lado, n, 'de día', k, 'KB', len(F), cinta(n + '.dia', [ocho(tres(rv.de_dia(lee(f)), foco=False), 5) for f in F], llave=len(F)) if len(F) > 7 else '', flush=True)
+        print(A.lado, n, 'de día', k, 'KB', len(F), cinta(n + '.dia', [ocho(de_lado(rv.de_dia(c), *MIDE, foco=False), j) for j, c in enumerate(estela(lambda i: lee(F[i]), len(F), round(SEG * 60), sale_el_sol, obturador=1.6, tomas=9))]) if len(F) > 7 else '', flush=True)
 elif A.que == 'patas':
     for n in HOJAS:
         d = os.path.join(DE, 'pata-' + n); F = sorted(glob.glob(os.path.join(d, '[0-9]*.png')))
         if (A.solo and A.solo != n) or not F: continue
         dice = json.load(open(os.path.join(d, 'donde.json'))); W, H = (864, 1728) if A.lado == 'alta' else (1728, 972); h, w = cv2.imread(F[0], -1).shape[:2]; x0, y0 = exacto(dice['rect'], W, H, w, h, n)
-        w, h = w - w % 2, h - h % 2; print(A.lado, n, 'pata', len(F), cinta(n + '.pata', [ocho(tres(lee(f)[:h, :w]), 3) for f in F], llave=len(F), rect=[x0 / W, y0 / H, w / W, h / H], fps_=dice['fps']), flush=True)
+        w, h = w - w % 4, h - h % 4; print(A.lado, n, 'pata', len(F), vuelta_y_vuelta(n + '.pata', [ocho(tres(lee(f)[:h, :w]), 3) for f in F], rect=[x0 / W, y0 / H, w / W, h / H], fps_=dice['fps']), 'KB', flush=True)
 elif A.que == 'apertura':
-    d = os.path.join(DE, 'apertura'); F = sorted(glob.glob(os.path.join(d, '[0-9]*.png'))); N = [int(os.path.basename(f)[:3]) for f in F]; doble = len(F) > 200
-    if not doble: F = [f for f, n in zip(F, N) if n % 2 == 0]; N = [n for n in N if n % 2 == 0]
+    d = os.path.join(DE, 'apertura'); F = sorted(glob.glob(os.path.join(d, '[0-9]*.png'))); K = json.load(open(os.path.join(d, 'colores.json')))
     # cerrado, el cuaderno solo tiene la luna: se le sube la luz como lo haría el ojo, y al abrirse se le regresa
     def ojo(n): i = n / 2; return 5.0 if i < 26 else 1.0 if i < 76 else 1 + 4 * max(0, 1 - (i - 76) / 40)
-    def uno(f, n, i): a = montado(f); a[..., 2] *= ojo(n); return ocho(tres(a), i)
-    K = json.load(open(os.path.join(d, 'colores.json'))); G = empareja([uno(f, n, i) for i, (f, n) in enumerate(zip(F, N))])
-    def sale(nombre, G, N, llave, fps): print(A.lado, nombre, len(G), cinta(nombre, G, llave=llave, colores=[[next(i for i, n in enumerate(N) if n >= k), c] for k, c in K], fps_=fps), flush=True)
-    if doble: sale('apertura', G, N, 48, 48)
-    sale('apertura.24', G[::2] if doble else G, N[::2] if doble else N, 24, 24) # para quien no tiene chip de video: la mitad de cuadros que leer
+    def uno(n): a = montado(F[n]); a[..., 2] *= ojo(n); return a
+    G = empareja([ocho(de_lado(uno(n), *MIDE), n) for n in range(len(F))])
+    print(A.lado, 'apertura', len(G), cinta('apertura', G, cabeza=0, crf=24, colores=K), 'KB', flush=True)
+    # su primer cuadro, ya pintado: es lo que se ve desde el primer instante, mientras llega la película
+    x = rv.revela(rv.empaca(florece(ablanda(uno(0)))), 'naranja', 'sello', luna=.12); r = np.random.default_rng(1); x = np.clip(x + (r.random(x.shape) - .5) / 255, 0, 1); m = (720 if A.lado == 'alta' else 1440) / x.shape[1]
+    cv2.imwrite(os.path.join(SALE, 'apertura.jpg'), cv2.resize((x[..., ::-1] * 255 + .5).astype(np.uint8), None, fx=m, fy=m, interpolation=cv2.INTER_AREA if m < 1 else cv2.INTER_CUBIC), [cv2.IMWRITE_JPEG_QUALITY, 74, cv2.IMWRITE_JPEG_OPTIMIZE, 1, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
 elif A.que == 'compartir':
     def corta(a, color, sale, luna=.12):
         x = rv.revela(rv.empaca(florece(ablanda(a))), color, luna=luna); r = np.random.default_rng(1); x = np.clip(x + (r.random(x.shape) - .5) / 255, 0, 1); h, w = x.shape[:2]; k = 1200 / w
