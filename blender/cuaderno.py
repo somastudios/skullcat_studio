@@ -103,7 +103,7 @@ class Sol:
         # el rojo vivo también, en su canal
         N = self.L.mat.node_tree; quien = self.em.inputs[0].links[0].from_socket; mu = N.nodes.new('ShaderNodeVectorMath'); mu.operation = 'MULTIPLY'; bw = N.nodes.new('ShaderNodeRGBToBW'); N.links.new(quien, bw.inputs[0]); cx = N.nodes.new('ShaderNodeCombineXYZ')
         N.links.new(bw.outputs[0], cx.inputs[k]); N.links.new(cx.outputs[0], self.em.inputs[0])
-        self.cuerpo_ = [o for o in self.L.piezas if o.type == 'MESH']; self.A = self.L.A; self.alto = self.L.l['alto']
+        self.cuerpo_ = [o for o in self.L.piezas if o.type == 'MESH']; self.M0 = {o.name: o.matrix_basis.copy() for o in self.L.piezas if o.type in ('MESH', 'CURVE')}; self.A = self.L.A; self.alto = self.L.l['alto']
         p = self.L.luz.location.copy(); self.p_luz = p; self.p_cuerpo = self.L.cuerpo.location.copy()
     def corta(self, h):
         """La pared hasta donde va impresa. Se corta la malla, no el material: con muchas capas transparentes de canto salían rayas negras."""
@@ -128,7 +128,7 @@ class Sol:
                 t = suave(tramo(phi, 6, 30)); m = math.radians(phi + (90 - phi) * .5); rad = mezcla(3.1, 2.1, tramo(phi, 20, 80))
                 d = Vector((self.x, -rad * math.cos(m), rad * math.sin(m))); q = r.matrix_world.inverted()
                 L.luz.location = (self.p_luz).lerp(q @ d, t); L.cuerpo.location = (self.p_cuerpo).lerp(q @ d, t)
-            luz = (1 - suave(tramo(phi, 66, 87))) * mezcla(1, .55, tramo(phi, 30, 66)); hilo_ = 1.0
+            luz = (1 - suave(tramo(phi, 66, 87))) * mezcla(1, .55, tramo(phi, 30, 66)); hilo_ = suave(tramo(h, .45, .75)) # se apaga antes de quedar al aire: si no, parece una vela
         else:
             r.matrix_world = Matrix.Translation((self.x, -self.f, 0)) @ Matrix.Rotation(self.gira, 4, 'Z')
             L.luz.location = self.p_luz; L.cuerpo.location = self.p_cuerpo
@@ -139,8 +139,9 @@ class Sol:
         self.corta(h); pon(L.mat, corte=9.0 if h >= .999 else h + .006, caliente=(0.0 if h >= .999 or h <= 0 else 1.0) * (1 if modo != 'cierra' else .8))
         L.luz.data.energy = L.watts * luz * (1 if h > .3 or modo == 'cierra' else .6); L.cuerpo.data.energy = L.watts2 * luz * (mezcla(.25, 1, h) if modo != 'cierra' or phi < 6 else .8)
         self.mh.node_tree.nodes['foco'].outputs[0].default_value = 60 * hilo_
-        A0 = max(.02, tope(tan_(phi) * (self.f - .7) / self.A / self.escala)) if modo != 'cierra' else 1.0
-        for o in self.cuerpo_: o.hide_render = not ve or (o in L.hilos and h < .4 and modo != 'cierra')
+        A0 = max(.02, tope(tan_(phi) * (self.f - .7) / max(self.A, self.L.cy - .24) / self.escala)) if modo != 'cierra' else 1.0 # con todo y rosca, que es lo más alto
+        baja = 1 - suave(tramo(phi, 8, 17.5)) if modo == 'cierra' else 1 # la base se guarda en el papel, como todo lo demás
+        for o in self.cuerpo_: o.hide_render = not ve or (o in L.hilos and h < (.45 if modo == 'cierra' else .4)); o.matrix_basis = Matrix.Diagonal((1, 1, max(.01, baja), 1)) @ self.M0[o.name]
         if h <= .002: L.pantalla.hide_render = True # sin imprimir todavía no hay pared: transparente de canto dejaba rayas negras
         r.scale = (self.escala, self.escala, self.escala * (A0 if A0 < 1 else 1))
         return luz
