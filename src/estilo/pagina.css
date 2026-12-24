@@ -7,7 +7,7 @@
 @property --t4 { syntax: '<color>'; inherits: true; initial-value: #ffcf8e; }
 :root { --t1: #30180c; --t2: #8a3b14; --t3: #e0762a; --t4: #ffcf8e; --paso: 92svh; --hoja-arriba: 82px; }
 /* el cambio de tono se anima nomás donde se ve: puesto en la raíz, el navegador recalcula la página entera en cada cuadro */
-#pestanas, #notas, #nota-foco, .ficha.va .precio { transition: --t1 0.7s, --t2 0.7s, --t3 0.7s, --t4 0.7s; }
+#pestanas, .ficha.va .precio { transition: --t1 0.6s steps(12), --t2 0.6s steps(12), --t3 0.6s steps(12), --t4 0.6s steps(12); } /* de a poquitos: en un teléfono lento, cambiar todo esto en cada cuadro cuesta más que pintar la hoja */
 html, body { background: #0b0709; }
 @media (pointer: coarse) { html { scroll-snap-type: y proximity; } }
 #mesa { position: fixed; inset: 0 0 auto; height: 100svh; overflow: hidden; }
@@ -153,10 +153,11 @@ h1 { font-size: clamp(25px, 6.7vw, 40px); line-height: 1.04; max-width: 17em; }
 [data-va='portada'] #foco, [data-va='fuera'] #foco, [data-va='tuya'] #zona:not(.hecha) ~ #foco { pointer-events: none; }
 :root:not(.en-vivo) [data-va='tuya'] #foco { display: none; }
 .en-vivo #foco { cursor: grab; }
-#nota-foco { position: absolute; z-index: 1; margin-top: -2.35em; width: 3.6em; font: 400 31px/0.9 Mano, cursive; color: #1c0d07; text-shadow: 0 0 9px var(--t3), 0 0 3px var(--t3); transform: rotate(-7deg); opacity: 0; pointer-events: none; }
-#nota-foco::before { content: ''; filter: drop-shadow(0 0 3px var(--t3)); position: absolute; right: 100%; top: 15px; width: 34px; height: 26px; margin-right: 4px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 26' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M32 3C24 2 10 8 3 22M13 20L3 22.500 1.500 12'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 26' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M32 3C24 2 10 8 3 22M13 20L3 22.500 1.500 12'/%3E%3C/svg%3E") center / contain no-repeat; }
-[data-va='lamparas'] #nota-foco:not(.ya) { opacity: 0.86; transition: opacity 0.5s 1.4s, --t3 0.7s; }
-#nota-dia { position: absolute; z-index: 1; left: 8%; top: calc(var(--hoja-abajo) - 45px); font: 400 36px/1 Mano, cursive; white-space: nowrap; color: #1c0d07; transform: perspective(420px) rotateX(40deg) rotate(-1.5deg); opacity: 0; pointer-events: none; } /* escrita en el piso de la hoja, donde siempre hay papel limpio */
+:is(#nota-foco, #nota-dia) { position: absolute; z-index: 1; margin-top: -2.35em; width: 3.6em; font: 400 31px/0.9 Mano, cursive; color: #1c0d07; text-shadow: 0 0 9px var(--t3), 0 0 3px var(--t3); transform: rotate(-7deg); opacity: 0; pointer-events: none; }
+:is(#nota-foco, #nota-dia)::before { content: ''; filter: drop-shadow(0 0 3px var(--t3)); position: absolute; right: 100%; top: 15px; width: 34px; height: 26px; margin-right: 4px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 26' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M32 3C24 2 10 8 3 22M13 20L3 22.500 1.500 12'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 26' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M32 3C24 2 10 8 3 22M13 20L3 22.500 1.500 12'/%3E%3C/svg%3E") center / contain no-repeat; }
+[data-va='lamparas'] #nota-foco:not(.ya) { opacity: 0.86; transition: opacity 0.5s 1.4s; }
+#nota-dia { text-shadow: 0 0 9px var(--t4), 0 0 4px var(--t4), 0 0 2px var(--t4); }
+.de-dia #nota-foco { display: none; }
 .de-dia [data-va='lamparas'] #nota-dia { opacity: 0.8; transition: opacity 0.5s 0.9s; }
 .de-dia #pestanas a[aria-current] { box-shadow: inset 0 1px 0 rgb(255 250 235 / 0.6); }
 
@@ -403,8 +404,7 @@ html:has(#fotos[open]) .pie { visibility: hidden; } /* con la foto en grande, la
   .polaroid i { height: 24px; font-size: 23px; line-height: 24px; }
   #numeros svg { width: 24px; height: 31px; }
   .ficha .dice { font-size: 17.5px; min-height: 0; }
-  #nota-foco { font-size: 38px; }
-  #nota-dia { left: 55%; top: calc(var(--hoja-abajo) - 74px); font-size: 44px; }
+  :is(#nota-foco, #nota-dia) { font-size: 38px; }
   #pista { font-size: 38px; width: 140px; }
   #taller { left: auto; right: max(20px, 3vw); top: 4svh; bottom: 4svh; width: 440px; max-height: none; animation-name: entra-hoja; }
   @keyframes entra-hoja { from { transform: translateX(60px); opacity: 0; } }
@@ -420,7 +420,6 @@ html:has(#fotos[open]) .pie { visibility: hidden; } /* con la foto en grande, la
 /* el celular acostado: la mitad de alto */
 @media (min-aspect-ratio: 19/20) and (max-height: 519px) {
   .pie { bottom: 8px; width: min(100vw - 2 * max(20px, env(safe-area-inset-left, 0px)), 1180px); }
-  #nota-dia { display: none; } /* acostado, en el piso de la hoja ya van las fichas */
   #t-tuya.recado { max-width: 34vw; font-size: 25px; }
   #t-tuya:not(.recado) { font-size: 23px !important; }
   #pestanas a::after { inset: -10px -2px -11px; }

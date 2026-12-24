@@ -127,8 +127,8 @@ function acomodaFoco() {
   const [, y0] = P(0, 280)
   const [, y1] = P(0, 20)
   Object.assign(foco.style, { left: 2 * x - x1 + 'px', width: 2 * (x1 - x) + 'px', top: y0 + 'px', height: y1 - y0 + 'px' })
-  // la notita va arriba de la lámpara, nunca encima
-  $('#nota-foco').style.cssText = `left:min(${Math.round(x)}px + 0.5em, 100% - 4.1em);top:${Math.round(y0)}px`
+  // las notitas van arriba de la lámpara, nunca encima
+  for (const n of ['#nota-foco', '#nota-dia']) $(n).style.cssText = `left:min(${Math.round(x)}px + 0.5em, 100% - 4.1em);top:${Math.round(y0)}px`
 }
 const apagala = () => {
   vibra(12)
