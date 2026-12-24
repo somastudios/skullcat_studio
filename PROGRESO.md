@@ -11,7 +11,7 @@ La memoria del proyecto. Si una sesión se corta, la siguiente empieza aquí.
 - [x] Página: portada, las cinco, la tuya, taller, pedido, regalo, entre dos, en tu cuarto, el gato de luz
 - [x] Seguimiento del pedido, capa por capa
 - [x] Panel: hoy, pedidos, impresora, filamento, lámparas, clientes, dinero, el gato, contenido, cobros, ajustes, venta
-- [x] Base, permisos y funciones en el Supabase de Skullcat (nueve migraciones, cuatro funciones)
+- [x] Base, permisos y funciones en el Supabase de Skullcat (diez migraciones, cuatro funciones)
 - [x] De dónde llegan, ligas con nombre y letrero con QR
 - [x] Respaldo desde el panel y su camino de regreso
 - [x] Las letras chicas, la página que no existe, robots y mapa del sitio

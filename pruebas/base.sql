@@ -25,6 +25,10 @@ $$;
 -- prueba: la tienda se abre con cinco modelos y sin decir lo privado
 -- espera: 5|false
 select jsonb_array_length(t -> 'modelos') || '|' || (t::text ~ 'kiloFilamento|clave|012345678901234567') from public.tienda() t;
+-- prueba: si llega dañada, la página contesta lo mismo que las letras chicas
+-- espera: true
+select (public.tienda() -> 'textos' ->> 'dudas') like '%Te hacemos otra o te regresamos tu dinero, tú escoges.%';
+
 -- prueba: el gato arranca con las luces del estudio, en orden
 -- espera: 42|1|true
 select jsonb_array_length(g) || '|' || (g -> 0 ->> 'p') || '|' || (g -> 0 ->> 'e') from public.gato() g;

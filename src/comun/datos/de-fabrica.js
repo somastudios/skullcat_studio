@@ -17,7 +17,7 @@ export const AJUSTES = {
         { p: '¿Hacen envíos?', r: 'Sí, a todo México. De $1,000 para arriba el envío va gratis.' },
         { p: '¿Y si mi dibujo queda muy raro?', r: 'Se imprime raro. Si hace falta la hacemos en piezas y la armamos, la forma no se toca.' },
         { p: '¿Puedo cambiar mi pedido?', r: 'Sí, mientras no te la hayamos mandado. Entre más pronto nos escribas, mejor.' },
-        { p: '¿Y si algo llega dañado?', r: 'Mándanos una foto y lo arreglamos con la paquetería.' },
+        { p: '¿Y si algo llega dañado?', r: 'Te hacemos otra o te regresamos tu dinero, tú escoges. Mándanos una foto en cuanto la abras.' },
       ],
     },
   },
