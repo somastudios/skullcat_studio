@@ -141,6 +141,7 @@ class Sol:
         self.mh.node_tree.nodes['foco'].outputs[0].default_value = 60 * hilo_
         A0 = max(.02, tope(tan_(phi) * (self.f - .7) / self.A / self.escala)) if modo != 'cierra' else 1.0
         for o in self.cuerpo_: o.hide_render = not ve or (o in L.hilos and h < .4 and modo != 'cierra')
+        if h <= .002: L.pantalla.hide_render = True # sin imprimir todavía no hay pared: transparente de canto dejaba rayas negras
         r.scale = (self.escala, self.escala, self.escala * (A0 if A0 < 1 else 1))
         return luz
 def tan_(g): return math.tan(math.radians(min(g, 89.5)))
