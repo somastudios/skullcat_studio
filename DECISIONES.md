@@ -5,6 +5,7 @@ Lo difícil de cambiar o lo que sorprendería sin contexto. La más nueva, arrib
 | Fecha | Decisión | Por qué | Qué perdió |
 |---|---|---|---|
 | 24 dic 2026 | Al apagar la lámpara amanece, y se ve del color exacto de su muestra | Fue lo primero que reclamó una revisión de puras capturas, sin contexto: «no la vi apagada ni de día». Es la duda que detiene a quien compra | Un botón de «día y noche» aparte, o dejarla a oscuras con la pura luna |
+| 24 dic 2026 | La apertura va a 48 cuadros por segundo donde hay chip de video y a 24 donde no, y empieza con lo que va llegando aunque el servidor no diga cuánto pesa | A 48, un aparato sin chip se atrasa y se queda sin película. El propio archivo dice en su principio dónde acaba | Una sola versión para todos, o esperar a que baje completa |
 | 23 dic 2026 | El puente le pregunta al panel justo antes de arrancar la máquina, y si no le contestan que sí, no imprime | Laminar tarda minutos, y en ese rato alguien puede cancelar o irse la red | Confiar en la orden que ya había bajado |
 | 23 dic 2026 | Qué trae cada lámpara (material, foco, cable) lo escribe el estudio en el panel, y mientras no lo escriba la página no dice nada | Es lo primero que pregunta quien va a comprar, y aquí nadie lo sabía | Inventarlo |
 | 23 dic 2026 | Junto a cada lámpara rendida va su foto de verdad, en el color que escogiste si la hay, y si no, la página dice de qué color es | Lo rendido antoja y lo real convence. La foto que no es del color que pediste confunde | Puras imágenes de computadora, o las fotos en otra sección |

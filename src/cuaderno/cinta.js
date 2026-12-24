@@ -92,40 +92,57 @@ export function lee(buf) {
   return { codec, description, ancho: v.getUint16(video + 32), alto: v.getUint16(video + 34), n, trozos, ...mas }
 }
 
-/** Hasta dónde llega el índice del MP4, que viene al principio. Infinito si todavía no se alcanza a saber. */
-function finDelIndice(buf, n) {
-  const v = new DataView(buf)
+/** Cuánto mide el archivo completo. Lo dice él mismo: primero viene el índice y luego una sola caja con todos los cuadros. Cero si todavía no se alcanza a saber. */
+function cuantoMide(b, n) {
+  const v = new DataView(b.buffer)
   for (let p = 0; p + 8 <= n; ) {
     const mide = v.getUint32(p)
-    if (v.getUint32(p + 4) === 0x6d6f6f76) return p + mide // «moov»
+    if (v.getUint32(p + 4) === 0x6d646174) return p + mide // «mdat»
     if (mide < 8) break
     p += mide
   }
-  return Infinity
+  return 0
 }
 /** Baja una cinta y la entrega en cuanto se sabe qué trae: sus cuadros se van leyendo mientras llega lo demás, y la película no espera a bajar completa.
     `llegan()`: el último cuadro que ya está entero. `entera`: cuando acabó de bajar. */
 export async function baja(url, op) {
   const r = await fetch(url, op)
   if (!r.ok) throw new Error(`${url} ${r.status}`)
-  const total = +r.headers.get('content-length')
-  if (!total || !r.body?.getReader || r.headers.get('content-encoding')) {
+  const lector = r.body?.getReader?.()
+  if (!lector) {
     const f = lee(await r.arrayBuffer())
     return Object.assign(f, { llegan: () => f.n - 1, entera: Promise.resolve() })
   }
-  const buf = new ArrayBuffer(total)
-  const b = new Uint8Array(buf)
-  const lector = r.body.getReader()
+  let b = new Uint8Array(1 << 17)
   let n = 0
+  let total = 0
   const mas = async () => {
     const { done, value } = await lector.read()
-    if (done && n < total) throw new Error('La cinta llegó cortada')
-    if (!done) b.set(value, n)
-    n += value?.length || 0
-    return !done
+    if (done) {
+      if (!total || n < total) throw new Error('La cinta llegó cortada')
+      return false
+    }
+    if (total) { // ya hay lugar para todo, y los cuadros ya apuntan ahí: no se mueve
+      b.set(value.subarray(0, b.length - n), n)
+      n += value.length
+      return true
+    }
+    if (n + value.length > b.length) {
+      const q = new Uint8Array(Math.max(n + value.length, b.length * 2))
+      q.set(b)
+      b = q
+    }
+    b.set(value, n)
+    n += value.length
+    return true
   }
-  while (n < finDelIndice(buf, n) && (await mas())) ;
-  const f = lee(buf)
+  while (!(total = cuantoMide(b, n))) await mas()
+  if (total > b.length || total < b.length / 2) {
+    const q = new Uint8Array(Math.max(total, n))
+    q.set(b.subarray(0, n))
+    b = q
+  }
+  const f = lee(b.buffer)
   const fines = f.trozos.map((t) => t.data.byteOffset + t.data.byteLength)
   let van = 0
   f.llegan = () => {

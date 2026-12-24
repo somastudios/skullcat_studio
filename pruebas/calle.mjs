@@ -43,6 +43,21 @@ async function saltarColgada() {
   bien(await q.waitForFunction(() => document.querySelector('#intro').hidden && document.documentElement.classList.contains('hay-cuaderno'), null, { timeout: 9000 }).then(() => true, () => false), 'y si nadie toca nada, a los pocos segundos se entra solo')
   await cierra(q)
 }
+async function sinMedida() {
+  // un servidor que no dice cuánto mide el archivo: la apertura empieza con lo que va llegando
+  const { createServer } = await import('node:http')
+  const { readFile } = await import('node:fs/promises')
+  const s = createServer(async (q, r) => {
+    const de = await readFile(new URL('../public' + new URL(q.url, 'http://x').pathname, import.meta.url))
+    r.writeHead(200, { 'content-type': 'video/mp4', 'access-control-allow-origin': '*' })
+    for (let i = 0; i < de.length && !r.destroyed; i += 60000) (r.write(de.subarray(i, i + 60000)), await espera(400))
+    r.end()
+  }).listen(0)
+  const p = await abre('/?ejemplo&intro', undefined, { conApertura: true, listo: false, antes: (c) => c.route(/apertura\..*mp4/, (r) => r.fulfill({ status: 302, headers: { location: `http://localhost:${s.address().port}${new URL(r.request().url()).pathname}` } })) })
+  bien(await p.waitForFunction(() => document.documentElement.classList.contains('intro-corre'), null, { timeout: 3400 }).then(() => true, () => false), 'la apertura empieza aunque nadie diga cuánto pesa')
+  await cierra(p)
+  s.close()
+}
 async function sinLector() {
   // Safari de antes de iOS 16.4: no puede leer las cintas cuadro por cuadro
   const p = await abre('/?ejemplo', undefined, { antes: (c) => c.addInitScript(() => { delete window.VideoDecoder }) })
@@ -398,7 +413,7 @@ async function pocaMemoria() {
 }
 
 const solo = process.argv[2]
-const casos = { amanecer, sinAmanecer, amanecerQuieto, pocaMemoria, viajeConTiron, regaloSinMotor, girarAMedias, apagadas, soloFotos, sinPortada, sinTarjeta, saltarColgada, sinLector, dedo, gira, regresa, teclado, sinFotos, pierdeTarjeta }
+const casos = { sinMedida, amanecer, sinAmanecer, amanecerQuieto, pocaMemoria, viajeConTiron, regaloSinMotor, girarAMedias, apagadas, soloFotos, sinPortada, sinTarjeta, saltarColgada, sinLector, dedo, gira, regresa, teclado, sinFotos, pierdeTarjeta }
 for (const [n, f] of Object.entries(casos)) if (!solo || solo === n) await f().catch((e) => bien(false, `${n}: ${e.message.split('\n')[0]}`))
 bien(!fallas.length, 'sin errores' + (fallas.length ? ': ' + fallas[0] : ''))
 await b.close()

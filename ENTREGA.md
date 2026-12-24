@@ -54,7 +54,7 @@ Y lo que Shopify sí hacía, resuelto: clientes, pedidos, existencias, etiquetas
 |---|---|---|
 | El motor, el panel, la base, el respaldo y el servidor | `npm run pruebas` | 260 bien. 97 son de la base, entrando como cada tipo de usuario |
 | Que lo que se lee no tape la lámpara, en ocho pantallas | `pruebas/escenario.mjs` | 70 bien |
-| Lo que pasa en la calle: sin tarjeta de video, con poca memoria, si giras el celular, si no llega un archivo. Y que amanezca del color correcto | `pruebas/calle.mjs` | 53 bien |
+| Lo que pasa en la calle: sin tarjeta de video, con poca memoria, si giras el celular, si no llega un archivo. Y que amanezca del color correcto | `pruebas/calle.mjs` | 54 bien |
 | Escoger, dibujar, pedir y regalar | `pruebas/pagina.mjs` | 30 bien |
 | Teclado y lector de pantalla | `pruebas/accesible.mjs` | 14 bien |
 | Sin internet, después de la primera visita | `pruebas/sin-red.mjs` | 16 bien |
