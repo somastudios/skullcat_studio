@@ -84,7 +84,11 @@ elif A.que == 'patas':
     for n in HOJAS:
         d = os.path.join(DE, 'pata-' + n); F = sorted(glob.glob(os.path.join(d, '[0-9]*.png')))
         if (A.solo and A.solo != n) or not F: continue
-        rect = json.load(open(os.path.join(d, 'donde.json'))); print(A.lado, n, 'pata', len(F), cinta(n + '.pata', [ocho(tres(lee(f)), 3) for f in F], llave=len(F), rect=rect['rect'], fps_=rect['fps']), flush=True)
+        dice = json.load(open(os.path.join(d, 'donde.json'))); rx, ry, rw, rh = dice['rect']; W, H = (864, 1728) if A.lado == 'alta' else (1728, 972); h, w = cv2.imread(F[0], -1).shape[:2]
+        # Blender recorta en pixeles enteros: su lugar exacto sale de ahí y no de lo que se le pidió, o la orilla se nota
+        x0, x1, y0, y1 = [int(v + 1e-3) for v in (rx * W, (rx + rw) * W, (1 - ry - rh) * H, (1 - ry) * H)]
+        if (x1 - x0, y1 - y0) != (w, h): print('ojo:', n, 'mide', (w, h), 'y se esperaba', (x1 - x0, y1 - y0))
+        w, h = w - w % 2, h - h % 2; print(A.lado, n, 'pata', len(F), cinta(n + '.pata', [ocho(tres(lee(f)[:h, :w]), 3) for f in F], llave=len(F), rect=[x0 / W, (H - y1) / H, w / W, h / H], fps_=dice['fps']), flush=True)
 elif A.que == 'apertura':
     d = os.path.join(DE, 'apertura'); F = sorted(glob.glob(os.path.join(d, '[0-9]*.png'))); N = [int(os.path.basename(f)[:3]) for f in F]; doble = len(F) > 200
     if not doble: F = [f for f, n in zip(F, N) if n % 2 == 0]; N = [n for n in N if n % 2 == 0]
