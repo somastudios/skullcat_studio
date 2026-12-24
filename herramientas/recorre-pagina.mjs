@@ -60,7 +60,8 @@ const PARADAS = {
   gato: async () => { await baja('#gato', 1.5); await espera(2200) },
   llega: async () => { await baja('#llega'); await espera(600) },
   dudas: async () => { await baja('#dudas'); await espera(600) },
-  pie: async () => { await p.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })); await espera(600) },
+  pie: async () => { await p.evaluate(() => scrollBy({ top: document.querySelector('footer').getBoundingClientRect().bottom - innerHeight, behavior: 'instant' })); await espera(600) },
+  busca: async () => { await baja('footer'); await p.waitForFunction(() => demo.app.busca, null, { timeout: 15000 }); await p.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })); await espera(1200) },
   pedido: async () => { await hoja('mod-02'); await p.click('#mod-02 [data-compra]'); await p.waitForSelector('#pedido[open] form'); await espera(700) },
 }
 for (const k of solo ? solo.split(',') : Object.keys(PARADAS)) {

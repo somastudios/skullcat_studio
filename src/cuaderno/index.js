@@ -65,6 +65,8 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
   let cambio = null // { de, a, t, era }: la luz va por el cable
   let dedo = 0 // qué tanto la estás jalando, de 0 a 1
   let jalon = 0 // lo mismo, ya con tantito peso
+  let reposo = 0 // cuánto lleva quieta
+  let salio = false // ya fue a otra hoja: ya sabe cómo
 
   // ── Colores: de cada hoja, el de su lámpara y el que le deja al papel. Y de paso los que se están yendo ──
   const pixeles = new Uint8Array(256 * 4 * FILAS)
@@ -144,6 +146,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     if (quiere !== i) trae(HOJAS[quiere], 'high')
     if (!tiene(HOJAS[i])) return
     if (nacer !== null) trae('portada.sin')
+    if (nacer === -1 && fotos.has('faro')) return // mientras corre la apertura, el teléfono se dedica al video
     if (pueblo?.meta) trae('pueblo')
     if (dia?.meta) trae(CON_DIA[dia.i] + '.dia')
     const orden = HOJAS.map((_, k) => k).sort((a, b) => Math.abs(a - i - 0.1) - Math.abs(b - i - 0.1))
@@ -205,6 +208,8 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     const s = 1 - Math.exp(-dt * 16)
     jalon += (dedo - jalon) * s
     if (Math.abs(dedo - jalon) < 1e-3) jalon = dedo
+    reposo = cambio || jalon || nacer !== null ? 0 : reposo + dt
+    salio ||= Boolean(cambio)
     if (!cambio && quiere !== aqui) {
       if (quieto) {
         if (tiene(HOJAS[quiere])) aqui = quiere
@@ -334,6 +339,13 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     } else if (jalon > 0.01) {
       corre(camino(aqui), 0.02 + 0.16 * jalon, jalon * luces[aqui].v, 1)
       u.uPulso = fila(aqui)[0] + 0.001
+    } else if (!salio && !quieto && aqui === 0 && reposo > 2.6) {
+      // en la portada, cada tanto se le va un poquito de luz por el cable: así se ve por dónde sigue
+      const t = ((reposo - 2.6) % 5.4) / 1.1
+      if (t < 1) {
+        corre(camino(0), suave(t) * 1.06, 0.55 * Math.min(1, t * 7), 1)
+        u.uPulso = fila(0)[0] + 0.001
+      }
     }
     if (!quieto && !c && nacer === null) {
       const f = tiene(HOJAS[aqui] + '.fondo')

@@ -94,7 +94,8 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url)
   if (e.request.method !== 'GET' || u.origin !== self.location.origin || !u.pathname.startsWith(raiz)) return
   const ruta = u.pathname.slice(raiz.length)
-  if (ruta.endsWith('.mp4')) return // la apertura se ve una vez y se pide por pedazos: guardada, hay teléfonos que ya no la abren
+  // los videos se piden por pedazos: guardados, hay teléfonos que ya no los abren. Y la mesa del final pesa más que todo lo demás junto
+  if (/\.mp4$|^cuaderno\/mesa\//.test(ruta)) return
   if (ruta.startsWith('assets/')) e.respondWith(fijo(e))
   else if (/^(fuentes|img|fotos|cuaderno)\//.test(ruta)) e.respondWith(casiFijo(e))
   else if (e.request.mode === 'navigate' && /^(index\.html|letras\/(index\.html)?)?$/.test(ruta)) e.respondWith(hoja(e, u.origin + u.pathname))
