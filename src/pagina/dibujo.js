@@ -13,7 +13,7 @@ const zona = $('#zona')
 const tinta = $('#tinta')
 const cx = tinta.getContext('2d')
 const PIEL = { textura: 'tejida', densidad: 90, relieve: 1.2, pliegue: 1, base: 'cilindro' }
-const DICE = { titulo: 'Dibuja la tuya', abajo: 'Dibuja un solo lado, de abajo hacia arriba. La vuelta se la damos nosotros.' }
+const DICE = { titulo: 'Dibuja la tuya', abajo: 'Dibuja un solo lado, de abajo hacia arriba. Nosotros la giramos y sale completa.' }
 let tocada = false
 /** La hoja ya se acabó de voltear. */
 const puesta = () => raiz.classList.contains('asentada')

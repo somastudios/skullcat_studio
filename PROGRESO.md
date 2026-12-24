@@ -6,7 +6,7 @@ La memoria del proyecto. Si una sesión se corta, la siguiente empieza aquí.
 
 - [x] Motor: línea libre, planta desde arriba, cuatro colores, piezas, SK2, STL y 3MF. 330 formas por el laminador
 - [x] El cuaderno: ocho hojas de papel en Blender, de pie y acostadas, con sus cambios, sus ciclos de reposo y la apertura
-- [x] Su reproductor: color en vivo, encender y apagar, y tres respaldos (tira, foto, sin tarjeta de video)
+- [x] Su reproductor: color en vivo, apagar la lámpara y que amanezca, y tres respaldos (tira, foto, sin tarjeta de video)
 - [x] La lámpara en vivo sobre la hoja: la que dibujas y las que suba el estudio
 - [x] Página: portada, las cinco, la tuya, taller, pedido, regalo, entre dos, en tu cuarto, el gato de luz
 - [x] Seguimiento del pedido, capa por capa
@@ -46,9 +46,9 @@ El detalle y quién hace cada cosa: `ENTREGA.md`.
 | `node herramientas/fluidez.mjs` | Trabas y cuadros por segundo en el peor aparato que se puede imitar |
 | `node blender/exporta.mjs` | Lo que Blender necesita del motor. Va antes de rendir |
 | `python blender/rinde_cuaderno.py paso portada faro --prueba 0,30,60,90 --pasada 45` | Cuatro cuadros chicos de un cambio de hoja, para ver antes de rendir. Con `--ancha`, los de compu |
-| `python blender/rinde_cuaderno.py paso portada faro` | El cambio completo. También `quieta`, `fondo`, `pueblo`, `pata` y `apertura`. Si se corta, sigue donde iba |
+| `python blender/rinde_cuaderno.py paso portada faro` | El cambio completo. También `quieta`, `fondo`, `pueblo`, `pata`, `dia`, `dia-quieta` y `apertura`. Con `--lampara` o `--pedazo`, una segunda pasada de un solo pedazo que se monta al empacar. Si se corta, sigue donde iba |
 | `python herramientas/parpadeo.py blender/cuadros/alta/portada-faro` | Antes de empacar: dice si a algún cuadro se le borró un dibujo que sus vecinos sí traen |
-| `python herramientas/empaca.py pasos --lado alta` | De los cuadros a `public/cuaderno`. También `quietas`, `pueblo`, `patas` y `apertura` |
+| `python herramientas/empaca.py pasos --lado alta` | De los cuadros a `public/cuaderno`. También `quietas`, `pueblo`, `patas`, `dias` y `apertura` |
 | `?a-mano` en la dirección | La escena no se mueve sola: `demo.app.escena.cuadroManual(1/60, 10)` avanza diez cuadros |
 
 ## Para cambiar la base

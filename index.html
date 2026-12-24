@@ -66,7 +66,8 @@
   <!-- El cuaderno se queda quieto en la mesa: bajar voltea las hojas. Lo que se lee va en la orilla de abajo y nunca tapa la lámpara -->
   <div id="libro" data-va="portada"><i class="paso" aria-hidden="true"></i><div class="escenario">
     <button type="button" id="foco" aria-pressed="true"><span>Apagar la lámpara</span></button>
-    <p id="nota-foco" aria-hidden="true">tócala</p>
+    <p id="nota-foco" aria-hidden="true">tócala y amanece</p>
+    <p id="nota-dia" aria-hidden="true">así se ve apagada</p>
 
     <section class="pagina" id="portada" aria-labelledby="titulo"><div class="pie">
       <h1 id="titulo">Lámparas impresas en 3D, hechas en Ciudad Guzmán</h1>
@@ -81,9 +82,9 @@
       </div>
       <div class="pie">
         <div class="que"><h2 id="t-tuya">Dibuja la tuya</h2>
-          <p id="tuya-dice" class="dice">Dibuja un solo lado, de abajo hacia arriba. La vuelta se la damos nosotros.</p></div>
+          <p id="tuya-dice" class="dice">Dibuja un solo lado, de abajo hacia arriba. Nosotros la giramos y sale completa.</p></div>
         <p class="precio" id="tuya-precio"></p>
-        <div class="fila" id="pie-antes"><button class="raya" type="button" data-dado>Una al azar</button><button class="raya" type="button" data-voz>Con mi voz</button></div>
+        <div class="fila" id="pie-antes"><button class="raya" type="button" data-dado>Una al azar</button><button class="raya" type="button" data-voz>Cantarla</button></div>
         <div class="fila" id="pie-despues" hidden><button class="sello" type="button" data-pedir>La quiero</button><button class="raya" type="button" id="ajusta" aria-controls="taller" aria-expanded="false">Cambiarle algo</button><button class="liga" type="button" id="otra">Dibujar otra</button></div>
       </div>
     </section>
@@ -107,8 +108,8 @@
         <button role="tab" id="l-alto" aria-controls="p-alto" aria-selected="false" tabindex="-1">Tamaño</button>
       </div>
       <div role="tabpanel" id="p-linea" aria-labelledby="l-linea">
-        <div class="fila"><button class="raya chica" type="button" id="redibuja">Dibujar otra</button><button class="raya chica" type="button" data-voz>Con mi voz</button><button class="raya chica" type="button" data-dado>Una al azar</button></div>
-        <p class="etiqueta">O empieza desde una nuestra</p>
+        <div class="fila"><button class="raya chica" type="button" id="redibuja">Dibujar otra</button><button class="raya chica" type="button" data-voz>Cantarla</button><button class="raya chica" type="button" data-dado>Una al azar</button></div>
+        <p class="etiqueta">O empieza con una de las nuestras</p>
         <div class="miniaturas" id="miniaturas"></div>
       </div>
       <div role="tabpanel" id="p-arriba" aria-labelledby="l-arriba" hidden>
@@ -125,7 +126,7 @@
       <div role="tabpanel" id="p-color" aria-labelledby="l-color" hidden>
         <div class="franjas" id="franjas" role="group" aria-label="Colores de tu lámpara, de abajo hacia arriba"></div>
         <div class="tintas" id="colores" role="radiogroup" aria-label="Color"></div>
-        <p class="cual" id="cual-color"></p>
+        <div class="fila junta"><p class="cual" id="cual-color"></p><button class="liga" type="button" id="apagarla" aria-pressed="false">Verla apagada</button></div>
         <label class="interruptor" id="mezcla-si" hidden><input type="checkbox" role="switch" id="mezcla"><span>Mezclar los dos colores</span></label>
       </div>
       <div role="tabpanel" id="p-alto" aria-labelledby="l-alto" hidden>
@@ -147,7 +148,7 @@
   <section id="gato" data-escena="gato" aria-labelledby="t-gato">
     <div class="cielo">
       <div class="gato-dice">
-        <h2 id="t-gato" >Cada lámpara le prende una luz al gato</h2>
+        <h2 id="t-gato" >Cada luz es una lámpara</h2>
         <p id="gato-van"></p>
         <div class="fila"><button class="sello" type="button" id="poner-mia">Poner la mía</button><button class="raya" type="button" id="recorrer">Ver las que hay</button></div>
       </div>
@@ -174,7 +175,7 @@
 
 <dialog id="voz" aria-labelledby="t-voz">
   <button class="cierra" type="button" aria-label="Cerrar" data-cierra>×</button>
-  <h2 id="t-voz" tabindex="-1" autofocus>Una voz también sirve.</h2>
+  <h2 id="t-voz" tabindex="-1" autofocus>Canta, grita o di algo</h2>
   <p>El volumen dibuja la silueta y el tono decide cuántos lados tiene.</p>
   <canvas id="onda-voz" width="640" height="150" aria-hidden="true"></canvas>
   <p id="voz-dice" role="status"></p>

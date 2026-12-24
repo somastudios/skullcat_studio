@@ -46,6 +46,30 @@ export const COMUN = /* glsl */ `
   const vec3 TINTA = vec3(.026, .011, .007);
   float tinta(float d, float grueso, float aa) { return grueso <= .001 ? 0. : 1. - smoothstep(grueso - aa * .6, grueso + aa * .6, d); }`
 
+// Sobre el cuaderno, de día: el sol entra por la misma ventana con que se rindieron las hojas (Dia, en blender/rinde_cuaderno.py),
+// así que a la lámpara le caen encima las mismas sombras que al papel de junto.
+export const VENTANA = /* glsl */ `
+  uniform vec4 uAstro; // hacia dónde está el sol, y cuánto alumbra
+  uniform float uCielo; // cuánto alumbra lo demás
+  uniform vec3 uVentana[3]; // su centro, su derecha y su arriba
+  uniform vec4 uVano; // medio ancho, medio alto, medio grueso de sus palos, y a qué distancia del centro están los de pie
+  uniform vec2 uVano2; // a qué altura va el acostado, y qué tan suave es la orilla de la sombra
+  float ventana(vec3 P) {
+    vec3 n = cross(uVentana[1], uVentana[2]), q = P - uVentana[0]; q -= uAstro.xyz * (dot(q, n) / dot(uAstro.xyz, n));
+    float x = abs(dot(q, uVentana[1])), y = dot(q, uVentana[2]), s = uVano2.y;
+    return smoothstep(-s, s, uVano.x - x) * smoothstep(-s, s, uVano.y - abs(y)) * smoothstep(-s, s, abs(x - uVano.w) - uVano.z) * smoothstep(-s, s, abs(y - uVano2.x) - uVano.z);
+  }
+  // de cómo se ve a cuánta luz es, para sumarla antes de aPantalla()
+  vec3 deVista(vec3 c) { return -log(1. - min(c, vec3(.985))) / 1.12; }`
+// Su sombra: la misma malla, aplastada contra la mesa (uPlano 0) o contra la pared (1), que es donde el papel se dobla
+export const CAE = /* glsl */ `
+  uniform vec4 uAstro; uniform float uFondoZ, uPlano; varying float vFuera;
+  vec4 cae(inout vec3 P) {
+    vec3 S = uAstro.xyz;
+    if (uPlano < .5) { P -= S * (P.y / S.y); vFuera = P.z - uFondoZ; } else { P -= S * ((P.z - uFondoZ) / S.z); vFuera = P.y; }
+    return projectionMatrix * viewMatrix * vec4(P, 1.);
+  }`
+
 // La misma piel que motor/lampara.js. t: densidad, milímetros de la línea, relieve en mm, tipo.
 export const PIEL = /* glsl */ `
   const float TAU = 6.2831853;
@@ -73,6 +97,9 @@ export const PANTALLA_V = /* glsl */ `
   varying vec2 vUv;
   varying float vH, vPieza, vM;
   ${PIEL}
+  #ifdef SOMBRA
+  ${CAE}
+  #endif
   const ivec2 T = ivec2(COLUMNAS, RENGLONES);
   vec4 lee(sampler2D t, vec2 q) {
     vec2 g = vec2(q.x * float(T.x), q.y * float(T.y - 1));
@@ -101,7 +128,31 @@ export const PANTALLA_V = /* glsl */ `
     vUv = q; vM = m;
     vec4 w = modelMatrix * vec4(p, 1.);
     vP = w.xyz; vN = mat3(modelMatrix) * n;
+    #ifdef SOMBRA
+    gl_Position = cae(vP);
+    #else
     gl_Position = projectionMatrix * viewMatrix * w;
+    #endif
+  }`
+/** Lo que tapa la lámpara: ahí el papel se queda sin sol, y el plástico lo pinta tantito. */
+export const SOMBRA_F = /* glsl */ `
+  precision highp float; varying vec3 vP; varying float vFuera;
+  ${VENTANA}
+  uniform vec3 uTinta; uniform float uHondo, uHoja; // uHoja: medio ancho del papel
+  // la base negra ya viene en la foto y está enfrente: ahí no se pinta
+  float libre(vec3 P) {
+    vec3 d = P - cameraPosition; vec2 a = (cameraPosition + d * clamp((.34 - cameraPosition.y) / d.y, 0., 1.)).xz, s = P.xz - a;
+    float r = length(a + s * clamp(-dot(a, s) / max(dot(s, s), 1e-6), 0., 1.)); return smoothstep(.62, .62 + fwidth(r) * 1.5, r);
+  }
+  #ifdef SOMBRA_PANTALLA
+  varying float vH; uniform float uImpreso;
+  #endif
+  void main() {
+    if (vFuera < 0.) discard;
+    #ifdef SOMBRA_PANTALLA
+    if (vH > uImpreso) discard;
+    #endif
+    float a = ventana(vP) * uAstro.w * uHondo * libre(vP) * smoothstep(uHoja, uHoja - .03, abs(vP.x)); gl_FragColor = vec4(uTinta * a, a);
   }`
 
 export const PANTALLA_F = /* glsl */ `
@@ -113,6 +164,7 @@ export const PANTALLA_F = /* glsl */ `
   uniform vec4 uTexA, uTexB;
   uniform sampler2D uTintesA, uTintesB; // renglones: plástico, luz y orilla, a lo alto de la lámpara
   uniform float uImpreso, uHervor, uAbre;
+  ${VENTANA}
   ${PIEL}
   vec3 tinte(float fila) {
     vec2 q = vec2(vH, (fila + .5) / 3.);
@@ -211,6 +263,13 @@ export const PANTALLA_F = /* glsl */ `
     // sobre el cuaderno entra la luna por la ventana: a la que está apagada le saca su filo
     float deLuna = max(dot(N * ladoN, normalize(vec3(-.60, .66, .45))), 0.);
     c += (plast * .7 + .12) * vec3(.15, .22, .50) * (deLuna * .34 + pow(1. - nv, 3.) * .20) * (1. - adentro * .7) * uLuna * (1. - .86 * LUZ);
+    // y de día, el sol: de frente le pega, y por atrás la cruza
+    if (uCielo > .001) {
+      float v = uAstro.w > .001 ? ventana(vP) * uAstro.w : 0., s = dot(N * ladoN, uAstro.xyz);
+      vec3 d = plast * (uCielo * (.36 + .12 * N.y * ladoN) + v * (max(s, 0.) * .76 + max(-s, 0.) * .30 + .05) * vec3(1., .97, .90)) * (1. - .22 * adentro);
+      d += v * pow(max(dot(N * ladoN, normalize(V + uAstro.xyz)), 0.), 40.) * .22 * (1. - adentro);
+      c += deVista(d * (1. - .10 * nc * (.5 + .5 * cos(vH * 900. * TAU))));
+    }
     // la última capa todavía está caliente
     float frente = smoothstep(.022, 0., uImpreso - vH) * step(uImpreso, .999), tibio = smoothstep(.16, 0., uImpreso - vH) * step(uImpreso, .999);
     // y cuando una lámpara se vuelve otra, un anillo al rojo va subiendo por donde cambia
@@ -342,13 +401,24 @@ export const PAPEL_F = /* glsl */ `
 // ── Bases, cable y poste ──
 export const OSCURO_V = /* glsl */ `
   varying vec3 vP, vN;
-  void main() { vec4 p = modelMatrix * vec4(position, 1.); vP = p.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * p; }`
+  #ifdef SOMBRA
+  ${CAE}
+  #endif
+  void main() {
+    vec4 p = modelMatrix * vec4(position, 1.); vP = p.xyz; vN = mat3(modelMatrix) * normal;
+    #ifdef SOMBRA
+    gl_Position = cae(vP);
+    #else
+    gl_Position = projectionMatrix * viewMatrix * p;
+    #endif
+  }`
 export const OSCURO_F = /* glsl */ `
   ${COMUN}
   varying vec3 vP, vN;
   uniform vec4 uEmite[5];
   uniform vec4 uCuerpo;
   uniform float uDesnudo, uRebote; // uRebote: en la película horizontal hay más mesa enfrente y le regresa más luz
+  ${VENTANA}
   void main() {
     onda();
     vec3 N = normalize(vN), V = normalize(cameraPosition - vP), S = normalize(vec3(-.52, .74, .62));
@@ -375,6 +445,10 @@ export const OSCURO_F = /* glsl */ `
       noche = mix(noche, pelon * mix(1., .16, smoothstep(1.02, 1.15, r)), uDesnudo); // más allá de la base solo queda el cable
     }
     vec3 luna = vec3(.15, .22, .50) * (max(dot(N, normalize(vec3(-.60, .66, .45))), 0.) * .034 + pow(1. - nv, 3.) * .022) * uLuna * (1. - .8 * LUZ);
+    if (uCielo > .001) {
+      float v = uAstro.w > .001 ? ventana(vP) * uAstro.w : 0.;
+      luna += deVista(vec3(.017, .014, .012) * (uCielo * .7 + v * max(dot(N, uAstro.xyz), 0.) * 1.5) + v * pow(max(dot(N, normalize(V + uAstro.xyz)), 0.), 16.) * vec3(.10, .075, .05) + uCielo * vec3(.020, .021, .026) * pow(1. - nv, 3.));
+    }
     gl_FragColor = vec4(conOrilla(mix(aPantalla(noche * LUZ + luna + vec3(.0016) * (1. - .96 * uDesnudo * LUZ)), pow(dia, vec3(.4545)), DIA)), 1.);
   }`
 

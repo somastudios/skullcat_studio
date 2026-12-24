@@ -75,7 +75,7 @@ export function parteDe(d, { nombre = '', padre = null, mueve = true } = {}) {
 export function pintaDe(id, { ya = false } = {}) {
   const h = hojaDe(id)
   if (h === undefined || enVivo(id)) return
-  app.cuaderno?.color(h, rampa(app.elegido[id]), { ya })
+  app.cuaderno?.color(h, rampa(app.elegido[id]), { ya, muestra: plastico(app.elegido[id]) })
 }
 
 document.addEventListener('click', (e) => {

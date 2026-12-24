@@ -62,6 +62,8 @@ El guía es un gato de cartulina negra. Su cabeza es el sello: la calavera solo 
 
 Se rinde una sola vez con tres luces de colores puros: la lámpara que se va en rojo, la que llega en verde y la luna en azul, sobre papel gris. Cada canal es una luz. En la página cada una se tiñe con la rampa del plástico que escogiste, así que el mundo entero cambia de color en vivo y sigue siendo un render.
 
+De día las mismas tres luces dicen otra cosa: el sol en el papel, el cielo en el papel, y lo que pasó por el plástico. La lámpara apagada toma el color exacto de su muestra y lo derrama en su propia sombra.
+
 ## Rondas de pulido
 
 Ocho rondas, una por tema. De cada una, los defectos más graves y cómo quedaron.
@@ -140,7 +142,17 @@ Ocho rondas, una por tema. De cada una, los defectos más graves y cómo quedaro
 
 **8. Ojos frescos**
 
-Dos revisiones sin explicarles nada. Quien solo vio capturas le puso 7 y dijo por qué no compraba. Quien solo leyó código encontró 16 fallas; la peor, que una impresión cancelada mientras se laminaba arrancaba de todos modos. Todas quedaron, cada una con su prueba.
+Tres revisiones sin explicarles nada. Quien solo leyó código encontró 16 fallas; la peor, que una impresión cancelada mientras se laminaba arrancaba de todos modos. Todas quedaron, cada una con su prueba. Los dos que solo vieron capturas le pusieron 7 y dijeron por qué no comprarían. Lo del segundo:
+
+| Qué dijo | Cómo quedó |
+|---|---|
+| «No la vi apagada ni de día» | Al apagarla amanece: entra el sol por la ventana y se ve de qué color es su plástico |
+| En SKULLCAT se perdían las dos L | La base de la lámpara les tapaba la luz. Llevan su propio foquito escondido, que solo las alumbra a ellas |
+| Decía «Blanco» y se veía amarilla | Se corrigió la luz del blanco |
+| Parecía que la página ignoraba tu dibujo | La indicación va más grande y donde empieza la línea |
+| «La vuelta se la damos nosotros» no se entiende | «Nosotros la giramos y sale completa» |
+
+De paso salió otro: a la lámpara dibujada la rodeaba un halo de neón. Sobre el papel la luz ahora se derrama menos.
 
 ## Lo que se probó y no
 

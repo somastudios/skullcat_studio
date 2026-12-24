@@ -141,6 +141,12 @@ export const suena = {
     })
     motor = { a, o }
   },
+  /** Al apagar la lámpara amanece: dos pajaritos, uno cerca y otro lejos. */
+  amanece() {
+    if (ctx?.state !== 'running') return
+    const x = 0.92 + Math.random() * 0.16
+    for (const [t, hz, baja, g] of [[0.55, 3300, 1.32, 0.012], [0.66, 4100, 0.8, 0.011], [0.76, 3500, 1.28, 0.012], [1.25, 2700, 1.4, 0.005], [1.36, 3500, 0.78, 0.005], [1.62, 3400, 1.3, 0.009], [1.72, 4200, 0.76, 0.009]]) golpe({ t, hz: hz * x, baja, g, dura: 0.075, tipo: 'sine' })
+  },
   /** Una nota que sube, para cuando se prende una luz en el gato. */
   luz(n = 0) {
     if (!abre()) return

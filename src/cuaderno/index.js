@@ -3,15 +3,18 @@
    Se rindió una sola vez en Blender con tres luces sin color: la lámpara que se va, la que llega y la luna. Aquí se escoge qué cuadro va y
    se le pone color. `pos` es en qué hoja vas: 2 es la hoja 2 quieta, 2.5 es la hoja 2 a medio voltear. */
 import { baja, corre, formato } from './cinta.js'
-import { RAMPAS, renglon } from './tinte.js'
-import { vidrio } from './vidrio.js'
+import { DIA, RAMPAS, SOMBRA, plastico, renglon } from './tinte.js'
+import { FILAS, vidrio } from './vidrio.js'
 
 export const HOJAS = ['portada', 'faro', 'globos', 'fondo', 'volcan', 'azotea', 'blanca', 'caja']
 /** Dónde está el foco en cada hoja, de 0 a 1 en la foto: de ahí sale la luz nueva al cambiar de color. */
 const SOL = { alta: [0.5, 0.485], ancha: [0.5, 0.52] }
 /** Lo que mide la hoja adentro de la foto: su orilla de arriba y la de abajo. */
 export const HOJA = { alta: [0.105, 0.791], ancha: [0.075, 0.916] }
+/** Las hojas que tienen día: al apagar su lámpara entra el sol. */
+const CON_DIA = [null, 'faro', 'globos', 'fondo', 'volcan', 'azotea', 'pueblo', null]
 
+const DE_NOCHE = { cielo: 0, sol: 0, cinta: undefined, lleva: 0 }
 const tope = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 const suave = (x) => x * x * (3 - 2 * x)
 
@@ -43,8 +46,8 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
   let pide = () => {}
 
   // ── Colores: cada hoja tiene el suyo, y el que se está yendo ──
-  const pixeles = new Uint8Array(256 * 4 * 16)
-  const filas = HOJAS.map((_, i) => ({ id: null, ahora: i, onda: 0 }))
+  const pixeles = new Uint8Array(256 * 4 * FILAS)
+  const filas = HOJAS.map((_, i) => ({ id: null, ahora: i, onda: 0, plastico: '#d8cfc0' }))
   let rampas
   // siete renglones de paso para los colores que se van; el 15 es la luna
   let libre = 0
@@ -53,6 +56,8 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     if (rampas) v.fila(rampas, y, pixeles.subarray(y * 1024, y * 1024 + 1024))
   }
   pon(15, RAMPAS.luna)
+  pon(16, DIA)
+  pon(17, SOMBRA)
 
   // ── Lo que ya llegó ──
   let quietas = [] // { t, fondo, pata }
@@ -62,6 +67,8 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
   let pueblo = null // { p, meta }
   let aldea = null // el pueblo ya parado, en una foto más fina que su cinta: ahí se queda de fondo de tu lámpara
   let peli = null
+  const claros = new Map() // las hojas de día que ya están aquí: { t }
+  let dia = null // { i, meta, cielo, sol, imprime, cinta }: qué tan claro está y por dónde va el sol, de 0 a 1. `cinta`: si se va a ver caminar
 
   // Lo que no llegó se vuelve a pedir, cada vez con más calma: a los 2 segundos, a los 4, a los 8…
   const fallo = new Map()
@@ -183,6 +190,34 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     })
   }
 
+  /** La hoja de día: su foto fina y, si el aparato puede, el sol moviéndose. */
+  function pideDia(i) {
+    const n = CON_DIA[i]
+    if (!n) return
+    if (!claros.has(i) && yaToca(n + '.dia.webp')) {
+      const q = { t: null }
+      claros.set(i, q)
+      foto(n + '.dia.webp').then((r) => {
+        if (claros.get(i) !== q) return r && v.suelta(r.t)
+        q.t = r?.t
+        sucio = true
+        pide()
+      }).catch(() => {
+        falla(n + '.dia.webp')
+        if (claros.get(i) === q) claros.delete(i)
+      })
+    }
+    if (!quieto && !medida) pideRollo(n + '.dia', i)
+  }
+  const alba = () => rollos.find((r) => r.nombre === CON_DIA[dia.i] + '.dia')
+  /** Con qué amanece: con el sol caminando si ya llegó o está por llegar, y si no, con la pura foto. Se decide una vez: a medio camino el sol no puede brincar. */
+  function decide(dt) {
+    dia.lleva += dt
+    const r = alba()
+    if (r?.listo) dia.cinta = true
+    else if (claros.get(dia.i)?.t && (quieto || medida || !r || r.rota || dia.lleva > 1.4)) dia.cinta = false
+  }
+
   /** Qué se va necesitando según en qué hoja vas. Lo de enfrente primero, luego lo de atrás. */
   function surte() {
     if (oculta || peli) return
@@ -204,12 +239,16 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     for (const r of [...rollos]) {
       if (r.nombre.includes('-') && !quiero.includes(r.nombre) && rollos.filter((x) => x.nombre.includes('-')).length >= caben) suelta(r)
       else if (r.nombre.endsWith('.pata') && Math.abs(r.hoja - pos) > 1.6) suelta(r)
+      else if (r.nombre.endsWith('.dia') && Math.abs(r.hoja - pos) > 0.9) suelta(r)
     }
+    for (const [k, q] of claros) if (Math.abs(k - pos) > 0.9) (v.suelta(q.t), claros.delete(k))
     const espera = rollos.find((r) => r.nombre.includes('-') && !r.listo && !r.rota)
     const falta = medida ? null : quiero.find((n) => !rollos.some((r) => r.nombre === n))
     // una a la vez: la que estás viendo no compite con la que sigue
     if (falta && (!espera || falta === quiero[0])) pideRollo(falta, HOJAS.indexOf(falta.split('-')[0]))
     for (const r of rollos) if (r.rota && !r.anillo && yaToca(r.nombre)) return void pideRollo(r.nombre, r.hoja)
+    // y cuando te quedas en una hoja, su día: así amanece en cuanto la apagas
+    if (dia?.meta || (!medida && !espera && Math.abs(pos - i) < 0.01 && Math.abs(meta - i) < 0.01 && rollos.some((r) => r.nombre === quiero[0] && r.listo) && (i !== 6 || pueblo?.p === 1))) pideDia(dia?.meta ? dia.i : i)
     for (const k of [i + va, i - va]) if (HOJAS[k]) pideQuieta(k)
     quietas.forEach((q, k) => {
       if (q?.t && Math.abs(k - pos) > 2.6) {
@@ -257,6 +296,9 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
       tiras.forEach((q) => q && v.suelta(q.t))
       v.suelta(aldea?.t)
       aldea = null
+      for (const q of claros.values()) v.suelta(q.t)
+      claros.clear()
+      if (dia) Object.assign(dia, DE_NOCHE)
       quietas = []
       tiras = []
       archivos.clear()
@@ -297,7 +339,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
   let onda = null
   /** Un foco que se prende: golpe, casi se va, y se queda. */
   const enciende = (t) => (t < 0.05 ? t * 11 : t < 0.11 ? 0.1 : t < 0.5 ? 0.5 + 0.56 * suave((t - 0.11) / 0.39) : 1 + 0.06 * Math.max(0, 1 - (t - 0.5) * 4))
-  const vivo = () => Math.abs(meta - pos) > 1e-5 || lupa.p !== lupa.meta || luces.some((l) => l.v !== l.meta) || onda || peli || (pueblo && pueblo.p !== pueblo.meta) || Math.abs(asoma.mx - asoma.x) + Math.abs(asoma.my - asoma.y) > 1e-4
+  const vivo = () => Math.abs(meta - pos) > 1e-5 || lupa.p !== lupa.meta || luces.some((l) => l.v !== l.meta) || onda || peli || (pueblo && pueblo.p !== pueblo.meta) || (dia && (dia.imprime || (dia.meta ? dia.cinta !== undefined && Math.min(dia.sol, dia.cielo) < 1 : true))) || Math.abs(asoma.mx - asoma.x) + Math.abs(asoma.my - asoma.y) > 1e-4
 
   function avanza(dt) {
     hora += dt
@@ -332,6 +374,17 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
       if (!lupa.p) lupa.a = null
       encaja()
     }
+    if (dia) {
+      // primero aclara el cielo, y cuando ya se ve algo entra el sol: camina rápido y se va asentando. De regreso se va por donde vino
+      if (dia.meta && dia.cinta === undefined) decide(dt)
+      const va = dia.meta && dia.cinta !== undefined ? 1 : 0
+      dia.cielo = tope(dia.cielo + tope(va - dia.cielo, -dt * 2.4, dt * 1.3))
+      if (quieto) dia.sol = va
+      else if (!va) dia.sol = Math.max(0, dia.sol - dt * 1.2)
+      else if (dia.cielo > 0.22) dia.sol = dia.sol > 0.9985 ? 1 : dia.sol + (1 - dia.sol) * (1 - Math.exp(-dt * 2.1))
+      if (dia.imprime) dia.imprime = dia.imprime < 0.26 ? 0 : dia.imprime - dt * 0.66
+      if (!dia.meta && !dia.cielo) dia = null
+    }
     if (pueblo) pueblo.p += tope(pueblo.meta - pueblo.p, -dt * 2.2, dt / 1.5)
     const s = 1 - Math.exp(-dt * 5)
     asoma.x += (asoma.mx - asoma.x) * s
@@ -348,7 +401,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     const u = {
       uPantalla: [canvas.width, canvas.height], uEncaja: [sitio.x * dpr, sitio.y * dpr, sitio.w * dpr, sitio.h * dpr],
       uHora: hora % 97, uSombra: sombra, uFiloC: 0.1, uFiloQ: 0.05, uPrende: [0, 0, luna], uPeso: [0, 0, 0], uCuadro: [0, 0, 0, 0], uTrama: [6, 2], uPata: [0, 0, 0, 0], uRect0: [0, 0, 0, 0], uRect1: [0, 0, 0, 0],
-      uAsoma: [0, 0], uSol: [...SOL[lado], ...SOL[lado]], uOnda: [0, 0, 0, 0],
+      uAsoma: [0, 0], uSol: [...SOL[lado], ...SOL[lado]], uOnda: [0, 0, 0, 0], uDia: [0, 0, 0], uOro: [1, 1, 0], uHoras: [0, 0, 0, 1],
     }
     const tex = { uRampa: rampas }
     // el foco respira tantito
@@ -446,8 +499,30 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
       // si una de las dos hojas no trae profundidad, ninguna se asoma: así no hay brinco
       if ((u.uPeso[0] && !quietas[i0]?.fondo) || (u.uPeso[1] && !quietas[i1]?.fondo)) u.uAsoma = [0, 0]
     }
+    // De día. En cuanto empiezas a voltear la hoja se vuelve a hacer de noche, y ya es la luna la que se queda
+    let claro = 0
+    if (dia && !peli && dia.cinta !== undefined) claro = suave(dia.cielo) * (1 - tope((Math.abs(p - dia.i) - 0.004) / 0.085))
+    if (claro > 0) {
+      const r = dia.cinta && alba()
+      const fina = claros.get(dia.i)?.t
+      const k = r ? dia.sol * (r.total - 1) : 0
+      const a = Math.floor(k)
+      if (r) tex.uAlba = r.t
+      if (fina) tex.uClaro = fina
+      u.uHoras = [a, r ? Math.min(r.total - 1, a + 1) : 0, k - a, !r ? 1 : fina ? tope((dia.sol - 0.985) / 0.0135) : 0]
+      u.uDia = [claro * (r ? 1 : suave(dia.sol)), claro, claro]
+      const bajo = suave(1 - dia.sol)
+      u.uOro = [1 - 0.24 * bajo, 1 - 0.5 * bajo, dia.imprime]
+      u.uPrende[2] *= 1 - claro
+      const f = quietas[dia.i]?.fondo
+      if (f && !quieto) {
+        tex.uFondoC = f
+        u.uAsoma = [asoma.x, asoma.y]
+      } else u.uAsoma = [0, 0]
+      if (claro > 0.999 && !luces[dia.i].v) u.uPeso = [0, 0, 0] // ya no queda nada de la noche: no se calcula
+    }
     v.pinta(tex, u)
-    alPintar({ pos: p, hoja: Math.round(p), luz: luces[Math.round(p)].v })
+    alPintar({ pos: p, hoja: Math.round(p), luz: luces[Math.round(p)].v, dia: claro, sol: dia ? dia.sol : 0 })
   }
 
   // ── El compás ──
@@ -495,6 +570,8 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     quietas = []
     tiras = []
     aldea = null
+    claros.clear()
+    if (dia) Object.assign(dia, DE_NOCHE)
     oculta = false
     mide()
   })
@@ -525,9 +602,18 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
       }
       toca()
     },
-    /** El color de una hoja. Si la estás viendo, el nuevo sale del foco hacia afuera. */
-    color(i, id, { ya = false } = {}) {
+    /** El color de una hoja. Si la estás viendo, el nuevo sale del foco hacia afuera. `muestra`: de qué color es su plástico apagado. */
+    color(i, id, { ya = false, muestra } = {}) {
       const f = filas[i]
+      if (muestra && muestra !== f.plastico) {
+        if (dia?.i === i) {
+          pon(19, plastico(f.plastico))
+          pon(18, plastico(muestra))
+          dia.imprime = ya || quieto ? 0 : 0.78
+        }
+        f.plastico = muestra
+        toca()
+      }
       if (f.id === id) return
       const r = typeof id === 'string' ? RAMPAS[id] || RAMPAS.naranja : id
       if (ya || quieto || Math.abs(pos - i) > 0.4 || !luces[i].meta) {
@@ -553,6 +639,22 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
       toca()
     },
     prendida: (i) => luces[i].meta > 0,
+    /** Con la lámpara apagada, que entre el sol. En las hojas que no tienen día se queda la luna. */
+    amanece(i, si = true, { ya = false } = {}) { // con `ya` solo se puede anochecer: para amanecer primero tiene que llegar la foto
+      if (!CON_DIA[i] || (i === 6 && si && !pueblo?.meta)) return
+      if (!si) {
+        if (dia) dia.meta = 0
+        if (ya) dia = null
+        return toca()
+      }
+      if (dia?.i !== i) {
+        dia = { i, meta: 1, imprime: 0, ...DE_NOCHE }
+        pon(18, plastico(filas[i].plastico))
+      }
+      dia.meta = 1
+      pideDia(i)
+      toca()
+    },
     /** Acercarse a la lámpara, o regresar con null. */
     acerca(a) {
       if (a) lupa.a = a
@@ -643,7 +745,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     },
     /** Para saber cómo va. */
     get cuentas() {
-      return { lado, dpr, pos, rollos: rollos.map((r) => `${r.nombre} ${r.hay.filter(Boolean).length}/${r.total}${r.rota ? ' rota' : ''}`), quietas: quietas.map((q) => (q?.t ? 1 : 0)).join(''), tiras: tiras.map((q) => (q?.t ? 1 : 0)).join('') }
+      return { lado, dpr, pos, rollos: rollos.map((r) => `${r.nombre} ${r.hay.filter(Boolean).length}/${r.total}${r.rota ? ' rota' : ''}`), quietas: quietas.map((q) => (q?.t ? 1 : 0)).join(''), tiras: tiras.map((q) => (q?.t ? 1 : 0)).join(''), dia: dia && { ...dia } }
     },
   }
 }

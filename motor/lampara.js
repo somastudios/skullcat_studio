@@ -50,7 +50,7 @@ export const COLORES = [
   { id: 'gris', nombre: 'Gris', plastico: '#9a948a', luz: '#e6b566', orilla: '#6e4519' },
   { id: 'azul', nombre: 'Azul', plastico: '#8fa3b8', luz: '#c9ccd0', orilla: '#566a86' },
   { id: 'naranja', nombre: 'Naranja', plastico: '#ea6a2c', luz: '#ff6414', orilla: '#a51a02' },
-  { id: 'blanco', nombre: 'Blanco', plastico: '#ece4d2', luz: '#f6cf8c', orilla: '#a06a2e' },
+  { id: 'blanco', nombre: 'Blanco', plastico: '#ece4d2', luz: '#fbe0b0', orilla: '#ab7c49' },
 ]
 /** Los topes de la impresora que tenga el estudio, desde sus Ajustes. Lo que falte o no tenga sentido se queda como está. */
 export function ponTopes(t) {

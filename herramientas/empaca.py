@@ -2,7 +2,7 @@
 
   python herramientas/empaca.py pasos --lado alta            los cambios de hoja, en AV1 y en H.264, más su tira de respaldo
   python herramientas/empaca.py quietas --lado alta          las hojas en reposo, con su profundidad y su versión ya pintada
-  python herramientas/empaca.py pueblo | patas | apertura
+  python herramientas/empaca.py pueblo | patas | apertura | dias
   python herramientas/empaca.py compartir                    las dos imágenes que salen al mandar una liga por WhatsApp
   … --solo portada-faro                                      nomás uno
 
@@ -14,7 +14,7 @@ import cv2, numpy as np
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0] = [os.path.join(RAIZ, 'blender'), os.path.join(RAIZ, 'herramientas')]
 import revelado as rv
-from cuadros import con_lampara, exacto, lee
+from cuadros import montado, exacto, lee
 
 ap = argparse.ArgumentParser(); ap.add_argument('que'); ap.add_argument('--lado', default='alta'); ap.add_argument('--solo'); ap.add_argument('--cuadros', default=os.path.join(RAIZ, 'blender', 'cuadros')); ap.add_argument('--av1', type=int, default=34); ap.add_argument('--h264', type=int, default=25); ap.add_argument('--rapido', action='store_true', help='para probar: empaca en un momento y pesa más')
 A = ap.parse_args(); DE = os.path.join(A.cuadros, A.lado); SALE = os.path.join(RAIZ, 'public', 'cuaderno', A.lado); os.makedirs(SALE, exist_ok=True)
@@ -32,9 +32,9 @@ def florece(c):
         k = max(1, int(r * m / 5)); x = cv2.resize(al, (w // k, h // k), interpolation=cv2.INTER_AREA) if k > 1 else al # lo muy difuminado no necesita todos sus pixeles
         x = cv2.GaussianBlur(x, (0, 0), r * m / k); sale += .8 * q * (cv2.resize(x, (w, h), interpolation=cv2.INTER_LINEAR) if k > 1 else x)
     return sale
-def tres(a, w=None, h=None):
-    """De las tres luces al cuadro gris: T completa arriba, u y v a la mitad abajo."""
-    a = florece(ablanda(a))
+def tres(a, w=None, h=None, foco=True):
+    """De las tres luces al cuadro gris: T completa arriba, u y v a la mitad abajo. Sin foco, como de día, nada se derrama."""
+    if foco: a = florece(ablanda(a))
     if w: a = cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA)
     h, w = a.shape[:2]; b = a.copy(); b[..., 2] *= rv.LUNA_G; l = b.sum(-1); T = rv.t_de(l)
     # de quién es la luz solo importa donde hay luz: se promedia pesándola, y lo oscuro toma lo de su vecino
@@ -64,7 +64,7 @@ if A.que == 'pasos':
         n = a + '-' + b; F = sorted(glob.glob(os.path.join(DE, n, '[0-9]*.png')))
         if (A.solo and A.solo != n) or len(F) < 30: continue
         if len(F) < 60: F = [f for f in F if int(os.path.basename(f)[:3]) % 2 == 0]
-        G = [tres(con_lampara(f)) for f in F]; p = cinta(n, [ocho(g, i) for i, g in enumerate(G)])
+        G = [tres(montado(f)) for f in F]; p = cinta(n, [ocho(g, i) for i, g in enumerate(G)])
         # la tira: doce cuadros chiquitos en una sola foto, para lo que tarda la cinta en llegar y para quien no puede leerla
         w, h = (288, 576) if A.lado == 'alta' else (512, 288); C = [cv2.resize(G[round(i * (len(G) - 1) / 11)], (w, h * 3 // 2), interpolation=cv2.INTER_AREA) for i in range(12)]
         col = 6 if A.lado == 'alta' else 4; T = np.concatenate([np.concatenate(C[i:i+col], 1) for i in range(0, 12, col)], 0); print(A.lado, n, len(F), p, 'tira', webp(os.path.join(SALE, n + '.tira.webp'), ocho(T), 62), 'KB', flush=True)
@@ -81,6 +81,12 @@ elif A.que == 'quietas':
 elif A.que == 'pueblo':
     F = sorted(glob.glob(os.path.join(DE, 'pueblo', '[0-9]*.png'))); F = F if len(F) >= 40 else [f for f in F if int(os.path.basename(f)[:3]) % 2 == 0]; print(A.lado, 'pueblo', len(F), cinta('pueblo', [ocho(tres(lee(f)), i) for i, f in enumerate(F)])); q = os.path.join(DE, 'pueblo-quieto', '000.png')
     if os.path.exists(q): print(A.lado, 'pueblo ya parado', webp(os.path.join(SALE, 'pueblo.webp'), ocho(tres(lee(q))), 80), 'KB')
+elif A.que == 'dias':
+    for i, n in enumerate(HOJAS[1:6] + ['pueblo']):
+        if A.solo and A.solo != n: continue
+        F = sorted(glob.glob(os.path.join(DE, 'dia-' + n, '[0-9]*.png'))); q = os.path.join(DE, 'dia-quieta', '%03d.png' % (i + 1)); k = 0
+        if os.path.exists(q): k = webp(os.path.join(SALE, n + '.dia.webp'), ocho(tres(rv.de_dia(lee(q)), foco=False)), 78)
+        print(A.lado, n, 'de día', k, 'KB', len(F), cinta(n + '.dia', [ocho(tres(rv.de_dia(lee(f)), foco=False), 5) for f in F], llave=len(F)) if len(F) > 7 else '', flush=True)
 elif A.que == 'patas':
     for n in HOJAS:
         d = os.path.join(DE, 'pata-' + n); F = sorted(glob.glob(os.path.join(d, '[0-9]*.png')))
@@ -92,7 +98,7 @@ elif A.que == 'apertura':
     if not doble: F = [f for f, n in zip(F, N) if n % 2 == 0]; N = [n for n in N if n % 2 == 0]
     # cerrado, el cuaderno solo tiene la luna: se le sube la luz como lo haría el ojo, y al abrirse se le regresa
     def ojo(n): i = n / 2; return 5.0 if i < 26 else 1.0 if i < 76 else 1 + 4 * max(0, 1 - (i - 76) / 40)
-    def uno(f, n, i): a = lee(f); a[..., 2] *= ojo(n); return ocho(tres(a), i)
+    def uno(f, n, i): a = montado(f); a[..., 2] *= ojo(n); return ocho(tres(a), i)
     K = json.load(open(os.path.join(d, 'colores.json'))); col = [[next(i for i, n in enumerate(N) if n >= k), c] for k, c in K]
     print(A.lado, 'apertura', len(F), cinta('apertura', [uno(f, n, i) for i, (f, n) in enumerate(zip(F, N))], llave=48, colores=col, fps_=48 if doble else 24))
 elif A.que == 'compartir':

@@ -26,10 +26,18 @@ Las lámparas que el estudio agregue después salen en la hoja del pueblo, con e
 Blender no rinde colores: rinde **tres luces por separado**. La lámpara que se va en rojo, la que llega en verde y la luna en azul, sobre papel gris. En la página cada una toma la rampa de su plástico (`src/cuaderno/tinte.js`), y por eso:
 
 - al cambiar de color cambia el lugar entero, no nomás la lámpara, y el color nuevo sale del foco hacia afuera;
-- se puede apagar, y queda la luna entrando por la ventana;
+- se puede apagar, y entonces amanece;
 - un color que el estudio dé de alta en el panel ya sabe alumbrar.
 
 La misma cuenta está en `blender/revelado.py`. Si se cambia una, se cambian las dos.
+
+### De día
+
+Quien va a comprar quiere saber cómo se ve apagada. Al tocar la lámpara entra el sol por una ventana, camina hasta asentarse, y queda la lámpara del color de su plástico.
+
+Se rinde igual, en gris, pero las tres luces dicen otra cosa: rojo es el sol, verde el cielo, y azul los dos juntos con un plástico que solo existe en ese color. Al restar queda la lámpara sola, con todo y la luz que atraviesa y tiñe su sombra. La página la pinta con la muestra del color, el mismo que sale en el carrete, y `pruebas/calle.mjs` revisa que coincidan.
+
+A la lámpara en vivo le pega el mismo sol. `src/escena/glsl.js` repite la ventana de Blender con sus medidas, así que la sombra del marco le cruza por donde le toca, y la suya se dobla del piso a la pared.
 
 ## Color y letra
 
@@ -59,7 +67,7 @@ La misma cuenta está en `blender/revelado.py`. Si se cambia una, se cambian las
 
 - El gesto es **levantar papel**: las hojas, las fichas y el taller se paran desde su orilla de abajo.
 - La hoja persigue al dedo con tantita inercia. Si la sueltas a medias, se acaba de voltear hacia donde iba.
-- Una lámpara que llega se imprime conforme se abre su hoja. La que se va se despinta.
+- Una lámpara que llega se imprime conforme se abre su hoja. La que se va se despinta. De día, al cambiar de color se vuelve a imprimir de abajo hacia arriba.
 - En reposo se mueven cosas chicas: la cola del gato, las olas, la ropa. Con el mouse o inclinando el celular, la hoja se asoma.
 - Con «reducir movimiento» no hay apertura ni vueltas: cada hoja aparece puesta.
 
@@ -69,6 +77,7 @@ La misma cuenta está en `blender/revelado.py`. Si se cambia una, se cambian las
 |---|---|
 | Los cambios de hoja | MP4 en gris, un cuadro por cada grado y medio. El chip de video los lee de corrido, se guardan en la tarjeta y al bajar nomás se escoge cuál enseñar |
 | Una hoja quieta | Una foto más fina que el video, con su mapa de qué tan lejos está cada cosa |
+| Su día | Veinticuatro cuadros del sol moviéndose y una foto fina. Se bajan cuando ya estás en la hoja, para que amanezca en cuanto la apagas |
 | Mientras llega lo bueno | Una tira de doce cuadros chicos en una sola imagen |
 | Sin tarjeta de video | Cada hoja es una foto y se baja como cualquier página. Se diseña y se compra igual |
 

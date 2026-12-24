@@ -76,11 +76,11 @@ function pinta() {
     <h2 id="t-pedido" tabindex="-1" autofocus>Tu pedido</h2>
     <ul class="renglones">${V.map(({ x, i, r }) => `<li><canvas data-mini="${i}" width="120" height="140" aria-hidden="true"></canvas>
       <div><h3>${escapa(r.titulo)}</h3><p>${escapa(r.abajo)}</p>
-      <div class="cuantas" role="group" aria-label="Cuántas ${escapa(r.titulo)}"><button type="button" data-menos="${i}" aria-label="${x.cantidad > 1 ? 'Una menos' : 'Quitar'}">${x.cantidad > 1 ? '−' : '×'}</button><output>${x.cantidad}</output><button type="button" data-mas="${i}" aria-label="Una más"${r.hay !== null && r.hay !== undefined && x.cantidad >= r.hay ? ' disabled' : ''}>+</button></div></div>
+      <div class="cuantas" role="group" aria-label="Cuántas ${escapa(r.titulo)}"><button type="button" data-menos="${i}" aria-label="${x.cantidad > 1 ? 'Una menos' : 'Quitar'}">−</button><output>${x.cantidad}</output><button type="button" data-mas="${i}" aria-label="Una más"${r.hay !== null && r.hay !== undefined && x.cantidad >= r.hay ? ' disabled' : ''}>+</button></div></div>
       <p class="precio">${pesos(r.centavos * x.cantidad)}</p></li>`).join('')}</ul>
     <fieldset><legend>¿Cómo la recibes?</legend><div class="opciones2">
       ${recoger ? opcion('entrega', 'recoger', 'Paso por ella', escapa(T.envio.donde)) : ''}
-      ${opcion('entrega', 'envio', 'Envíenmela', c.sub >= T.envio.gratis_desde ? 'Gratis, a todo México' : `${pesos(T.envio.centavos)}, a todo México. Te faltan ${pesos(c.falta)} para que sea gratis.`)}
+      ${opcion('entrega', 'envio', 'Mándenmela', c.sub >= T.envio.gratis_desde ? 'Gratis, a todo México' : `${pesos(T.envio.centavos)}, a todo México. Te faltan ${pesos(c.falta)} para que sea gratis.`)}
     </div></fieldset>
     <div class="campos">${campo('nombre', 'Tu nombre', { auto: 'name' })}${campo('telefono', 'Tu WhatsApp', { tipo: 'tel', auto: 'tel-national', modo: 'numeric', max: 16, ayuda: 'Por aquí te avisamos cuando esté lista.' })}</div>
     <label class="interruptor"><input type="checkbox" role="switch" name="avisos"${forma.avisos ? ' checked' : ''}><span>Avísenme cuando haya lámparas nuevas</span></label>

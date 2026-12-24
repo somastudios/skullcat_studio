@@ -7,13 +7,13 @@ Sigue el movimiento de un cuadro al siguiente y compara cuánta línea hay en ca
 import glob, os, sys
 import cv2, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cuadros import con_lampara
+from cuadros import montado
 D = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); D.setFinestScale(0)
 b = lambda a, s: cv2.GaussianBlur(a, (0, 0), s)
 
 
 def lee(f):
-    a = con_lampara(f); l = a[..., 0] + a[..., 1] + 3 * a[..., 2]; t = (l / (l + .4)) ** .6
+    a = montado(f); l = a[..., 0] + a[..., 1] + 3 * a[..., 2]; t = (l / (l + .4)) ** .6
     t = cv2.resize(t, (t.shape[1] // 2, t.shape[0] // 2), interpolation=cv2.INTER_AREA); return t, b(np.abs(t - b(t, 2.2)), 5)
 def jala(im, f):
     h, w = f.shape[:2]; X, Y = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32)); return cv2.remap(im, X + f[..., 0], Y + f[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)

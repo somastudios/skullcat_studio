@@ -77,8 +77,11 @@ export function hazRevelado(gl, { muestras = 4 } = {}) {
   const hojita = new Mesh(geo, mLista)
   hojita.frustumCulled = false
   cuarto.add(hojita)
-  // Lo que se derrama de cerca es blanco; lo que llega lejos ya nomás es rojo. Los mismos tonos que revela() en blender/pelicula.py
-  const TINTES = [[0.1, 0.1, 0.1], [0.08, 0.044, 0.024], [0.08, 0.042, 0.021], [0.16, 0.062, 0.024]].map((t) => ({ x: t[0], y: t[1], z: t[2] }))
+  // En un cuarto oscuro lo que se derrama de cerca es blanco y lo que llega lejos ya nomás es rojo.
+  // Encima del cuaderno el papel ya trae su propia luz: ahí se derrama menos y del color de la lámpara, o parece letrero de neón
+  const tintes = (L) => L.map((t) => ({ x: t[0], y: t[1], z: t[2] }))
+  const DE_NOCHE = tintes([[0.1, 0.1, 0.1], [0.08, 0.044, 0.024], [0.08, 0.042, 0.021], [0.16, 0.062, 0.024]])
+  const EN_PAPEL = tintes([[0.05, 0.07, 0.07], [0.012, 0.03, 0.026], [0.004, 0.012, 0.01], [0, 0, 0]])
   const UNO = { x: 1, y: 1, z: 1 }
   let w = 4
   let h = 4
@@ -104,7 +107,8 @@ export function hazRevelado(gl, { muestras = 4 } = {}) {
       mClaro.uniforms.uPaso.value.set(1 / (baja[0].width * 4), 1 / (baja[0].height * 4))
     },
     /** `escala`: qué parte del lienzo se usa, de 0 a 1. `florece`: cuánto se derrama la luz; en 0 ni se calcula. */
-    pinta(escena, camara, { escala = 1, florece = 0, fondo = 1 } = {}) {
+    pinta(escena, camara, { escala = 1, florece = 0, fondo = 1, papel = false } = {}) {
+      const T = papel ? EN_PAPEL : DE_NOCHE
       const [a, b] = [Math.max(2, Math.round(w * escala)), Math.max(2, Math.round(h * escala))]
       foto.viewport.set(0, 0, a, b)
       foto.scissor.set(0, 0, a, b)
@@ -126,8 +130,8 @@ export function hazRevelado(gl, { muestras = 4 } = {}) {
           u.uDe.value = de.texture
           u.uCon.value = baja[i].texture
           u.uPaso.value.set(1 / de.width, 1 / de.height)
-          u.uTinteDe.value = i === N - 2 ? TINTES[N - 1] : UNO
-          u.uTinteCon.value = TINTES[i]
+          u.uTinteDe.value = i === N - 2 ? T[N - 1] : UNO
+          u.uTinteCon.value = T[i]
           pasa(mSube, sube[i])
         }
       }

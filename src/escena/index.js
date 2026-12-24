@@ -1,8 +1,8 @@
 /* Escena · una hoja de papel, una lámpara y una sola luz
    Todo pasa en un canvas. Solo dibuja cuando algo cambió. 1 unidad = 100 mm. */
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, DoubleSide, Group, LatheGeometry,
-  LinearMipmapLinearFilter, LinearSRGBColorSpace, Mesh, MirroredRepeatWrapping, NoColorSpace, PerspectiveCamera, PlaneGeometry, Points, Scene,
+  AdditiveBlending, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CustomBlending, CylinderGeometry, DoubleSide, Group, LatheGeometry,
+  LinearMipmapLinearFilter, LinearSRGBColorSpace, MaxEquation, Mesh, MirroredRepeatWrapping, NoColorSpace, OneFactor, PerspectiveCamera, PlaneGeometry, Points, Scene,
   ShaderMaterial, SRGBColorSpace, TextureLoader, TubeGeometry, Vector2, Vector3, Vector4, WebGLRenderer,
 } from 'three'
 import * as L from '../../motor/index.js'
@@ -66,6 +66,9 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     uLente: { value: 0 },
     uPolilla: { value: v4(0, 0, 1, 0) },
     uPolillaG: { value: new Vector2(0, 1) },
+    // el sol del cuaderno: ver VENTANA en glsl.js
+    uAstro: { value: v4(0, 1, 0, 0) }, uCielo: { value: 0 }, uFondoZ: { value: -2.28 }, uHoja: { value: 2 },
+    uVentana: { value: [new Vector3(), new Vector3(), new Vector3()] }, uVano: { value: v4(1, 1, 0.1, 0) }, uVano2: { value: new Vector2(0, 0.09) },
   }
   const rotulos = hazRotulos()
   const RU = { uRot: { value: rotulos.textura }, uRotCel: { value: v4(-1, -1, -1, -1) }, uRotLugar: { value: v4(1.7, 2, 0.8, 1.1) }, uRotVa: { value: new Vector2(1, 0) } }
@@ -168,6 +171,27 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   poste.frustumCulled = false
   poste.visible = false
   lampara.add(poste)
+  // — Su sombra de día, en la mesa y en la pared. Se queda con lo más oscuro: donde se enciman dos pedazos no se hace más negra
+  const sombras = []
+  const uTinta = { value: new Color() }
+  if (solo) for (const plano of [0, 1]) {
+    const hazla = (de, uniforms, defines, vertexShader, hondo) => {
+      const m = new Mesh(de.geometry, new ShaderMaterial({ defines: { SOMBRA: 1, ...defines }, vertexShader, fragmentShader: G.SOMBRA_F, side: DoubleSide, transparent: true, depthTest: false, depthWrite: false, blending: CustomBlending, blendEquation: MaxEquation, blendSrc: OneFactor, blendDst: OneFactor, uniforms: { ...uniforms, uPlano: { value: plano }, uTinta: hondo < 0.8 ? uTinta : { value: new Color(0, 0, 0) }, uHondo: { value: hondo } } }))
+      m.frustumCulled = false
+      m.renderOrder = 0.5
+      m.visible = false
+      if (de.parent) de.parent.add(m)
+      m.position.copy(de.position)
+      m.rotation.copy(de.rotation)
+      sombras.push(m)
+      return m
+    }
+    hazla(pantalla, PU, { ...defs, SOMBRA_PANTALLA: 1 }, G.PANTALLA_V, 0.7)
+    for (const k in bases) for (const p of bases[k].isGroup ? [...bases[k].children].filter((q) => q.material === oscuro) : [bases[k]]) {
+      const m = hazla(p, U, {}, G.OSCURO_V, 0.82)
+      if (!bases[k].isGroup) m.userData.de = bases[k] // no es su hija: copia su tamaño en cada cuadro
+    }
+  }
   const FU = { ...U, uRosca: { value: 0 }, uEscalaFoco: { value: 1 } }
   const matFoco = new ShaderMaterial({ vertexShader: G.OSCURO_V, fragmentShader: G.FOCO_F, side: DoubleSide, uniforms: FU })
   const focos = hazFocos(matFoco)
@@ -345,6 +369,8 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     return { alto: r.alto, k: r.k, cx: r.cx - (ancho * s - W) / 2, cy: r.cy - (alto * s - H) / 2 }
   }
 
+  // El sol y la ventana de Dia, en blender/rinde_cuaderno.py: las mismas medidas
+  const SOL = { fin: [-0.74, -0.56, 0.6], ini: [-0.95, -0.26, 0.17], mira: [0, -1.7, 1.3], lejos: 9.5, lampara: 2.28, acostado: 0.75, alta: { ancho: 2.75, alto: 3.4, palo: 0.1, de: 0, hoja: 2.43 }, ancha: { ancho: 5, alto: 3.6, palo: 0.11, de: 1.7, hoja: 5.88 } }
   const calor = new Color('#ffd9a8')
   const PELON = new Color(0.62, 0.36, 0.135) // lo que alumbra el foco solo, por cada quinta parte. Medido contra el último cuadro de la película
   const tmpC = new Color()
@@ -628,9 +654,18 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     } else U.uOnda.value.z = -1
     // antes de tiempo, dibujar detendría la página hasta que la tarjeta termine de compilar. El papel ya se ve: es el fondo
     if (!yaCompilo) return alPintar(api)
+    const conSol = U.uAstro.value.w > 0.002
+    if (conSol && diseno && uTinta.de !== diseno) {
+      uTinta.de = diseno
+      uTinta.value.setStyle(L.colorDe(diseno.colores[Math.floor((diseno.colores.length - 1) / 2)]).plastico, NoColorSpace).multiplyScalar(0.5)
+    }
+    for (const m of sombras) {
+      m.visible = conSol && (m.userData.de ? m.userData.de.visible : true)
+      if (m.userData.de) m.scale.copy(m.userData.de.scale)
+    }
     polvo.visible = (!sitio || !solo) && an.dia < 0.6 && an.luz > 0.05 && !quieto
     capa?.antes(camara, { W, H, dpr: k })
-    foto.pinta(escena, camara, { escala: e, florece: compas.florece * (onda ? 1 : (1 - an.dia) * tope(an.luz * 1.4, 0, 1)), fondo: solo ? piso : 1 })
+    foto.pinta(escena, camara, { escala: e, florece: compas.florece * (onda ? 1 : (1 - an.dia) * tope(an.luz * 1.4, 0, 1)), fondo: solo ? piso : 1, papel: solo && Boolean(sitio) })
     if (!callado) alPintar(api)
   }
 
@@ -664,7 +699,33 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     /** Dónde está la foto del cuaderno: ahí mismo se para la lámpara. */
     sitio(s) {
       sitio = s
-      U.uLuna.value = s ? 1 : 0
+      U.uLuna.value = s ? 1 - U.uCielo.value : 0
+      api.vaSol = -1
+      toco = 2
+      pide()
+    },
+    /** De día en el cuaderno: qué tan claro está y por dónde va el sol, de 0 a 1. */
+    sol(claro, va) {
+      if (claro === U.uCielo.value && (!claro || va === api.vaSol)) return
+      api.vaSol = va
+      const e = (sitio && CAMARA[sitio.lado].escala) || 1
+      const enEscena = (x, y, z) => new Vector3(x, z, -y) // de los ejes de Blender a los de aquí
+      const fin = enEscena(...SOL.fin).normalize()
+      const s = enEscena(...SOL.ini).normalize().lerp(fin, va).normalize()
+      U.uAstro.value.set(s.x, s.y, s.z, claro)
+      U.uCielo.value = claro
+      U.uLuna.value = sitio ? 1 - claro : 0
+      const [c, x, y] = U.uVentana.value
+      c.copy(enEscena(...SOL.mira)).addScaledVector(fin, SOL.lejos)
+      c.z -= SOL.lampara
+      c.divideScalar(e)
+      x.set(0, 1, 0).cross(fin).normalize()
+      y.copy(fin).cross(x).normalize()
+      const w = SOL[sitio?.lado || 'alta']
+      U.uVano.value.set(w.ancho / e, w.alto / e, w.palo / e, w.de / e)
+      U.uVano2.value.set(SOL.acostado / e, 0.09 / e)
+      U.uFondoZ.value = -SOL.lampara / e
+      U.uHoja.value = w.hoja / e
       toco = 2
       pide()
     },

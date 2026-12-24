@@ -40,11 +40,19 @@ export function sigueAlCuaderno(q) {
   // lo escrito a lápiz sobre la hoja solo se ve cuando la hoja ya está puesta: si no, se queda flotando mientras voltea
   const quieta = Math.abs(q.pos - Math.round(q.pos)) < 0.045
   if (quieta !== sigueAlCuaderno.quieta) raiz.classList.toggle('asentada', (sigueAlCuaderno.quieta = quieta))
+  // con el sol adentro, las pestañas y la etiqueta dejan de agarrar la luz de la lámpara
+  const deDia = q.dia > 0.4
+  if (deDia !== Boolean(app.deDia)) {
+    app.deDia = deDia
+    raiz.classList.toggle('de-dia', deDia)
+    tine()
+  }
   const cerca = Math.abs(q.pos - PUEBLO) < 0.03
   const si = Boolean(viendo && cerca && ['normal', 'regalo'].includes(app.modo))
   if (si !== sigueAlCuaderno.si) {
     sigueAlCuaderno.si = si
     raiz.classList.toggle('en-vivo', si)
+    if (!si) app.escena?.sol(0, 0)
     app.escena?.pausa(!si && app.aqui !== 'gato' && app.modo === 'normal')
   }
   if (si && app.escena) {
@@ -54,6 +62,7 @@ export function sigueAlCuaderno(q) {
       sigueAlCuaderno.k = k
       app.escena.sitio(s)
     }
+    app.escena.sol(q.dia, q.sol)
   }
 }
 const colorDe = (d) => rampa(d.colores[Math.floor((d.colores.length - 1) / 2)])
@@ -96,6 +105,7 @@ export const seVe = () => viendo
 export function aSolas(si) {
   const e = app.escena
   raiz.classList.toggle('a-solas', si)
+  if (si) e.sol(0, 0)
   e.sitio(si ? null : donde())
   e.fondo(si ? 1 : 0)
   e.cuarto(si ? 1 : 0)

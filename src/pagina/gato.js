@@ -42,7 +42,7 @@ export async function cargaGato() {
 const siguiente = () => Math.max(0, ...luces.map((l) => l.puesto)) + 1
 function cuenta() {
   const n = luces.length
-  $('#gato-van').textContent = n >= TOTAL ? `El gato ya está completo, van ${n.toLocaleString('es-MX')}.` : `Van ${n} luces de ${TOTAL}. Las primeras las pusimos nosotros. Poner la tuya es gratis.`
+  $('#gato-van').textContent = n >= TOTAL ? `El gato ya está completo, van ${n.toLocaleString('es-MX')}.` : `Van ${n} de ${TOTAL}, las primeras son nuestras. Dibuja la tuya y prende la que sigue, no tienes que comprarla.`
 }
 
 oye('vuelo', (p) => {

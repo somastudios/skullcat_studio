@@ -4,6 +4,8 @@
   python rinde_cuaderno.py quieta portada                     una hoja en reposo, en grande
   python rinde_cuaderno.py pueblo                             el pueblo que se para alrededor de tu lámpara
   python rinde_cuaderno.py pueblo-quieto                      el pueblo ya parado, en fino: es el fondo de la lámpara que dibujaste
+  python rinde_cuaderno.py dia faro                           se apaga la lámpara y amanece: el sol se mueve y las sombras caminan
+  python rinde_cuaderno.py dia-quieta faro                    la misma hoja ya de día, en grande
   python rinde_cuaderno.py apertura                           la película con que abre. Primero a 24 por segundo; con --de 1 salen los de en medio
   … --prueba 0,15,30,45,60,75,90 --pasada 45                  nomás unos ángulos, chiquitos
 """
@@ -14,6 +16,7 @@ import hojas, cv2
 ap = argparse.ArgumentParser(); ap.add_argument('que'); ap.add_argument('cuales', nargs='*'); ap.add_argument('--ancha', action='store_true'); ap.add_argument('--cuadros', type=int, default=60)
 ap.add_argument('--pasada', type=int, default=100); ap.add_argument('--muestras', type=int, default=8); ap.add_argument('--prueba'); ap.add_argument('--salida', default=os.path.join(DATOS, 'cuadros')); ap.add_argument('--de', type=int, default=0); ap.add_argument('--cada', type=int, default=1)
 ap.add_argument('--solo', help='nomás estos cuadros: 1,3,5'); ap.add_argument('--lampara', action='store_true', help='segunda pasada: solo el pedazo donde está la lámpara, con más muestras. empaca.py lo monta encima')
+ap.add_argument('--pedazo', help='lo mismo con cualquier pedazo: x,y,ancho,alto de 0 a 1 desde arriba a la izquierda'); ap.add_argument('--nombre', default='pedazo', help='cómo se llama ese pedazo')
 A = ap.parse_args(); LADO = 'ancha' if A.ancha else 'alta'
 
 def guarda16(a, ruta):
@@ -27,6 +30,11 @@ def aparta(r):
         os.close(os.open(f, os.O_CREAT | os.O_EXCL)); return True
     except FileExistsError: return False
 def corre(nombre, lista, pose, libro):
+    if A.solo and nombre == 'apertura': lista = [q for q in lista if q[0] in [int(i) for i in A.solo.split(',')]]
+    rect = [float(v) for v in A.pedazo.split(',')] if A.pedazo else ([.39, .26, .27, .54] if A.ancha else [.26, .30, .56, .34]) if A.lampara else None
+    if rect: # con pocas muestras el quitarruido le borra el tejido a la pantalla, y al ir y venir entre cuadros se nota
+        nombre += '-lampara' if A.lampara else '-' + A.nombre; rx, ry, rw, rh = rect; r = libro.sc.render; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = rx, rx + rw, 1 - ry - rh, 1 - ry
+        os.makedirs(os.path.join(A.salida, LADO, nombre), exist_ok=True); json.dump(dict(rect=rect), open(os.path.join(A.salida, LADO, nombre, 'donde.json'), 'w'))
     d = os.path.join(A.salida, LADO, nombre); os.makedirs(d, exist_ok=True); t0 = time.time(); n = 0
     for i, v in lista:
         r = os.path.join(d, '%03d.png' % i)
@@ -43,10 +51,7 @@ if A.que == 'paso':
     x, y = A.cuales; L = libro(); a = Hoja(x, getattr(hojas, x), A.ancha); b = Hoja(y, getattr(hojas, y), A.ancha); espiral_(); en = pasa(L, a, b, sol_de(a, 0, A.ancha), sol_de(b, 1, A.ancha))
     lista = [(int(float(v)), float(v)) for v in A.prueba.split(',')] if A.prueba else [(i, 90 * i / (A.cuadros - 1)) for i in range(A.de, A.cuadros, A.cada)]
     if A.solo: lista = [(int(i), 90 * int(i) / (A.cuadros - 1)) for i in A.solo.split(',')]
-    if A.lampara: # con pocas muestras el quitarruido le borra el tejido a la pantalla, y al ir y venir entre cuadros se nota
-        rx, ry, rw, rh = (.39, .26, .27, .54) if A.ancha else (.26, .30, .56, .34); r = L.sc.render; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = rx, rx + rw, 1 - ry - rh, 1 - ry
-        d = os.path.join(A.salida, LADO, x + '-' + y + '-lampara'); os.makedirs(d, exist_ok=True); json.dump(dict(rect=[rx, ry, rw, rh]), open(os.path.join(d, 'donde.json'), 'w'))
-    corre(x + '-' + y + ('-lampara' if A.lampara else ''), lista, en, L)
+    corre(x + '-' + y, lista, en, L)
 elif A.que == 'quieta':
     for x in A.cuales:
         L = libro(*((1728, 972) if A.ancha else (864, 1728))); L.sc.cycles.samples = max(A.muestras, 14); h = Hoja(x, getattr(hojas, x), A.ancha); espiral_(); s = sol_de(h, 0, A.ancha, 1); con_luces(h, s.pose('cierra', 0)); corre('quieta', [(ORDEN.index(x), 0)], lambda v: None, L)
@@ -137,10 +142,43 @@ def vida(x, ancha):
         return ((.10, .33, .38, .17) if not ancha else (.34, .32, .16, .26)), 8, f
 if A.que == 'pata':
     for x in A.cuales:
-        L = libro(*((1728, 972) if A.ancha else (864, 1728))); L.sc.cycles.samples = 12; h = Hoja(x, getattr(hojas, x), A.ancha); espiral_(); s = sol_de(h, 0, A.ancha, 1); con_luces(h, s.pose('cierra', 0)); bpy.context.view_layer.update()
+        L = libro(*((1728, 972) if A.ancha else (864, 1728))); h = Hoja(x, getattr(hojas, x), A.ancha); espiral_(); s = sol_de(h, 0, A.ancha, 1); con_luces(h, s.pose('cierra', 0)); bpy.context.view_layer.update()
         (rx, ry, rw, rh), fps, f = vida(x, A.ancha); r = L.sc.render; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = rx, rx + rw, 1 - ry - rh, 1 - ry
         n = 24; lista = [(int(float(v) * 100), float(v)) for v in A.prueba.split(',')] if A.prueba else [(i, i / n) for i in range(n)]
         d = os.path.join(A.salida, LADO, 'pata-' + x); os.makedirs(d, exist_ok=True); json.dump(dict(rect=[rx, ry, rw, rh], fps=fps), open(os.path.join(d, 'donde.json'), 'w')); corre('pata-' + x, lista, f, L)
+
+
+# ── De día: se apaga la lámpara y entra el sol ───────────────────────────────────────────────
+class Dia:
+    """La misma hoja con su lámpara apagada. También son tres luces sin color, pero dicen otra cosa: rojo es lo que el sol le da al papel,
+    verde lo que le da el cielo, y azul los dos juntos con lo que pasa por el plástico. Al restar queda la lámpara sola, y la página la pinta de su color."""
+    def __init__(self, L, h, s, ancha):
+        s.pose('cierra', 0); con_luces(h, 0); s.mh.node_tree.nodes['foco'].outputs[0].default_value = 0
+        for l in (s.luces_ if isinstance(s, Foco) else [s.L.luz, s.L.cuerpo]): l.data.energy = 0
+        for o in list(bpy.data.objects):
+            if o.name.startswith('Marco') or o is L.luna: bpy.data.objects.remove(o)
+        if isinstance(s, Foco): # en el pueblo solo queda la base: la lámpara, con todo y su sombra, la pone la página
+            for o in s.piezas: o.hide_render = o.name.startswith(('Rosca', 'Bombilla', 'HiloF'))
+        else: pon(s.L.mat, fino=(0, 0, .92), grueso=(0, 0, .34), cuerpo=.95, lechoso=.92, sombra=.8)
+        w = L.sc.world.node_tree.nodes['Background']; w.inputs[0].default_value = (0, 1, 1, 1); w.inputs[1].default_value = .10
+        self.mira = Vector((0, -1.7, 1.3)); self.fin = Vector((-.74, -.56, .60)).normalized(); self.ini = Vector((-.95, -.26, .17)).normalized()
+        l = bpy.data.lights.new('Cielo', 'AREA'); l.shape = 'DISK'; l.size = 9; l.color = (0, 1, 1); l.energy = 900; o = cuelga(bpy.data.objects.new('CieloLuz', l)); o.location = self.mira + self.fin * 12; o.rotation_euler = (-self.fin).to_track_quat('-Z', 'Y').to_euler(); o.visible_camera = False
+        l = bpy.data.lights.new('Sol', 'SUN'); l.color = (1, 0, 1); l.energy = 4.2; l.angle = math.radians(1.1); self.sol = cuelga(bpy.data.objects.new('SolLuz', l))
+        # la ventana no se mueve: lo que camina es su mancha de luz
+        q = (-self.fin).to_track_quat('-Z', 'Y').to_matrix().to_4x4(); C = self.mira + self.fin * 9.5; neg = mat_simple('Marco', (0, 0, 0), 1, 0); a, h_, g = (2.75, 3.4, .10) if not ancha else (5.0, 3.6, .11)
+        def tabla(x0, y0, x1, y1):
+            t = objeto('Marco', malla('Marco', [(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0)], [(0, 1, 2, 3)], liso=False), neg); t.matrix_world = Matrix.Translation(C) @ q; t.visible_camera = t.visible_diffuse = t.visible_glossy = False
+        for x in ((0,) if not ancha else (-1.7, 1.7)): tabla(x - g, -h_, x + g, h_)
+        for y in (.75,): tabla(-a, y - g, a, y + g)
+        for (x0, y0, x1, y1) in ((-60, -60, -a, 60), (a, -60, 60, 60), (-a, h_, a, 60), (-a, -60, a, -h_)): tabla(x0, y0, x1, y1)
+    def en(self, t):
+        d = self.ini.lerp(self.fin, t).normalized(); self.sol.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
+if A.que in ('dia', 'dia-quieta'):
+    fina = A.que == 'dia-quieta'
+    for x in A.cuales:
+        L = libro(*(((1728, 972) if A.ancha else (864, 1728)) if fina else ())); L.sc.cycles.samples = 16 if fina else A.muestras; h = Hoja('blanca' if x == 'pueblo' else x, hojas.blanca if x == 'pueblo' else getattr(hojas, x), A.ancha); x == 'pueblo' and hojas.pueblo(A.ancha); espiral_(); s = sol_de(h, 0, A.ancha, 1); D = Dia(L, h, s, A.ancha); n = 24
+        lista = [(int(float(v) * 100), float(v)) for v in A.prueba.split(',')] if A.prueba else [(i, i / (n - 1)) for i in range(A.de, n, A.cada)]
+        corre(('dia-quieta' if fina else 'dia-' + x), [(6 if x == 'pueblo' else ORDEN.index(x), 1.0)] if fina else lista, D.en, L)
 
 
 # ── La apertura: le cae el sello, se asoma a lo que trae adentro, y se abre ──────────────────
@@ -175,7 +213,7 @@ if A.que == 'apertura':
     def quiero(a, n):
         """Los cuadros de una toma que hacen falta, contados desde el principio de toda la película."""
         L_ = [(2 * (a + i) + m, i + m / 2) for i in range(n) for m in (0, 1)]; L_ = [q for q in L_ if q[0] <= 2 * (NA + len(CORTES) * NC + NF - 1)]
-        return [q for q in L_ if q[0] in [int(v) for v in A.prueba.split(',')]] if A.prueba else L_[A.de::2]
+        cuales = A.prueba or A.solo; return [q for q in L_ if q[0] in [int(v) for v in cuales.split(',')]] if cuales else L_[A.de::2]
     def mira_(L, de, a, lente=None, sx=0, sy=0, ladea=0):
         o = L.cam; o.location = de; o.rotation_euler = ((Vector(a) - Vector(de)).to_track_quat('-Z', 'Y') @ Quaternion((0, 0, 1), math.radians(ladea))).to_euler(); o.data.dof.focus_distance = (Vector(a) - Vector(de)).length
         if lente: o.data.lens = lente

@@ -216,6 +216,11 @@ def portada(ancha=False):
     for i, x in enumerate(xs):
         if abs(x) > .95: casa(f'CasaP{i}', x, -1.05 - .25 * azar(i), .40 + .22 * azar(i + 4), .42 + .5 * azar(i * 3), .22, 2, 2 if azar(i * 3) > .5 else 1, sem=i + 20, a=.085, b=.12)
     R_ = letras('SKULLCAT', -3.55, .72 if not ancha else 1.26, 4.36 if not ancha else 8.6, .037 if not ancha else .056, z=.045, aprieta=.76 if not ancha else .86)
+    # la base de la lámpara les tapa la luz a las dos L: detrás llevan su propio foquito, que nada más las alumbra a ellas
+    alto = .72 if not ancha else 1.26; ellas = bpy.data.collections.new('Las eles'); [ellas.objects.link(bpy.data.objects[f'HojaLetra{i}']) for i in (3, 4)]
+    for q in ellas.collection_objects: q.light_linking.link_state = 'INCLUDE'
+    for i in (3, 4):
+        for z in (.24, .70): l = foquito(sum(R_[i]) / 2, -3.55 + .52 * alto, .045 + z * alto, 2.1 * (alto / .72) ** 1.35, .22 * alto); l.light_linking.receiver_collection = ellas; I['luces'].append(l)
     k = .50 if not ancha else .72; x = R_[1][0] - .34 * k; de_pie(gato('Gato portada', k, pose='sentado', cola=.3), x, -3.55, (.79 if not ancha else 1.345))
     return I
 

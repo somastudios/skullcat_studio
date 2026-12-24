@@ -82,6 +82,75 @@ async function dedo() {
   await cierra(p)
 }
 
+// ── Apagar la lámpara: amanece y se ve de qué color es su plástico ──
+/** El color de en medio de un pedazo de la hoja, de 0 a 1. */
+const colorEn = (p, x0, y0, x1, y1) => p.evaluate(([x0, y0, x1, y1]) => {
+  const c = document.querySelector('#cuaderno')
+  const g = c.getContext('webgl2')
+  const k = c.width / c.clientWidth
+  const s = demo.app.cuaderno.sitio
+  demo.app.cuaderno.ya()
+  const [w, h] = [Math.round(s.w * k * (x1 - x0)), Math.round(s.h * k * (y1 - y0))]
+  const a = new Uint8Array(w * h * 4)
+  g.readPixels(Math.round((s.x + s.w * x0) * k), Math.round(c.height - (s.y + s.h * y1) * k), w, h, g.RGBA, g.UNSIGNED_BYTE, a)
+  return [0, 1, 2].map((j) => {
+    const v = []
+    for (let i = j; i < a.length; i += 4) v.push(a[i])
+    return v.sort((q, r) => q - r)[v.length >> 1]
+  })
+}, [x0, y0, x1, y1])
+const deHex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
+const muestra = (p, id) => p.evaluate((id) => demo.app.tienda.colores.find((c) => c.id === id).plastico, id).then(deHex)
+const lejos = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])))
+const yaEsDeDia = (p) => p.waitForFunction(() => demo.app.deDia && demo.app.cuaderno.cuentas.dia?.sol === 1 && !demo.app.cuaderno.cuentas.dia.imprime, null, { timeout: 40000 }).then(() => true, () => false)
+async function amanecer() {
+  const p = await abre('/?ejemplo')
+  await p.evaluate(() => demo.irA('mod-01', { ya: true }))
+  await quieta(p, 1)
+  await espera(600)
+  const noche = await colorEn(p, 0.12, 0.14, 0.4, 0.24)
+  bien(await p.waitForFunction(() => demo.app.cuaderno.cuentas.rollos.some((r) => /^faro\.dia (\d+)\/\1$/.test(r)), null, { timeout: 30000 }).then(() => true, () => false), 'el día se baja solo mientras ves la hoja')
+  await p.locator('#foco').click()
+  bien(await yaEsDeDia(p), 'al tocar la lámpara se apaga y amanece')
+  const papel = await colorEn(p, 0.12, 0.14, 0.4, 0.24)
+  bien(Math.min(...papel) > 150 && papel[0] > noche[0] + 60, `el sol le pega al papel (${noche} → ${papel})`)
+  let q = await colorEn(p, 0.44, 0.46, 0.56, 0.57)
+  bien(lejos(q, await muestra(p, 'rosa')) < 34, `y la lámpara queda del color de su plástico (${q} contra ${await muestra(p, 'rosa')})`)
+  await p.locator('#mod-01 [data-color="azul"]').click()
+  await yaEsDeDia(p)
+  q = await colorEn(p, 0.44, 0.46, 0.56, 0.57)
+  bien(lejos(q, await muestra(p, 'azul')) < 34, `de día también se le cambia el color (${q} contra ${await muestra(p, 'azul')})`)
+  await p.evaluate(() => demo.irA('mod-02'))
+  await quieta(p, 2)
+  bien(await p.waitForFunction(() => !demo.app.deDia && !demo.app.apagado && !demo.app.cuaderno.cuentas.dia, null, { timeout: 8000 }).then(() => true, () => false), 'al pasar a otra hoja se hace de noche y su lámpara está prendida')
+  await p.evaluate(() => demo.irA('mod-01'))
+  await quieta(p, 1)
+  bien(await p.evaluate(() => demo.app.cuaderno.prendida(1) && document.querySelector('#foco').getAttribute('aria-pressed') === 'true'), 'y al volver, la que dejaste apagada ya está prendida')
+  await cierra(p)
+}
+async function sinAmanecer() {
+  // el día no llega: se queda la luna, y la lámpara se puede volver a prender
+  const p = await abre('/?ejemplo', undefined, { antes: (c) => c.route(/\.dia\./, (r) => r.abort()) })
+  await p.evaluate(() => demo.irA('mod-04', { ya: true }))
+  await quieta(p, 4)
+  await p.locator('#foco').click()
+  await espera(1500)
+  bien(await p.evaluate(() => !demo.app.deDia && demo.app.apagado && !demo.app.cuaderno.prendida(4)), 'si el día no llega, apagada se queda con la luna')
+  await p.locator('#foco').click()
+  await espera(900)
+  bien(await p.evaluate(() => demo.app.cuaderno.prendida(4) && !demo.app.apagado), 'y se vuelve a prender')
+  await cierra(p)
+}
+async function amanecerQuieto() {
+  const p = await abre('/?ejemplo', undefined, { antes: (c, p) => p.emulateMedia({ reducedMotion: 'reduce' }) })
+  await p.evaluate(() => demo.irA('mod-05', { ya: true }))
+  await quieta(p, 5)
+  await p.locator('#foco').click()
+  bien(await yaEsDeDia(p), 'con «reducir movimiento» el día aparece sin que nada camine')
+  bien(!(await p.evaluate(() => demo.app.cuaderno.cuentas.rollos.some((r) => r.includes('.dia')))), 'y no se baja una animación que nadie va a ver')
+  await cierra(p)
+}
+
 // ── Girar el celular y volver de otra cosa ──
 async function gira() {
   const p = await abre('/?quieto&ejemplo')
@@ -329,7 +398,7 @@ async function pocaMemoria() {
 }
 
 const solo = process.argv[2]
-const casos = { pocaMemoria, viajeConTiron, regaloSinMotor, girarAMedias, apagadas, soloFotos, sinPortada, sinTarjeta, saltarColgada, sinLector, dedo, gira, regresa, teclado, sinFotos, pierdeTarjeta }
+const casos = { amanecer, sinAmanecer, amanecerQuieto, pocaMemoria, viajeConTiron, regaloSinMotor, girarAMedias, apagadas, soloFotos, sinPortada, sinTarjeta, saltarColgada, sinLector, dedo, gira, regresa, teclado, sinFotos, pierdeTarjeta }
 for (const [n, f] of Object.entries(casos)) if (!solo || solo === n) await f().catch((e) => bien(false, `${n}: ${e.message.split('\n')[0]}`))
 bien(!fallas.length, 'sin errores' + (fallas.length ? ': ' + fallas[0] : ''))
 await b.close()

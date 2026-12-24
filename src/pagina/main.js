@@ -128,14 +128,17 @@ function acomodaFoco() {
   const [, y1] = P(0, 20)
   Object.assign(foco.style, { left: 2 * x - x1 + 'px', width: 2 * (x1 - x) + 'px', top: y0 + 'px', height: y1 - y0 + 'px' })
 }
-foco.onclick = () => {
+const apagala = () => {
   vibra(12)
   suena.clic()
+  if (!app.apagado) suena.amanece()
   $('#nota-foco').classList.add('ya')
   memoria.pon('foco', 1)
   if (app.modo === 'regalo') return app.alJalar?.()
   luz(app.apagado)
 }
+foco.onclick = apagala
+$('#apagarla').onclick = apagala // desde los controles, para escoger el color viendo el plástico
 if (memoria.lee('foco')) $('#nota-foco').classList.add('ya')
 
 // ── Girar la que está en vivo con el dedo, y asomarse a las demás ──

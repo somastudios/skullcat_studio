@@ -2,16 +2,19 @@
    Cada foto llega en gris y en tres pedazos: arriba cuánta luz hay (T), abajo de quién es (u de la lámpara que llega, v de la luna). */
 import { P, S } from './tinte.js'
 
+/** Cuántos colores caben: del 0 al 15 los de noche, del 16 al 19 los de día. */
+export const FILAS = 20
+
 const VERT = `#version 300 es
 in vec2 aP; void main() { gl_Position = vec4(aP, 0., 1.); }`
 
 const FRAG = `#version 300 es
 precision highp float; precision highp sampler2DArray;
 out vec4 sale;
-uniform sampler2DArray uCinta, uPata0, uPata1;
-uniform sampler2D uTira, uQuieta0, uQuieta1, uFondo0, uFondo1, uRampa;
-uniform vec4 uEncaja, uCuadro, uFilas, uOnda, uRect0, uRect1, uPata, uSol;
-uniform vec3 uPeso, uPrende;
+uniform sampler2DArray uCinta, uPata0, uPata1, uAlba;
+uniform sampler2D uTira, uQuieta0, uQuieta1, uFondo0, uFondo1, uRampa, uClaro, uFondoC;
+uniform vec4 uEncaja, uCuadro, uFilas, uOnda, uRect0, uRect1, uPata, uSol, uHoras;
+uniform vec3 uPeso, uPrende, uDia, uOro;
 uniform vec2 uPantalla, uAsoma, uTrama;
 uniform float uHora, uFiloC, uFiloQ, uSombra;
 
@@ -40,7 +43,7 @@ vec3 celda(vec2 p, float k) {
 }
 float luzDe(float T) { float q = pow(min(T, .9995), ${(1 / P).toFixed(5)}); return ${S.toFixed(4)} * q / (1. - q); }
 float vista(float l) { return pow(l / (l + ${S.toFixed(4)}), ${P.toFixed(4)}); }
-vec3 rampa(float t, float fila) { vec3 c = texture(uRampa, vec2(t * .99609 + .00195, (fila + .5) / 16.)).rgb; return c * c; }
+vec3 rampa(float t, float fila) { vec3 c = texture(uRampa, vec2(t * .99609 + .00195, (fila + .5) / ${FILAS}.)).rgb; return c * c; }
 // la luz de una lámpara. Al cambiar de color, el nuevo sale del foco hacia afuera
 vec3 lampara(float l, float ahora, float antes, float onda, vec2 sol, vec2 p) {
   float t = vista(l); vec3 c = rampa(t, ahora);
@@ -72,6 +75,19 @@ vec3 quieta(sampler2D s, sampler2D fondo, sampler2DArray pata, vec4 rect, vec3 c
   }
   return e;
 }
+// De día las mismas tres luces dicen otra cosa: el sol en el papel, lo que pasó por el plástico y el cielo.
+// uDia: cuánto hay de cada una. uHoras: por qué cuadros va el sol, cuánto pesa ya la foto fina
+vec3 amanece(vec2 p) {
+  vec2 q = uAsoma.x != 0. || uAsoma.y != 0. ? asoma(uFondoC, p) : p;
+  vec3 e = vec3(0.);
+  if (uHoras.w < 1.) e = mix(capa(uAlba, q, uHoras.x, uFiloC), capa(uAlba, q, uHoras.y, uFiloC), uHoras.z);
+  if (uHoras.w > 0.) e = mix(e, foto(uClaro, q, uFiloQ), uHoras.w);
+  float l = luzDe(e.x), t = vista(e.y * l * uDia.y); vec3 plas = rampa(t, 18.);
+  // otro color: la lámpara se vuelve a imprimir, de abajo hacia arriba
+  if (uOro.z > 0.) plas = mix(plas, rampa(t, 19.), smoothstep(.012, -.012, p.y - uOro.z + (azar(floor(p * 260.)) - .5) * .012));
+  vec3 sol = rampa(vista(max(1. - e.y - e.z, 0.) * l * uDia.x), 16.) * vec3(1., uOro.xy);
+  return 1. - (1. - sol) * (1. - plas) * (1. - rampa(vista(e.z * l * uDia.z), 17.));
+}
 void main() {
   vec2 px = vec2(gl_FragCoord.x, uPantalla.y - gl_FragCoord.y), p = (px - uEncaja.xy) / uEncaja.zw, d = max(abs(p - .5) - .5, 0.);
   p = clamp(p, .005, .995); // la orilla de una foto comprimida nunca sale limpia
@@ -83,6 +99,7 @@ void main() {
   float f = fract(uPata.x), g = fract(uPata.z);
   if (uPeso.x > 0.) c += revela(quieta(uQuieta0, uFondo0, uPata0, uRect0, vec3(floor(uPata.x), mod(floor(uPata.x) + 1., max(uPata.y, 1.)), f), uAsoma.x != 0. || uAsoma.y != 0. ? 1. : 0., p), 0., p) * uPeso.x;
   if (uPeso.y > 0.) c += revela(quieta(uQuieta1, uFondo1, uPata1, uRect1, vec3(floor(uPata.z), mod(floor(uPata.z) + 1., max(uPata.w, 1.)), g), uAsoma.x != 0. || uAsoma.y != 0. ? 1. : 0., p), 1., p) * uPeso.y;
+  if (uDia.z > 0.) c = 1. - (1. - c) * (1. - amanece(p));
   c *= exp(-d.x * uEncaja.z / uPantalla.x * 9.) * exp(-d.y * 30.) * (1. - uSombra); // afuera de la foto se hace de noche
   c = mix(c * 12.92, 1.055 * pow(c, vec3(.41667)) - .055, step(.0031308, c));
   float n = azar(gl_FragCoord.xy + fract(uHora) * 61.) + azar(gl_FragCoord.xy * 1.31 + fract(uHora * 1.7) * 47.) - 1.;
@@ -119,8 +136,8 @@ export function vidrio(canvas, { manual = false } = {}) {
   let M
   let marco
   let paso
-  const FIJAS = ['uCinta', 'uTira', 'uQuieta0', 'uQuieta1', 'uFondo0', 'uFondo1', 'uPata0', 'uPata1', 'uRampa']
-  const SERIE = new Set(['uCinta', 'uPata0', 'uPata1'])
+  const FIJAS = ['uCinta', 'uTira', 'uQuieta0', 'uQuieta1', 'uFondo0', 'uFondo1', 'uPata0', 'uPata1', 'uRampa', 'uAlba', 'uClaro', 'uFondoC']
+  const SERIE = new Set(['uCinta', 'uPata0', 'uPata1', 'uAlba'])
   let vacia
   let vaciaS
   const suaves = (t) => {
@@ -196,7 +213,7 @@ export function vidrio(canvas, { manual = false } = {}) {
       gl.activeTexture(gl.TEXTURE15)
       gl.bindTexture(gl.TEXTURE_2D, t)
       suaves(gl.TEXTURE_2D)
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 16, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixeles)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, FILAS, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixeles)
       return t
     },
     fila(t, y, pixeles) {

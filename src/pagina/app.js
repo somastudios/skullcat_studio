@@ -15,6 +15,7 @@ export const app = {
   autores: '', // si la hicieron entre dos
   dibujada: false, // ¿la de la portada ya salió de una línea?
   apagado: false, // la persona jaló la cadena
+  deDia: false, // y ya entró el sol
   aqui: 'portada',
   ocupada: false, // hay una animación que no se interrumpe con el scroll
   modo: 'normal', // normal, regalo, arriba, cuarto, buro
