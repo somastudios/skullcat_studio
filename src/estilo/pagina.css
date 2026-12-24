@@ -30,7 +30,12 @@ html, body { background: #0b0709; }
 #intro { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: #020203; cursor: pointer; }
 :root:not(.intro) #intro { display: none; }
 #peli { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
-@media (min-aspect-ratio: 19/20) { #peli { object-fit: contain; } }
+#derrame { display: none; }
+/* en compu el video va parado, en medio. Lo de los lados no se queda negro: la luz del video se derrama, como en un cuarto a oscuras */
+@media (min-aspect-ratio: 19/20) {
+  #peli { left: 50%; translate: -50% 0; width: 56.25vh; -webkit-mask: linear-gradient(90deg, transparent, #000 9% 91%, transparent); mask: linear-gradient(90deg, transparent, #000 9% 91%, transparent); }
+  #derrame { display: block; position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(150vw, 260vh); height: 150vh; max-width: none; opacity: 0.38; filter: blur(9vh); }
+}
 /* si se corta antes de tiempo, truena como truena un foco: titubea y se queda negro */
 #intro::after { content: ''; position: absolute; inset: 0; background: #020203; opacity: 0; pointer-events: none; }
 #intro.se-va { pointer-events: none; }

@@ -70,7 +70,8 @@ async function apertura() {
   }
   const p = await abre('/?ejemplo&intro', undefined, { conApertura: true, listo: false, antes: (c) => c.route(/apertura\.mp4/, sirve) })
   bien(await p.waitForFunction(() => document.querySelector('#intro').classList.contains('corre'), null, { timeout: 8000 }).then(() => true, () => false), 'la apertura corre sola')
-  bien((await claro(p)) < 0.03 && (await p.evaluate(() => getComputedStyle(document.querySelector('header')).opacity === '0')), 'y mientras corre, atrás todo está negro')
+  const [negro, encima] = [await claro(p), await p.waitForFunction(() => getComputedStyle(document.querySelector('header')).opacity === '0', null, { timeout: 3000 }).then(() => true, () => false)] // en desarrollo los estilos llegan tarde
+  bien(negro < 0.03 && encima, `y mientras corre, atrás todo está negro (${negro.toFixed(2)})`)
   await p.evaluate(() => (document.querySelector('#peli').currentTime = 9.9))
   await espera(700)
   const e = await p.evaluate(() => { const v = document.querySelector('#peli').getBoundingClientRect(); const b = demo.app.cuaderno.base; const foco = (cx, k) => cx + 0.1025 * k; return { video: foco(v.x + v.width / 2, v.width), foto: b.x + b.w / 2 + 0.0577 * b.h, alto: v.height - b.h, y: v.y - b.y } })

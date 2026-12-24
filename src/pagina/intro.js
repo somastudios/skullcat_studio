@@ -66,6 +66,8 @@ function corre(v, caja, c) {
     let espera_ = false // el teléfono no la deja correr sola: hace falta que alguien toque la chispa
     let otro = false // ya se intentó por el otro camino
     let y0 = null
+    let pinto = 0
+    const luz = getComputedStyle($('#derrame')).display !== 'none' && $('#derrame').getContext('2d', { alpha: false })
     const acaba = (como) => {
       cancelAnimationFrame(marco)
       for (const q in oye) removeEventListener(q, oye[q])
@@ -126,6 +128,7 @@ function corre(v, caja, c) {
         desde = ya
       } else if (document.hidden) desde = ya
       else if (ya - desde > (espera_ ? 15000 : vio ? 2200 : 6000)) return salta()
+      if (luz && vio && ya - pinto > 60) luz.drawImage(v, 0, 0, 9, 16), (pinto = ya) // nueve por dieciséis pixeles alcanzan para saber de qué color alumbra
       if (v.currentTime >= CUARTOS && !('cuartos' in caja.dataset)) empata(v, caja, c)
       marco = requestAnimationFrame(cuida)
     }
