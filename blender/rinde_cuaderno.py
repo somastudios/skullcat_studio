@@ -167,8 +167,8 @@ if A.que == 'apertura':
         """Los cuadros de una toma que hacen falta, contados desde el principio de toda la película."""
         L_ = [(2 * (a + i) + m, i + m / 2) for i in range(n) for m in (0, 1)]; L_ = [q for q in L_ if q[0] <= 2 * (NA + len(CORTES) * NC + NF - 1)]
         return [q for q in L_ if q[0] in [int(v) for v in A.prueba.split(',')]] if A.prueba else L_[A.de::2]
-    def mira_(L, de, a, lente=None, sx=0, sy=0):
-        o = L.cam; o.location = de; o.rotation_euler = (Vector(a) - Vector(de)).to_track_quat('-Z', 'Y').to_euler(); o.data.dof.focus_distance = (Vector(a) - Vector(de)).length
+    def mira_(L, de, a, lente=None, sx=0, sy=0, ladea=0):
+        o = L.cam; o.location = de; o.rotation_euler = ((Vector(a) - Vector(de)).to_track_quat('-Z', 'Y') @ Quaternion((0, 0, 1), math.radians(ladea))).to_euler(); o.data.dof.focus_distance = (Vector(a) - Vector(de)).length
         if lente: o.data.lens = lente
         o.data.shift_x, o.data.shift_y = sx, sy
     def cerrado(L):
@@ -190,10 +190,12 @@ if A.que == 'apertura':
     for k, (x, de, a, lente, col) in enumerate(CORTES): # lo que trae adentro
         q = quiero(NA + k * NC, NC)
         if not q: continue
-        L = libro(); h = Hoja(x, getattr(hojas, x), False); espiral_(); s = sol_de(h, 0, False); de, a = Vector(de), Vector(a); L.sc.cycles.samples = 10
-        def f(i, s=s, h=h, de=de, a=a, lente=lente, L=L):
+        L = libro(); h = Hoja(x, getattr(hojas, x), False); espiral_(); s = sol_de(h, 0, False); de, a = Vector(de), Vector(a); L.sc.cycles.samples = 9; bpy.context.view_layer.update(); vive = vida(x, False)[2]
+        def f(i, s=s, h=h, de=de, a=a, lente=lente, L=L, vive=vive, k=k):
+            vive(.10 + .40 * i / (NC - 1)) # en cada corte algo se mueve: el gato jala la caña, los globos se mecen, los peces nadan
             v = float(np.interp(i, range(10), (0, .7, .12, .55, .8, .92, 1.0, 1.04, 1.02, 1.0))); con_luces(h, s.pose('cierra', 0) * v); s.L.luz.data.energy = s.L.watts * v; s.L.cuerpo.data.energy = s.L.watts2 * v; s.mh.node_tree.nodes['foco'].outputs[0].default_value = 60 * v
-            u = min(1.05, i / (NC - 1)); mira_(L, de.lerp(a, .10 * u), a, lente * (1 if not A.ancha else .80)); L.cam.data.dof.aperture_fstop = 1.6
+            u = min(1.05, i / (NC - 1)); w = 1 - max(0, 1 - u) ** 1.7; mira_(L, de.lerp(a, .20 * w), a, lente * (1 if not A.ancha else .80), ladea=(-1) ** k * 2.4 * (1 - w)); # entra con prisa y se va deteniendo
+            L.cam.data.dof.aperture_fstop = 1.6
         corre('apertura', q, f, L)
     q = quiero(NA + len(CORTES) * NC, NF)
     if q: # se abre
