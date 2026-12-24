@@ -1,6 +1,6 @@
 /* El revelado: de tres luces sin color a una foto. Es la misma cuenta que blender/revelado.py: si cambia una, cambia la otra.
 
-   Cada cuadro trae cuánta luz hay (T) y de quién es: qué parte es de la lámpara que llega (u) y qué parte de la luna (v).
+   Cada foto trae cuánta luz hay (T) y de quién es: qué parte es de la lámpara misma (u) y qué parte de la luna (v). Lo demás es lo que ella alumbra.
    El color no viene en la foto, se pone aquí. Por eso todo el mundo de papel cambia de color cuando cambias el de la lámpara. */
 
 export const S = 0.28
@@ -46,6 +46,9 @@ export function rampaDe(hex) {
     return puro.map((v, j) => Math.round(255 * luces[i] * ((hondo[j] * (1 - k) + v * k) * (1 - b * 0.85) + claro[j] * b * 0.85)))
   })
 }
+
+/** Lo que una lámpara le deja al papel no es su color tal cual: una parte es del foco. Por eso ella se distingue de lo que alumbra. */
+export const papelDe = (rampa) => rampa.map((c, i) => c.map((v, j) => Math.round(v * 0.58 + RAMPAS.blanco[i][j] * 0.42)))
 
 /** La rampa como un renglón de 256 colores, ya en luz lineal con raíz para no perder lo oscuro. */
 export function renglon(rampa, sale = new Uint8Array(256 * 4), de = 0) {

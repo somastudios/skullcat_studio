@@ -10,6 +10,7 @@ import * as G from './glsl.js'
 import { BANDA, COLUMNAS, RENGLONES, formaDe, formaEntre, mm, suelta } from './formas.js'
 import { hazCompas } from './compas.js'
 import { hazPolilla } from './polilla.js'
+import { CAMARA } from '../cuaderno/camara.js'
 import { hazRevelado } from './revelado.js'
 import { COLS, FILAS, hazRotulos } from './rotulo.js'
 
@@ -314,9 +315,8 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   }
   const mira = new Vector3(0, MIRA, 0)
   const rato = globalThis.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 1200 }) : (f) => setTimeout(f, 60)
-  // Sobre el cuaderno la lámpara va sola y sin fondo, vista con la misma cámara con que se rindieron las hojas (blender/cuaderno.py)
+  // Sobre el cuaderno la lámpara va sola y sin fondo, vista con la misma cámara con que se rindieron las hojas
   let sitio = null // dónde quedó la foto en la pantalla: { lado, x, y, w, h }
-  const CAMARA = { alta: { de: [0, 6, 15.32], a: [0, 1.42, -0.73], lente: 60, sube: 0, foto: 0.5 }, ancha: { de: [0, 5.6, 14.72], a: [0, 1.95, -1.08], lente: 39.5, sube: -0.012, foto: 16 / 9, escala: 1.22 } }
   let vuelo = null // { p, dist, el, az, mira, cx, cy }: de la lámpara de cerca al gato completo
   function acomoda() {
     if (sitio && !(vuelo && vuelo.p > 0)) {

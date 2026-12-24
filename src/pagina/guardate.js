@@ -5,7 +5,7 @@ export function guardate() {
     try {
       await navigator.serviceWorker.register('./guarda.js')
       const { active } = await navigator.serviceWorker.ready
-      const mias = performance.getEntriesByType('resource').map((x) => x.name).filter((u) => /\/(assets|fuentes|img|fotos|cuaderno)\//.test(u) && u.startsWith(location.origin))
+      const mias = performance.getEntriesByType('resource').map((x) => x.name).filter((u) => /\/(assets|fuentes|img|fotos|cuaderno)\//.test(u) && !u.endsWith('.mp4') && u.startsWith(location.origin))
       navigator.serviceWorker.addEventListener('message', (e) => e.data?.guardada && (document.documentElement.dataset.guardada = ''), { once: true })
       active.postMessage({ guarda: [location.origin + location.pathname, ...new Set(mias)] })
     } catch {

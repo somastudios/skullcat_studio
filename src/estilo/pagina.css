@@ -9,11 +9,12 @@
 /* el cambio de tono se anima nomás donde se ve: puesto en la raíz, el navegador recalcula la página entera en cada cuadro */
 #pestanas, #notas, #nota-foco, .ficha.va .precio { transition: --t1 0.7s, --t2 0.7s, --t3 0.7s, --t4 0.7s; }
 html, body { background: #0b0709; }
+@media (pointer: coarse) { html { scroll-snap-type: y proximity; } }
 #mesa { position: fixed; inset: 0 0 auto; height: 100svh; overflow: hidden; }
 #mesa > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 #primera img { position: absolute; left: var(--fx, 0); top: var(--fy, 0); width: var(--fw, 100%); height: var(--fh, 100%); max-width: none; object-fit: cover; }
 #cuaderno { opacity: 0; }
-.hay-cuaderno:not(.intro) #cuaderno, .intro-corre #cuaderno { opacity: 1; } /* antes de la apertura no se asoma la portada: le quemaría la sorpresa */
+.hay-cuaderno #cuaderno, .intro #cuaderno { opacity: 1; }
 #escena { opacity: 0; pointer-events: none; transition: opacity 0.16s linear; }
 .en-vivo #escena, .a-solas #escena { opacity: 1; }
 [style*='--al-gato']:not(.en-vivo, .a-solas) #escena { opacity: var(--al-gato); transition: none; }
@@ -25,15 +26,34 @@ html, body { background: #0b0709; }
 #notas #fantasma { stroke-width: 2; stroke-dasharray: 7 5; opacity: 0; transition: opacity 0.7s 0.25s; }
 #notas #fantasma.ver { opacity: 0.8; transition: opacity 0.1s; }
 
-/* ── La apertura ── */
-#intro { position: fixed; inset: 0; z-index: 30; }
+/* ── La apertura: un video que acaba a oscuras, y de ahí se sigue la página en vivo ── */
+#intro { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: #020203; cursor: pointer; }
+:root:not(.intro) #intro { display: none; }
+#peli { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+@media (min-aspect-ratio: 19/20) { #peli { object-fit: contain; } }
+/* si se corta antes de tiempo, truena como truena un foco: titubea y se queda negro */
+#intro::after { content: ''; position: absolute; inset: 0; background: #020203; opacity: 0; pointer-events: none; }
+#intro.se-va { pointer-events: none; }
+#intro.se-va::after { animation: truena 0.4s steps(1) both; }
+#intro.acabo::after { opacity: 1; }
+@keyframes truena { 0% { opacity: 0.62; } 13% { opacity: 0; } 24% { opacity: 0.86; } 36% { opacity: 1; } 100% { opacity: 1; } }
+/* mientras llega, la chispa del ojo: es lo primero que se ve en el video, y está en el mismo lugar */
+#chispa { position: absolute; left: 42%; top: 50.2%; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: radial-gradient(circle, #fff2cf 0 12%, #ff9a3c 26%, rgb(255 96 10 / 0.35) 46%, transparent 70%); opacity: 0; animation: chispa 1.3s 0.7s ease-in-out infinite alternate; pointer-events: none; }
+#intro:is(.corre, .se-va, .acabo) #chispa { display: none; }
+@media (min-aspect-ratio: 19/20) { #chispa { left: calc(50% - 4.5vh); } }
+@keyframes chispa { from { opacity: 0.12; } to { opacity: 0.9; } }
+#intro button { position: absolute; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); min-height: 48px; padding: 6px 16px; border: 0; background: none; color: var(--crema); font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; text-shadow: 0 0 10px #000; opacity: 0; animation: asoma 0.5s 1.1s forwards; }
+#saltar { right: env(safe-area-inset-right, 0px); }
+#con-sonido { left: env(safe-area-inset-left, 0px); }
+#intro:is(.se-va, .acabo) button { visibility: hidden; }
+@keyframes asoma { to { opacity: 0.8; } }
 .intro #primera { visibility: hidden; }
-.intro:not(.intro-corre) body::before { content: ''; position: fixed; z-index: 31; left: 50%; top: 46%; width: 92px; height: 80px; margin: -40px 0 0 -46px; background: url(/img/sello.svg) center / contain no-repeat; animation: espera 1.1s ease-in-out infinite alternate; pointer-events: none; }
-@keyframes espera { from { opacity: 0.16; } to { opacity: 0.62; } }
-#saltar { position: absolute; right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); min-height: 44px; padding: 6px 14px; border: 0; background: none; color: var(--crema); font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; opacity: 0; animation: asoma 0.4s 0.9s forwards; }
-@keyframes asoma { to { opacity: 0.82; } }
 .intro body { overflow: hidden; }
 .intro :is(header, main) { opacity: 0; }
+/* a las letras y a los botones los alumbra la lámpara: a oscuras no se ven */
+.naciendo :is(header, .escenario > *:not(#foco)) { opacity: 0; transition: none; }
+.a-oscuras .escenario .pie { opacity: 0; transition: opacity 0.12s linear; }
+.pie { transition: opacity 0.3s linear; }
 header, main { transition: opacity 0.6s; }
 
 /* ── Las pestañas: salen de la orilla de arriba de la hoja, como en un cuaderno de verdad ── */
@@ -62,6 +82,9 @@ header { position: fixed; z-index: 5; left: 0; right: 0; top: calc(var(--hoja-ar
 main { position: relative; z-index: 1; overflow-x: clip; }
 #libro { position: relative; height: calc(100svh + var(--hojas, 8) * var(--paso)); }
 .paso { position: absolute; visibility: hidden; width: 1px; height: var(--paso); }
+/* al subir desde lo de abajo, el scroll se detiene en la última hoja aunque venga con vuelo */
+#paradas i { position: absolute; top: calc(var(--i) * var(--paso)); width: 1px; height: 1px; }
+#paradas i:last-child { scroll-snap-align: start; scroll-snap-stop: always; }
 .escenario { position: sticky; top: 0; height: 100svh; overflow: clip; touch-action: pan-y; }
 @supports not (overflow: clip) { .escenario, .cielo { overflow: hidden; } }
 .escenario::after { content: ''; position: absolute; inset: 62% 0 0; background: linear-gradient(transparent, rgb(11 7 9 / 0.62) 62%, rgb(11 7 9 / 0.9)); pointer-events: none; opacity: calc(1 - 4 * var(--al-gato, 0)); }

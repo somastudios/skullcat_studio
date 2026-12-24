@@ -11,7 +11,7 @@ import { acomodaZona } from './dibujo.js'
 import { proyecta } from './encuadres.js'
 import { cargaGato } from './gato.js'
 import { guardate } from './guardate.js'
-import { intro } from './intro.js'
+import { intro, otraVez } from './intro.js'
 import { trazaDibujo } from './lamina.js'
 import { cuenta } from './llego.js'
 import { recibe } from './manda.js'
@@ -248,8 +248,7 @@ $('#otra-apertura').onclick = (e) => {
   if (!app.cuaderno || calma) return
   e.preventDefault()
   irA('portada', { ya: true })
-  raiz.classList.add('intro')
-  intro()
+  otraVez()
 }
 const diSonido = () => ($('#sonido').textContent = suena.callado ? 'Ponerle sonido' : 'Quitarle el sonido')
 $('#sonido').onclick = () => {

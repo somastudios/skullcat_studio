@@ -23,18 +23,18 @@
   // La apertura sale sola la primera vez, y nunca si pediste menos movimiento, si la red no da o si ya vienes a algo
   try {
     var q = location.search, h = document.documentElement, red = navigator.connection || {}
-    var lenta = red.saveData || /2g|3g/.test(red.effectiveType || '') || typeof VideoDecoder !== 'function'
+    var lenta = red.saveData || /2g|3g/.test(red.effectiveType || '')
     if (/[?&]intro/.test(q) || (!localStorage.getItem('sk-cuaderno') && !location.hash && !lenta && !/quieto|a-mano|kiosco|[?&](l|d|duo|pago)=/.test(q) && !matchMedia('(prefers-reduced-motion: reduce)').matches)) h.classList.add('intro')
   } catch (e) {}
   // Dónde cae la foto del cuaderno. Vive aquí para que la primera ya salga en su lugar, antes de que llegue lo demás
   function encaja(w, h) {
     if (w / h <= 0.95) {
       // la orilla de la hoja va debajo de las pestañas, y la base de la lámpara termina antes de donde empieza lo que se lee
-      var abajo = h - (w < 340 ? 195 : w < 600 ? 182 : 212), b = Math.min(2 * Math.min(w, h * 0.66), (abajo - 42) / 0.5716), y = b <= h ? (h - b) * 0.12 : h * 0.075 - b * 0.105
-      return { lado: 'alta', x: (w - b / 2) / 2, y: Math.max(42 - b * 0.105, Math.min(y, abajo - b * 0.6766)), w: b / 2, h: b }
+      var abajo = h - (w < 340 ? 195 : w < 600 ? 178 : 212), b = Math.min(2 * w, Math.max((abajo - 42) / 0.712, w * 1.9))
+      return { lado: 'alta', x: (w - b / 2) / 2, y: 42 - b * 0.057, w: b / 2, h: b }
     }
     var c = Math.max(h, Math.min((w * 9) / 16, h * 1.08)), d = (c * 16) / 9
-    return { lado: 'ancha', x: (w - d) / 2, y: Math.max(h - c, -c * 0.045), w: d, h: c }
+    return { lado: 'ancha', x: (w - d) / 2, y: (h < 520 ? 30 : 46) - c * 0.032, w: d, h: c }
   }
   function primera() {
     var s = encaja(innerWidth, innerHeight), e = document.documentElement.style
@@ -45,12 +45,26 @@
 </head>
 <body>
 <div id="mesa" aria-hidden="true">
-  <picture id="primera"><source srcset="./cuaderno/alta/portada.jpg" media="(max-aspect-ratio: 19/20)" width="720" height="1440"><img src="./cuaderno/ancha/portada.jpg" alt="" width="1440" height="810" fetchpriority="high"></picture>
+  <picture id="primera"><source srcset="./cuaderno/alta/portada.jpg" media="(max-aspect-ratio: 19/20)" width="864" height="1728"><img src="./cuaderno/ancha/portada.jpg" alt="" width="1440" height="810" fetchpriority="high"></picture>
   <canvas id="cuaderno"></canvas>
   <canvas id="escena"></canvas>
   <svg id="notas"><path id="cota"/><text id="cota-alto"></text><text id="cota-ancho"></text></svg>
 </div>
-<div id="intro" hidden><button type="button" id="saltar">Saltar</button></div>
+<div id="intro">
+  <video id="peli" muted playsinline preload="none" disablepictureinpicture disableremoteplayback tabindex="-1" aria-label="La apertura: al gato se le cae un ojo, que es un foco, y con él se va prendiendo todo"></video>
+  <i id="chispa" aria-hidden="true"></i>
+  <button type="button" id="con-sonido">Con sonido</button><button type="button" id="saltar">Saltar</button>
+</div>
+<script>
+  // El video se pide desde aquí para que empiece sin esperar a lo demás. Va parado porque así se graba con un celular; en compu queda en medio
+  if (document.documentElement.classList.contains('intro')) {
+    var peli = document.getElementById('peli')
+    peli.preload = 'auto'
+    peli.src = './cuaderno/apertura.mp4'
+    var va = peli.play()
+    if (va) va.catch(function () {})
+  }
+</script>
 
 <a class="salta" href="#contenido">Ir al contenido</a>
 <header>
@@ -63,8 +77,8 @@
 </header>
 
 <main id="contenido">
-  <!-- El cuaderno se queda quieto en la mesa: bajar voltea las hojas. Lo que se lee va en la orilla de abajo y nunca tapa la lámpara -->
-  <div id="libro" data-va="portada"><i class="paso" aria-hidden="true"></i><div class="escenario">
+  <!-- El cuaderno se queda quieto en la mesa: bajar manda la luz a la hoja que sigue. Lo que se lee va en la orilla de abajo y nunca tapa la lámpara -->
+  <div id="libro" data-va="portada"><i class="paso" aria-hidden="true"></i><div id="paradas" aria-hidden="true"></div><div class="escenario">
     <button type="button" id="foco" aria-pressed="true"><span>Apagar la lámpara</span></button>
     <p id="nota-foco" aria-hidden="true">tócala y amanece</p>
     <p id="nota-dia" aria-hidden="true">así se ve apagada</p>
@@ -166,7 +180,7 @@
         <img class="sello-final" src="./img/sello.svg" alt="" width="400" height="345" loading="lazy">
         <p class="donde">Skullcat Studio, Ciudad Guzmán, Jalisco.</p>
         <p class="chico" id="nota-demo" hidden></p>
-        <p class="ligas"><a href="https://www.instagram.com/skullcat_studio/" target="_blank" rel="noopener">Instagram</a> <a id="wa" href="#" target="_blank" rel="noopener" hidden>WhatsApp</a> <a href="?intro" id="otra-apertura">Abrir el cuaderno otra vez</a> <button class="liga" type="button" id="sonido">Quitarle el sonido</button> <a href="letras/">Las letras chicas</a></p>
+        <p class="ligas"><a href="https://www.instagram.com/skullcat_studio/" target="_blank" rel="noopener">Instagram</a> <a id="wa" href="#" target="_blank" rel="noopener" hidden>WhatsApp</a> <a href="?intro" id="otra-apertura">Ver la apertura otra vez</a> <button class="liga" type="button" id="sonido">Quitarle el sonido</button> <a href="letras/">Las letras chicas</a></p>
         <p class="ligas"><a href="https://alexnan77.github.io/somastudio/?de=skullcat" target="_blank" rel="noopener">Hecho por SOMA</a></p>
       </footer>
     </div>

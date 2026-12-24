@@ -49,6 +49,15 @@ def revela(e, ca, cb='naranja', luna=1.0, prende=(1.0, 1.0)):
     a, b, c = desempaca(e)
     x = 1 - (1 - rampa(t_de(a * prende[0]), ca)) * (1 - rampa(t_de(b * prende[1]), cb)) * (1 - rampa(t_de(c * luna), 'luna'))
     return _srgb(x)
+def papel_de(cual):
+    """Lo que una lámpara le deja al papel: una parte es de su color y la otra es del foco. Por eso ella se distingue de lo que alumbra."""
+    n = 'papel ' + cual
+    if n not in RAMPAS: RAMPAS[n] = tuple(tuple(round(v * .58 + b * .42) for v, b in zip(c, w)) for c, w in zip(RAMPAS[cual], RAMPAS['blanco']))
+    return n
+def revela_hoja(a, color, luna=.12, prende=1.0):
+    """Una hoja, de sus tres luces a cómo se ve en la página: rojo lo que la lámpara le da al papel, verde ella misma, azul la luna."""
+    p = lambda i, k, c: 1 - rampa(t_de(a[..., i] * k), c)
+    return _srgb(1 - p(0, prende, papel_de(color)) * p(1, prende, color) * p(2, LUNA_G * luna, 'luna'))
 def guarda(c, ruta, grano=.010, semilla=1, calidad=92):
     from PIL import Image
     r = np.random.default_rng(semilla); c = c + r.normal(0, 1, c.shape[:2])[..., None] * grano * (.3 + c.mean(-1, keepdims=True))

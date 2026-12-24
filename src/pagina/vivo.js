@@ -35,11 +35,16 @@ const donde = () => (app.cuaderno ? { lado: app.cuaderno.lado, ...app.cuaderno.s
 
 /** La lámpara se ve nomás cuando su hoja ya está puesta. */
 export function sigueAlCuaderno(q) {
+  if (!app.cuaderno) return
   // la foto de arranque se queda hasta que el cuaderno de verdad ya tiene algo que enseñar
-  if (!sigueAlCuaderno.lista && app.cuaderno?.lista) raiz.classList.toggle('hay-cuaderno', (sigueAlCuaderno.lista = true))
-  // lo escrito a lápiz sobre la hoja solo se ve cuando la hoja ya está puesta: si no, se queda flotando mientras voltea
-  const quieta = Math.abs(q.pos - Math.round(q.pos)) < 0.045
+  if (!sigueAlCuaderno.lista && app.cuaderno.lista) raiz.classList.toggle('hay-cuaderno', (sigueAlCuaderno.lista = true))
+  // lo escrito a lápiz sobre la hoja solo se ve cuando la hoja ya está puesta
+  const quieta = q.quieta
   if (quieta !== sigueAlCuaderno.quieta) raiz.classList.toggle('asentada', (sigueAlCuaderno.quieta = quieta))
+  // las letras las alumbra la lámpara: a oscuras no se leen, y llegan cuando ella se prende
+  const oscuro = !quieta && q.luz < 0.3 && q.dia < 0.3
+  if (oscuro !== sigueAlCuaderno.oscuro) raiz.classList.toggle('a-oscuras', (sigueAlCuaderno.oscuro = oscuro))
+  if (sigueAlCuaderno.nace !== app.cuaderno.naciendo) raiz.classList.toggle('naciendo', (sigueAlCuaderno.nace = app.cuaderno.naciendo) && q.luz < 0.5)
   // con el sol adentro, las pestañas y la etiqueta dejan de agarrar la luz de la lámpara
   const deDia = q.dia > 0.4
   if (deDia !== Boolean(app.deDia)) {
@@ -47,7 +52,7 @@ export function sigueAlCuaderno(q) {
     raiz.classList.toggle('de-dia', deDia)
     tine()
   }
-  const cerca = Math.abs(q.pos - PUEBLO) < 0.03
+  const cerca = quieta && q.hoja === PUEBLO
   const si = Boolean(viendo && cerca && ['normal', 'regalo'].includes(app.modo))
   if (si !== sigueAlCuaderno.si) {
     sigueAlCuaderno.si = si

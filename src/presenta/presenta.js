@@ -10,10 +10,14 @@ const gente = $('#lado-gente iframe')
 const estudio = $('#lado-estudio iframe')
 // aquí la apertura corre siempre, aunque ya la hayas visto: esta hoja es para enseñar
 const abre = () => (gente.src = `${raiz}${IND}?ejemplo${matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : '&intro'}`)
-estudio.src = `${raiz}panel/${IND}?ejemplo#/hoy`
 
 // ── Las dos pantallas a su tamaño de verdad, encogidas para que quepan ──
 const JUNTOS = matchMedia('(min-width: 1060px)')
+// en un celular el panel se abre hasta que lo pides: los dos a la vez le quitan memoria a la página, que es la que se está enseñando
+const abreEstudio = () => {
+  if (!estudio.src) estudio.src = `${raiz}panel/${IND}?ejemplo#/hoy`
+}
+if (JUNTOS.matches) abreEstudio()
 function acomoda() {
   const caja = $('.pantalla')
   const c = $('.celular')
@@ -38,7 +42,10 @@ function acomoda() {
   s.style.setProperty('--n', n)
 }
 addEventListener('resize', acomoda)
-JUNTOS.addEventListener('change', acomoda)
+JUNTOS.addEventListener('change', () => {
+  if (JUNTOS.matches) abreEstudio()
+  acomoda()
+})
 document.fonts.ready.then(acomoda)
 acomoda()
 abre()
@@ -90,12 +97,15 @@ document.body.dataset.lado = 'gente'
 document.querySelectorAll('[data-lado]').forEach((b) => b.tagName === 'BUTTON' && (b.onclick = () => {
   document.body.dataset.lado = b.dataset.lado
   document.querySelectorAll('nav button').forEach((x) => x.setAttribute('aria-pressed', x === b))
-  if (b.dataset.lado === 'estudio') b.classList.remove('va')
+  if (b.dataset.lado === 'estudio') {
+    abreEstudio()
+    b.classList.remove('va')
+  }
 }))
 $('#otra-vez').onclick = () => {
   for (const k of Object.keys(localStorage)) if (k.startsWith('skullcat-') || k.startsWith('sk-')) localStorage.removeItem(k)
   vistos = null
   gente.contentWindow.location.reload()
-  estudio.contentWindow.location.reload()
+  if (estudio.src) estudio.contentWindow.location.reload()
 }
 window.listo = true

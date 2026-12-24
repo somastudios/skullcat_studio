@@ -1,6 +1,7 @@
-/* La coreografía: el cuaderno está quieto en la mesa y bajar voltea sus hojas
-   Cada parada es una hoja, o una lámpara nueva del estudio en la hoja del pueblo. El scroll dice en cuál vas y la hoja persigue al dedo.
-   Si lo sueltas a medias, acaba de voltearse sola hacia donde ibas: nunca se queda nadie viendo una hoja parada. */
+/* La coreografía: el cuaderno está quieto en la mesa y bajar te lleva de hoja en hoja
+   Cada parada es una hoja, o una lámpara nueva del estudio en la hoja del pueblo. Mientras jalas, la luz se va bajando y nada más se mueve.
+   Pasando de cierto punto ya te fuiste: la luz corre por el cable hasta la que sigue, aunque sueltes o sigas.
+   Con el dedo no se usa el scroll del navegador: cada teléfono lo frena distinto y unos lo regresan. Con rueda, teclado o barra, sí. */
 import { HOJAS } from '../cuaderno/index.js'
 import { DIA, RAMPAS, rampaDe, tono } from '../cuaderno/tinte.js'
 import { app, di, disenoDe, modeloDe, oye } from './app.js'
@@ -10,6 +11,9 @@ import { $, $$, ancha, calma, raiz, tope, vibra } from './util.js'
 /** La hoja de cada lámpara. Las que suba el estudio después van en el pueblo, con la lámpara en vivo. */
 const HOJA_DE = { 'mod-01': 1, 'mod-02': 2, 'mod-03': 3, 'mod-04': 4, 'mod-05': 5 }
 export const PUEBLO = 6
+const conMouse = matchMedia('(pointer: fine)').matches
+/** Qué tanto hay que jalar para irse a la otra hoja. Con rueda, un solo paso. */
+const yaTeFuiste = () => (conMouse ? Math.min(0.2, 80 / P) : 0.2)
 let S = [] // las paradas: { id, hoja, y }
 let P = 1 // cuánto se baja por hoja
 let y0 = 0
@@ -18,9 +22,9 @@ let papel = 0 // dónde empieza la última hoja, la de las dudas
 let marco = 0
 let parado = 0
 let conDedo = false
-let destino = null // la parada a la que vas solo. Mientras llegas, nadie más mueve el cuaderno, salvo tu dedo
-let anteriorY = 0
-let rumbo = 1
+let destino = null // la parada a la que vas solo. Mientras llegas, nadie más decide, salvo tu dedo
+let parada = 0 // en cuál estás
+let viene = null // de cuál te fuiste, mientras el scroll todavía no llega a la nueva
 
 export const enVivo = (id) => id === 'tuya' || (modeloDe(id) && !HOJA_DE[id])
 export const hojaDe = (id) => S.find((x) => x.id === id)?.hoja
@@ -45,29 +49,26 @@ export function mideSecciones() {
   const libro = $('#libro')
   if (!libro || !app.modelos.length) return
   y0 = libro.getBoundingClientRect().top + scrollY
-  P = $('.paso', libro).getBoundingClientRect().height || innerHeight // sin redondear: por ocho hojas, un medio pixel se nota
   const L = [{ id: 'portada', hoja: 0 }, ...app.modelos.map((m) => ({ id: m.id, hoja: HOJA_DE[m.id] ?? PUEBLO })), { id: 'tuya', hoja: PUEBLO }, { id: 'caja', hoja: 7 }]
+  // una marca por parada: ahí se detiene el scroll solo, aunque lo avientes
+  const marcas = $('#paradas')
+  if (marcas.childElementCount !== L.length) marcas.innerHTML = L.map((_, i) => `<i style="--i:${i}"></i>`).join('')
+  libro.style.setProperty('--hojas', L.length - 1)
+  P = $('.paso', libro).getBoundingClientRect().height || innerHeight // sin redondear: por ocho hojas, un medio pixel se nota
   S = L.map((x, i) => ({ ...x, y: y0 + i * P }))
-  libro.style.setProperty('--hojas', S.length - 1)
   const g = $('#gato').getBoundingClientRect()
   gato = { y: g.top + scrollY, alto: g.height }
   papel = $('#llega').getBoundingClientRect().top + scrollY
 }
 
 const lugar = (y = scrollY) => tope((y - y0) / P, 0, S.length - 1)
-/** De en qué parada vas a en qué hoja va el cuaderno. */
-function hojaEn(p) {
-  const i = Math.min(S.length - 2, Math.floor(p))
-  if (i < 0) return 0
-  return S[i].hoja + (S[i + 1].hoja - S[i].hoja) * (p - i)
-}
 
 /** Ir a una parada. */
 export function irA(id, { ya = calma } = {}) {
   if (id === 'taller') return app.abreTaller?.()
   if (!S.length) mideSecciones()
-  const x = S.find((q) => q.id === id)
-  if (!x) {
+  const i = S.findIndex((q) => q.id === id)
+  if (i < 0) {
     const e = document.getElementById(id)
     if (!e) return
     destino = null
@@ -76,16 +77,12 @@ export function irA(id, { ya = calma } = {}) {
   }
   destino = id
   clearTimeout(irA.t)
-  irA.t = setTimeout(() => (destino = null), 1600)
-  // muy lejos no se hojea todo: se llega de un brinco a la de junto y se voltea la última
-  const lejos = Math.abs(x.y - scrollY) / P
-  if (!ya && lejos > 2.2) {
-    const junto = x.y - Math.sign(x.y - scrollY) * P
-    scrollTo({ top: junto, behavior: 'instant' })
-    app.cuaderno?.va(hojaEn(lugar(junto)), { ya: true })
-  }
-  scrollTo({ top: x.y, behavior: ya ? 'instant' : 'smooth' })
-  if (ya) aplica({ ya: true })
+  irA.t = setTimeout(() => (destino = null), 1200)
+  // el scroll se pone de una vez en su lugar: lo que se mueve es la luz, y va derecho aunque la hoja esté lejos
+  parada = i
+  viene = null
+  scrollTo({ top: S[i].y, behavior: 'instant' })
+  aplica({ ya })
 }
 
 /** Una parada nueva: cambian los textos y, si es de las que van en vivo, su lámpara. */
@@ -103,9 +100,9 @@ function entra(id, { ya = false } = {}) {
   if (m || id === 'tuya') di('cerca', id)
   app.cuaderno?.pueblo(enVivo(id) && (id !== 'tuya' || app.dibujada))
   di('llega', id)
-  if (!ya && de !== id && S.some((x) => x.id === id)) {
-    vibra(5)
-    suena.hoja()
+  if (!ya && de !== id && S.some((x) => x.id === id) && S.some((x) => x.id === de)) {
+    vibra(8)
+    suena.corriente()
   }
 }
 /** En las pestañas del cuaderno, cuál está abierta. */
@@ -113,15 +110,40 @@ export function marca(id) {
   for (const a of $$('#pestanas a')) a.hash === '#' + id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')
 }
 
+/** De lo que diga el scroll sale en qué parada estás. Regresa qué tanto vas jalando hacia otra. */
+function decide(p) {
+  const YA = yaTeFuiste()
+  if (viene !== null) {
+    const s = Math.sign(parada - viene)
+    if (Math.abs(p - parada) < YA) viene = null // ya llegó
+    else if ((p - viene) * s < YA / 2) (parada = viene), (viene = null) // te arrepentiste
+    else if ((p - parada) * s > YA) (viene = parada), (parada += s)
+    return 0
+  }
+  const d = p - parada
+  if (Math.abs(d) <= YA) return Math.abs(d) / YA
+  viene = parada
+  parada = tope(parada + Math.sign(d) * Math.max(1, Math.round(Math.abs(d))), 0, S.length - 1)
+  if (Math.abs(p - parada) < YA) viene = null
+  return 0
+}
+
 /** Pone el cuaderno donde diga el scroll. */
 export function aplica({ ya = false } = {}) {
   if (!S.length || ['arriba', 'cuarto', 'buro'].includes(app.modo)) return
   const p = lugar()
-  const i = Math.round(p)
+  let jala = 0
+  if (ya && !destino) (parada = Math.round(p)), (viene = null)
+  else if (!destino) jala = decide(p)
   const abajo = scrollY > S[S.length - 1].y + innerHeight * 0.5
-  const id = abajo ? 'gato' : S[i].id
-  if (id !== app.aqui && (!destino || id === destino || ya)) entra(id, { ya })
-  app.cuaderno?.va(hojaEn(p), { ya })
+  const id = abajo ? 'gato' : S[parada].id
+  if (id !== app.aqui) entra(id, { ya })
+  if (app.cuaderno) {
+    app.cuaderno.va(S[parada].hoja, { ya })
+    // entre dos paradas que comparten hoja no hay a dónde mandar la luz: la lámpara se vuelve a imprimir ahí mismo
+    const junto = S[parada + Math.sign(p - parada)]
+    app.cuaderno.levanta(junto && junto.hoja !== S[parada].hoja ? jala : 0)
+  }
   // al irse la última hoja se hace de noche, y ahí se prende el gato
   const q = tope(1 - (gato.y - scrollY) / innerHeight, 0, 1)
   if (q !== aplica.q) {
@@ -149,23 +171,11 @@ export function aplica({ ya = false } = {}) {
   }
 }
 
-/** Si se quedó a media hoja, se acaba de voltear hacia donde iba. */
-function acomoda(insiste) {
+/** Cuando el scroll se detiene, se acomoda en la parada que ya estás viendo. */
+function acomoda() {
   if (conDedo || !S.length || !app.cuaderno || app.modo !== 'normal') return
-  const p = lugar()
-  if (destino) {
-    const { y } = S.find((x) => x.id === destino)
-    if (Math.abs(scrollY - y) < 1.5) return
-    // si se trabó en el camino se le da un momento, y si de plano no sigue, se le vuelve a pedir
-    if (insiste) scrollTo({ top: y, behavior: calma ? 'instant' : 'smooth' })
-    else parado = setTimeout(acomoda, 450, true)
-    return
-  }
   if (scrollY <= S[0].y || scrollY >= S[S.length - 1].y) return
-  const f = p - Math.floor(p)
-  if (f < 0.004 || f > 0.996) return
-  const i = rumbo > 0 ? (f > 0.14 ? Math.ceil(p) : Math.floor(p)) : f < 0.86 ? Math.floor(p) : Math.ceil(p)
-  scrollTo({ top: S[i].y, behavior: calma ? 'instant' : 'smooth' })
+  if (Math.abs(scrollY - S[parada].y) > 1.5) scrollTo({ top: S[parada].y, behavior: calma ? 'instant' : 'smooth' })
 }
 
 export const sigue = () => {
@@ -175,21 +185,55 @@ export const sigue = () => {
   })
 }
 addEventListener('scroll', () => {
-  if (scrollY !== anteriorY) rumbo = scrollY > anteriorY ? 1 : -1
-  anteriorY = scrollY
   sigue()
   clearTimeout(parado)
-  parado = setTimeout(acomoda, 150)
+  parado = setTimeout(acomoda, 160)
 }, { passive: true })
-addEventListener('touchstart', () => {
+// ── El dedo: un jalón, una hoja ──
+const JALON = 118 // cuántos pixeles hay que jalar para irse
+let mano = null // { x, y, desde, dy, fue, sirve }
+/** Hacia dónde se puede ir desde aquí. En las orillas se deja pasar: arriba se recarga la página y abajo sigue lo demás. */
+const puede = (hacia) => app.modo === 'normal' && !app.ocupada && S[parada + hacia] && Math.abs(scrollY - S[parada].y) < 4
+addEventListener('touchstart', (e) => {
   conDedo = true
-  destino = null
+  const t = e.touches[0]
+  mano = t && e.touches.length === 1 && app.cuaderno && e.target.closest?.('.escenario') && !e.target.closest('#zona:not(.hecha), input') ? { x: t.clientX, y: t.clientY, desde: e.timeStamp, dy: 0, fue: false, sirve: null } : null
+  if (!mano) destino = null
 }, { passive: true })
+addEventListener('touchmove', (e) => {
+  if (!mano) return
+  const t = e.touches[0]
+  const dy = mano.y - t.clientY
+  if (mano.sirve === null) {
+    if (Math.abs(dy) < 5 && Math.abs(t.clientX - mano.x) < 5) return
+    mano.sirve = Math.abs(dy) >= Math.abs(t.clientX - mano.x) && Boolean(puede(Math.sign(dy)))
+    if (!mano.sirve) return void (mano = null)
+  }
+  if (e.cancelable) e.preventDefault()
+  mano.dy = dy
+  if (mano.fue) return
+  const hacia = Math.sign(dy)
+  const f = puede(hacia) ? Math.min(1, Math.abs(dy) / JALON) : 0
+  if (f >= 1) vete(hacia)
+  else app.cuaderno.levanta(S[parada + hacia] && S[parada + hacia].hoja !== S[parada].hoja ? f : 0)
+}, { passive: false })
+function vete(hacia) {
+  if (mano) mano.fue = true
+  irA(S[parada + hacia].id)
+}
 addEventListener('wheel', () => (destino = null), { passive: true })
 for (const t of ['touchend', 'touchcancel']) addEventListener(t, (e) => {
   conDedo = e.touches.length > 0
+  if (mano?.sirve && !mano.fue) {
+    // un jalón corto pero con ganas también cuenta
+    const hacia = Math.sign(mano.dy)
+    const conGanas = t === 'touchend' && Math.abs(mano.dy) > 22 && Math.abs(mano.dy) / (e.timeStamp - mano.desde) > 0.2 // pixeles por milisegundo
+    if (conGanas && puede(hacia)) vete(hacia)
+    else app.cuaderno.levanta(0)
+  }
+  mano = null
   clearTimeout(parado)
-  parado = setTimeout(acomoda, 150)
+  parado = setTimeout(acomoda, 160)
 }, { passive: true })
 
 /** Cuando algo cambió de verdad (otro color, otro tamaño de ventana) y hay que volver a poner todo. */
@@ -207,7 +251,7 @@ export function luz(si, { ya = false } = {}) {
   const h = hojaDe(app.aqui)
   // la que dejaste apagada en otra hoja se prende también: al volver, el botón y la lámpara dicen lo mismo
   if (app.cuaderno) {
-    HOJAS.forEach((_, i) => app.cuaderno.prende(i, si || i !== h))
+    HOJAS.forEach((_, i) => app.cuaderno.prende(i, si || i !== h, { ya: i !== h }))
     if (h !== undefined) app.cuaderno.amanece(h, !si, { ya })
   }
   if (enVivo(app.aqui)) app.escena?.foquito(si, { ya })

@@ -88,7 +88,22 @@ export const suena = {
   papel() {
     if (abre()) soplo({ hz: 1500, sube: 2.4, g: 0.07, dura: 0.34, ataque: 0.09 })
   },
-  /** Una hoja gruesa que se levanta y se para. Solo si la persona ya tocó la página: esto pasa al bajar. */
+  /** La luz que corre por el cable y prende la que sigue. Solo si la persona ya tocó la página: esto pasa al bajar. */
+  corriente() {
+    if (ctx?.state !== 'running') return
+    const x = 0.9 + Math.random() * 0.2
+    soplo({ hz: 420 * x, sube: 4.2, q: 5, g: 0.05, dura: 0.36, ataque: 0.05 })
+    soplo({ hz: 380 * x, sube: 5.5, q: 5, g: 0.06, dura: 0.44, ataque: 0.2, t: 0.4 })
+    golpe({ hz: 2100, g: 0.07, t: 0.84 })
+    golpe({ hz: 120, g: 0.05, dura: 0.2, tipo: 'sawtooth', baja: 0.98, t: 0.85 })
+  },
+  /** Se va la luz: truena y se apaga. */
+  truena() {
+    if (ctx?.state !== 'running') return
+    soplo({ hz: 5200, q: 0.4, g: 0.12, dura: 0.05, ataque: 0.002 })
+    golpe({ hz: 78, g: 0.32, dura: 0.24, tipo: 'sine', baja: 0.5 })
+  },
+  /** Una hoja gruesa que se levanta y se para. */
   hoja() {
     if (ctx?.state !== 'running') return
     const x = 0.85 + Math.random() * 0.3

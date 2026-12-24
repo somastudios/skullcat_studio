@@ -1,5 +1,5 @@
-/* Lo que pasa en la calle: el celular sin tarjeta de video, el que no puede leer las cintas, el que gira la pantalla, el que contesta un
-   mensaje y regresa, el que detiene la página con el dedo, el que se quiere saltar la apertura cuando no llega, y el que no usa ratón.
+/* Lo que pasa en la calle: el celular sin tarjeta de video, el que gira la pantalla, el que contesta un mensaje y regresa, el que se arrepiente
+   a medio jalón, el que se quiere saltar la apertura cuando no llega, y el que no usa ratón.
    Uso: node pruebas/calle.mjs [un caso]     Necesita el servidor de desarrollo corriendo. */
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)('playwright')
@@ -23,7 +23,20 @@ async function abre(ruta, [width, height] = [390, 844], { conApertura = false, a
 const cierra = (p) => p.context().close()
 const aqui = (p) => p.evaluate(() => demo.app.aqui)
 const pos = (p) => p.evaluate(() => demo.app.cuaderno.pos)
-const quieta = (p, n) => p.waitForFunction((n) => Math.abs(demo.app.cuaderno.pos - n) < 0.004, n, { timeout: 15000 }).then(() => true, () => false)
+const quieta = (p, n) => p.waitForFunction((n) => demo.app.cuaderno.pos === n && !demo.app.cuaderno.cuentas.cambio, n, { timeout: 15000 }).then(() => true, () => false)
+
+/** Un dedo de verdad: lo que mueve la página es el navegador, con sus topes y su inercia. */
+async function conDedo(p) {
+  const cdp = await p.context().newCDPSession(p)
+  let y = 0
+  const manda = (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 60, y }] })
+  return {
+    async pon(de = 640) { (y = de), await manda('touchStart') },
+    /** Sube el dedo `px`, que es bajar la página. */
+    async jala(px, pasos = 8) { for (let i = 0; i < pasos; i++) ((y -= px / pasos), await manda('touchMove'), await espera(16)) },
+    suelta: () => manda('touchEnd'),
+  }
+}
 
 // ── La primera visita ──
 async function sinTarjeta() {
@@ -32,41 +45,55 @@ async function sinTarjeta() {
   bien(await p.evaluate(() => !document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('#intro') && document.querySelectorAll('.fija img').length >= 7), 'sin tarjeta de video no hay apertura y cada hoja es su foto')
   await cierra(p)
 }
+/** Qué tan claro está lo que pinta el cuaderno, de 0 a 1. */
+const claro = (p) => p.evaluate(() => {
+  const g = document.querySelector('#cuaderno').getContext('webgl2')
+  const { width: w, height: h } = g.canvas
+  demo.app.cuaderno.ya()
+  const a = new Uint8Array(w * 4)
+  let s = 0
+  for (let y = 0.2; y < 0.9; y += 0.1) {
+    g.readPixels(0, Math.round(h * y), w, 1, g.RGBA, g.UNSIGNED_BYTE, a)
+    for (let i = 0; i < a.length; i += 16) s += a[i]
+  }
+  return s / ((w / 4) * 8 * 255)
+})
+const enLaPagina = (p, ms = 9000) => p.waitForFunction(() => document.querySelector('#intro').hidden && !document.documentElement.classList.contains('intro') && demo.app.cuaderno.lista && !demo.app.cuaderno.naciendo, null, { timeout: ms }).then(() => true, () => false)
+async function apertura() {
+  // el video de mentiras dura lo mismo que el de verdad y está en un formato que este navegador sí lee
+  const { readFileSync } = await import('node:fs')
+  const body = readFileSync(new URL('./apertura-de-mentiras.webm', import.meta.url))
+  const sirve = (r) => { // por pedazos, como cualquier servidor: si no, no se puede adelantar
+    const [, de, a] = /bytes=(\d+)-(\d*)/.exec(r.request().headers().range || 'bytes=0-')
+    const fin = a ? +a : body.length - 1
+    return r.fulfill({ status: 206, contentType: 'video/webm', headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${de}-${fin}/${body.length}` }, body: body.subarray(+de, fin + 1) })
+  }
+  const p = await abre('/?ejemplo&intro', undefined, { conApertura: true, listo: false, antes: (c) => c.route(/apertura\.mp4/, sirve) })
+  bien(await p.waitForFunction(() => document.querySelector('#intro').classList.contains('corre'), null, { timeout: 8000 }).then(() => true, () => false), 'la apertura corre sola')
+  bien((await claro(p)) < 0.03 && (await p.evaluate(() => getComputedStyle(document.querySelector('header')).opacity === '0')), 'y mientras corre, atrás todo está negro')
+  await p.evaluate(() => (document.querySelector('#peli').currentTime = 9.4))
+  await espera(700)
+  const e = await p.evaluate(() => { const v = document.querySelector('#peli').getBoundingClientRect(); const b = demo.app.cuaderno.base; const foco = (cx, k) => cx + 0.1025 * k; return { video: foco(v.x + v.width / 2, v.width), foto: b.x + b.w / 2 + 0.1153 * b.w, alto: v.height - b.h, y: v.y - b.y } })
+  bien(Math.abs(e.video - e.foto) < 1 && Math.abs(e.alto) < 1 && Math.abs(e.y) < 1, `en los cuartos la lámpara del video cae donde va a estar la de la página (${e.video.toFixed(1)} y ${e.foto.toFixed(1)} px)`)
+  await p.waitForFunction(() => document.querySelector('#intro').classList.contains('acabo'), null, { timeout: 12000 })
+  const L = []
+  for (let i = 0; i < 6; i++) (L.push(await claro(p)), await espera(60))
+  bien(L[0] < 0.03 && L.every((x, i) => !i || x >= L[i - 1] - 0.05), `al acabar sigue negro y de ahí se prende, sin asomarse antes (${L.map((x) => x.toFixed(2)).join(' ')})`)
+  bien((await enLaPagina(p)) && (await claro(p)) > 0.12, 'y queda en la portada, prendida')
+  await cierra(p)
+}
 async function saltarColgada() {
-  const p = await abre('/?ejemplo&intro', undefined, { conApertura: true, listo: false, antes: (c) => c.route(/apertura\..*mp4/, () => {}) }) // la película nunca llega
+  const p = await abre('/?ejemplo&intro', undefined, { conApertura: true, listo: false, antes: (c) => c.route(/apertura\.mp4/, () => {}) }) // el video nunca llega
   await espera(500)
   await p.locator('#saltar').click({ timeout: 3000 }).catch(() => {})
-  await espera(900)
-  bien(await p.evaluate(() => document.querySelector('#intro').hidden && getComputedStyle(document.body).overflowY !== 'hidden'), '«Saltar» responde aunque la película no llegue nunca')
+  bien(await enLaPagina(p, 5000), '«Saltar» responde aunque el video no llegue nunca')
   await cierra(p)
-  const q = await abre('/?ejemplo&intro', undefined, { conApertura: true, listo: false, antes: (c) => c.route(/apertura\..*mp4/, () => {}) })
-  bien(await q.waitForFunction(() => document.querySelector('#intro').hidden && document.documentElement.classList.contains('hay-cuaderno'), null, { timeout: 9000 }).then(() => true, () => false), 'y si nadie toca nada, a los pocos segundos se entra solo')
+  const q = await abre('/?ejemplo&intro', undefined, { conApertura: true, listo: false, antes: (c) => c.route(/apertura\.mp4/, () => {}) })
+  bien(await enLaPagina(q, 12000), 'y si nadie toca nada, entra solo a la página')
   await cierra(q)
-}
-async function sinMedida() {
-  // un servidor que no dice cuánto mide el archivo: la apertura empieza con lo que va llegando
-  const { createServer } = await import('node:http')
-  const { readFile } = await import('node:fs/promises')
-  const s = createServer(async (q, r) => {
-    const de = await readFile(new URL('../public' + new URL(q.url, 'http://x').pathname, import.meta.url))
-    r.writeHead(200, { 'content-type': 'video/mp4', 'access-control-allow-origin': '*' })
-    for (let i = 0; i < de.length && !r.destroyed; i += 60000) (r.write(de.subarray(i, i + 60000)), await espera(400))
-    r.end()
-  }).listen(0)
-  const p = await abre('/?ejemplo&intro', undefined, { conApertura: true, listo: false, antes: (c) => c.route(/apertura\..*mp4/, (r) => r.fulfill({ status: 302, headers: { location: `http://localhost:${s.address().port}${new URL(r.request().url()).pathname}` } })) })
-  bien(await p.waitForFunction(() => document.documentElement.classList.contains('intro-corre'), null, { timeout: 3400 }).then(() => true, () => false), 'la apertura empieza aunque nadie diga cuánto pesa')
-  await cierra(p)
-  s.close()
-}
-async function sinLector() {
-  // Safari de antes de iOS 16.4: no puede leer las cintas cuadro por cuadro
-  const p = await abre('/?ejemplo', undefined, { antes: (c) => c.addInitScript(() => { delete window.VideoDecoder }) })
-  await p.evaluate(() => demo.irA('mod-01'))
-  bien(await quieta(p, 1), 'quien no puede leer las cintas también voltea las hojas')
-  await p.waitForFunction(() => /1/.test(demo.app.cuaderno.cuentas.tiras), null, { timeout: 15000 }).catch(() => {})
-  const c = await p.evaluate(() => demo.app.cuaderno.cuentas)
-  bien(/1/.test(c.tiras) && !c.rollos.some((r) => / [1-9]\d*\//.test(r)), `con las tiras chiquitas en lugar de las cintas (${c.tiras})`)
-  await cierra(p)
+  const r = await abre('/?ejemplo&intro', undefined, { conApertura: true, listo: false, antes: (c) => c.route(/apertura\.mp4/, (x) => x.abort()) })
+  bien(await enLaPagina(r, 6000), 'un teléfono que no puede con el video entra directo')
+  await cierra(r)
 }
 
 // ── Con el dedo ──
@@ -85,15 +112,42 @@ async function dedo() {
   await espera(120)
   await p.touchscreen.tap(q.x, q.y)
   bien(!(await apagada()), 'y otro la prende')
-  // el dedo puesto no deja que la hoja se acabe de voltear sola; al soltarlo, sí
-  const P = await p.evaluate(() => document.querySelector('.paso').getBoundingClientRect().height)
-  await p.evaluate((P) => (dispatchEvent(new Event('touchstart')), scrollBy({ top: P * 0.42, behavior: 'instant' })), P)
-  await espera(900)
-  const media = await pos(p)
-  bien(media > 2.3 && media < 2.5, `con el dedo puesto la hoja se queda donde la traes (${media.toFixed(2)})`)
-  await p.evaluate(() => dispatchEvent(Object.assign(new Event('touchend'), { touches: [] })))
-  bien(await quieta(p, 3), `y al soltarla se acaba de voltear (${(await pos(p)).toFixed(2)})`)
-  bien((await aqui(p)) === 'mod-03', 'con el nombre de la que quedó')
+  // jalar tantito baja la luz; si sueltas ahí, se regresa. Pasando de cierto punto ya te fuiste, aunque no hayas soltado
+  await espera(1100)
+  const d = await conDedo(p)
+  const antes = await claro(p)
+  await d.pon()
+  await d.jala(80)
+  await espera(500)
+  const media = await claro(p)
+  bien((await pos(p)) === 2 && media < antes * 0.75, `jalar tantito baja la luz sin cambiar de hoja (${antes.toFixed(2)} → ${media.toFixed(2)})`)
+  await d.suelta()
+  await espera(1300)
+  bien((await pos(p)) === 2 && (await aqui(p)) === 'mod-02' && Math.abs((await claro(p)) - antes) < 0.03, `y si sueltas ahí, vuelve a subir (${(await claro(p)).toFixed(2)})`)
+  await d.pon()
+  await d.jala(150)
+  bien(await quieta(p, 3), 'jalando más, la luz ya se fue a la que sigue aunque no hayas soltado')
+  await d.suelta()
+  await espera(1300)
+  bien((await aqui(p)) === 'mod-03' && (await p.evaluate(() => Math.abs(scrollY / document.querySelector('.paso').getBoundingClientRect().height - 3) < 0.02)), 'y al soltar, el scroll se acomoda en la que quedó')
+  // y uno rápido, como los que se dan con el pulgar
+  // (desde adentro de la página: esta computadora sin tarjeta de video tarda medio segundo en lo que un pulgar hace en una décima)
+  await p.evaluate(async () => {
+    demo.app.cuaderno.oculta = true
+    await new Promise((r) => setTimeout(r, 400))
+    const en = document.querySelector('.escenario')
+    const manda = (tipo, y) => en.dispatchEvent(new TouchEvent(tipo, { bubbles: true, cancelable: true, touches: tipo === 'touchend' ? [] : [new Touch({ identifier: 1, target: en, clientX: 60, clientY: y })] }))
+    manda('touchstart', 700)
+    for (const y of [688, 672, 655]) (await new Promise((r) => setTimeout(r, 16)), manda('touchmove', y))
+    manda('touchend')
+    demo.app.cuaderno.oculta = false
+  })
+  bien((await quieta(p, 4)) && (await aqui(p)) === 'mod-04', `un jalón corto y rápido también es una hoja (${await aqui(p)})`)
+  // uno larguísimo sigue siendo una
+  await d.pon(780)
+  await d.jala(700, 14)
+  await d.suelta()
+  bien((await quieta(p, 5)) && (await espera(900), await aqui(p)) === 'mod-05', `y uno larguísimo, también (${await aqui(p)})`)
   await cierra(p)
 }
 
@@ -117,14 +171,14 @@ const colorEn = (p, x0, y0, x1, y1) => p.evaluate(([x0, y0, x1, y1]) => {
 const deHex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 const muestra = (p, id) => p.evaluate((id) => demo.app.tienda.colores.find((c) => c.id === id).plastico, id).then(deHex)
 const lejos = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])))
-const yaEsDeDia = (p) => p.waitForFunction(() => demo.app.deDia && demo.app.cuaderno.cuentas.dia?.sol === 1 && !demo.app.cuaderno.cuentas.dia.imprime, null, { timeout: 40000 }).then(() => true, () => false)
+const yaEsDeDia = (p) => p.waitForFunction(() => demo.app.deDia && demo.app.cuaderno.cuentas.dia?.cielo === 1 && !demo.app.cuaderno.cuentas.dia.imprime, null, { timeout: 40000 }).then(() => true, () => false)
 async function amanecer() {
   const p = await abre('/?ejemplo')
   await p.evaluate(() => demo.irA('mod-01', { ya: true }))
   await quieta(p, 1)
   await espera(600)
   const noche = await colorEn(p, 0.12, 0.14, 0.4, 0.24)
-  bien(await p.waitForFunction(() => demo.app.cuaderno.cuentas.rollos.some((r) => /^faro\.dia (\d+)\/\1$/.test(r)), null, { timeout: 30000 }).then(() => true, () => false), 'el día se baja solo mientras ves la hoja')
+  bien(await p.waitForFunction(() => demo.app.cuaderno.cuentas.fotos.includes('faro.dia'), null, { timeout: 30000 }).then(() => true, () => false), 'el día se baja solo mientras ves la lámpara')
   await p.locator('#foco').click()
   bien(await yaEsDeDia(p), 'al tocar la lámpara se apaga y amanece')
   const papel = await colorEn(p, 0.12, 0.14, 0.4, 0.24)
@@ -162,7 +216,6 @@ async function amanecerQuieto() {
   await quieta(p, 5)
   await p.locator('#foco').click()
   bien(await yaEsDeDia(p), 'con «reducir movimiento» el día aparece sin que nada camine')
-  bien(!(await p.evaluate(() => demo.app.cuaderno.cuentas.rollos.some((r) => r.includes('.dia')))), 'y no se baja una animación que nadie va a ver')
   await cierra(p)
 }
 
@@ -240,17 +293,26 @@ async function teclado() {
 
 // ── Lo que no puede faltar cuando se cae algo ──
 async function sinFotos() {
-  // las cintas y las tiras no llegan: una foto se vuelve la otra y se compra igual
-  const p = await abre('/?ejemplo', undefined, { antes: (c) => c.route(/(\.mp4|\.tira\.webp)$/, (r) => r.abort()) })
+  // la foto que sigue tarda: la luz se queda a oscuras en la orilla, y entra en cuanto llega
+  let suelta
+  const llego = new Promise((r) => (suelta = r))
+  const p = await abre('/?ejemplo', undefined, { antes: (c) => c.route(/faro\.webp/, async (r) => (await llego, r.continue())) })
   await p.evaluate(() => demo.irA('mod-01'))
-  bien(await quieta(p, 1), 'si las cintas no llegan, las hojas se funden una en la otra')
-  let pedidas = 0
-  p.on('request', (r) => /\.mp4$/.test(r.url()) && pedidas++)
-  await espera(5000)
-  bien(pedidas < 21, `y se vuelven a pedir con calma (${pedidas} en 5 segundos, son diez)`)
+  await espera(1200)
+  bien((await p.evaluate(() => demo.app.cuaderno.cuentas.cambio?.a === 1)) && (await claro(p)) < 0.2, 'si la hoja que sigue no ha llegado, la luz la espera a oscuras')
   await p.click('#mod-01 [data-compra]')
-  bien(await p.waitForSelector('#pedido[open] form', { timeout: 8000 }).then(() => true, () => false), 'y la hoja de pedido abre')
+  bien(await p.waitForSelector('#pedido[open] form', { timeout: 8000 }).then(() => true, () => false), 'y mientras, se puede pedir')
+  await p.evaluate(() => document.querySelector('#pedido').close())
+  suelta()
+  bien(await quieta(p, 1), 'y en cuanto llega se prende')
   await cierra(p)
+  // y si de plano no hay red, se vuelve a pedir con calma
+  const q = await abre('/?ejemplo', undefined, { antes: (c) => c.route(/(globos|fondo|volcan|azotea|blanca|caja|pueblo)[.\w]*\.webp/, (r) => r.abort()) })
+  let pedidas = 0
+  q.on('request', (r) => /cuaderno\/.*\.webp$/.test(r.url()) && pedidas++)
+  await espera(5000)
+  bien(pedidas < 30, `lo que no llega se vuelve a pedir con calma (${pedidas} en 5 segundos)`)
+  await cierra(q)
 }
 async function pierdeTarjeta() {
   const p = await abre('/?ejemplo')
@@ -309,7 +371,7 @@ async function girarAMedias() {
   await espera(700)
   await q.click('#cierra-taller')
   await espera(900)
-  const r = await q.evaluate(() => ({ arriba: parseFloat(document.documentElement.style.getPropertyValue('--hoja-arriba')), hoja: demo.app.cuaderno.base.y + demo.app.cuaderno.base.h * 0.105, pueblo: demo.app.cuaderno.cuentas.rollos.some((x) => /^pueblo [1-9]/.test(x)), vivo: document.documentElement.classList.contains('en-vivo') }))
+  const r = await q.evaluate(() => ({ arriba: parseFloat(document.documentElement.style.getPropertyValue('--hoja-arriba')), hoja: demo.app.cuaderno.base.y + demo.app.cuaderno.base.h * 0.056, pueblo: demo.app.cuaderno.cuentas.fotos.some((x) => /^pueblo$|^pueblo [1-9]/.test(x)), vivo: document.documentElement.classList.contains('en-vivo') }))
   bien(Math.abs(r.arriba - r.hoja) < 2, `girar con los controles abiertos no mueve las pestañas de su hoja (${r.arriba}, ${r.hoja.toFixed(0)})`)
   bien(r.pueblo && r.vivo, 'y el pueblo y la lámpara siguen ahí')
   // tu celular de lámpara
@@ -370,50 +432,27 @@ async function sinPortada() {
   await cierra(p)
 }
 
-// Vas solo hacia una hoja lejana y el celular se traba un instante: el cuaderno no se arrepiente a medio camino
-async function viajeConTiron() {
+// Vas a una hoja lejana y cambias de idea antes de que se prenda: la luz se va a donde dijiste al último
+async function cambiaDeIdea() {
   const p = await abre('/?ejemplo')
-  await p.evaluate(() => demo.irA('mod-02', { ya: true }))
-  await espera(400)
-  const L = await p.evaluate(async () => {
-    // el navegador avanza tantito, se traba un cuarto de segundo y sigue, a menos que alguien le pida otra cosa
-    const va = window.scrollTo.bind(window)
-    const pedidos = []
-    window.scrollTo = (o) => {
-      if (o.behavior !== 'smooth') return va(o)
-      const yo = pedidos.push(Math.round(o.top))
-      va({ top: scrollY + (o.top - scrollY) * 0.06, behavior: 'instant' })
-      setTimeout(() => yo === pedidos.length && va({ top: o.top, behavior: 'instant' }), 260)
-    }
-    demo.irA('caja')
-    await new Promise((r) => setTimeout(r, 1500))
-    window.scrollTo = va
-    return [demo.app.aqui, new Set(pedidos).size]
-  })
-  bien(L[0] === 'caja' && L[1] === 1, `un tirón a medio viaje no regresa la hoja (llegó a ${L[0]}, cambió de rumbo ${L[1] - 1} veces)`)
-  // y si a medio viaje metes el dedo, mandas tú
+  await p.waitForFunction(() => demo.HOJAS.every((h) => demo.app.cuaderno.cuentas.fotos.includes(h)), null, { timeout: 30000 })
+  await p.evaluate(() => demo.irA('caja'))
+  await espera(120)
+  await p.evaluate(() => demo.irA('mod-03'))
+  bien((await quieta(p, 3)) && (await aqui(p)) === 'mod-03', 'cambiar de idea a medio camino te lleva a la última que dijiste')
+  // y metiendo el dedo a la mitad, mandas tú
   await p.evaluate(() => demo.irA('portada'))
   await espera(200)
   await p.mouse.move(195, 300)
   await p.mouse.wheel(0, 40)
-  await espera(1500)
-  const r = await p.evaluate(() => [demo.app.aqui, Math.abs(demo.app.cuaderno.pos - Math.round(demo.app.cuaderno.pos)) < 0.01])
-  bien(r[1], `y si metes el dedo a la mitad se queda en una hoja entera (${r[0]})`)
-  await cierra(p)
-}
-
-// Un celular de 2 GB: guarda la mitad de los cuadros de cada vuelta, y se voltea igual
-async function pocaMemoria() {
-  const p = await abre('/?ejemplo', undefined, { antes: (c) => c.addInitScript(() => Object.defineProperty(navigator, 'deviceMemory', { get: () => 2 })) })
-  await p.waitForFunction(() => demo.app.cuaderno.cuentas.rollos.some((r) => /^portada-faro (\d+)\/\1$/.test(r)), null, { timeout: 20000 })
-  const n = await p.evaluate(() => +demo.app.cuaderno.cuentas.rollos.find((r) => r.startsWith('portada-faro')).split('/')[1])
-  await p.evaluate(() => demo.irA('mod-01'))
-  bien(n <= 40 && (await quieta(p, 1)), `con 2 GB de memoria guarda ${n} cuadros por vuelta y la hoja se voltea`)
+  await espera(2200)
+  const r = await p.evaluate(() => [demo.app.aqui, demo.app.cuaderno.pos, demo.app.cuaderno.cuentas.cambio])
+  bien(Number.isInteger(r[1]) && !r[2], `si metes el dedo a la mitad se queda en una hoja entera (${r[0]})`)
   await cierra(p)
 }
 
 const solo = process.argv[2]
-const casos = { sinMedida, amanecer, sinAmanecer, amanecerQuieto, pocaMemoria, viajeConTiron, regaloSinMotor, girarAMedias, apagadas, soloFotos, sinPortada, sinTarjeta, saltarColgada, sinLector, dedo, gira, regresa, teclado, sinFotos, pierdeTarjeta }
+const casos = { apertura, amanecer, sinAmanecer, amanecerQuieto, cambiaDeIdea, regaloSinMotor, girarAMedias, apagadas, soloFotos, sinPortada, sinTarjeta, saltarColgada, dedo, gira, regresa, teclado, sinFotos, pierdeTarjeta }
 for (const [n, f] of Object.entries(casos)) if (!solo || solo === n) await f().catch((e) => bien(false, `${n}: ${e.message.split('\n')[0]}`))
 bien(!fallas.length, 'sin errores' + (fallas.length ? ': ' + fallas[0] : ''))
 await b.close()
