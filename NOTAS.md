@@ -26,6 +26,17 @@ La primera versión se vio en un teléfono de verdad y pasaron tres cosas: la ap
 | De día, un nombre de dos renglones quedaba sobre papel claro y no se leía | Las letras llevan su propia sombra, del alto que tengan |
 | En compu, la notita caía encima de un globo | Va a un lado de la lámpara, con gis |
 
+**Ojos frescos.** Alguien que no sabía nada vio puras capturas, en el orden en que llega la gente. Lo que nunca había visto: trazar medio contorno con el dedo y recibir esa lámpara con precio y con lo que tarda. Lo que reclamó:
+
+| Qué dijo | Cómo quedó |
+|---|---|
+| La lámpara de la escena no se parece a la de la foto: una es rosa lechosa y la otra deja ver el foco | Cada plástico tiene su transparencia, medida contra la foto del estudio (`HONDO` en `src/cuaderno/index.js`) |
+| La que dibujé es la más cara y se ve la más barata: boca plana, como tapa | Hacia la boca le llega menos luz y se ve el hueco. Las orillas pixeladas eran de esta compu sin tarjeta de video, no de la página |
+| En la MOD 03 el cable se queda suelto junto a la pata | Sale de abajo de la lámpara |
+| Las manchas de la hoja en blanco parecen ruido | Ahí el papel va casi parejo |
+| No veo cuándo llega | Lo dice donde escoges cómo la recibes |
+| Quitaría tres de los cinco cuartos y los nombres «MOD» | Se quedaron: los cuartos son lo que más gustó a quien la encargó, y así se llaman de verdad |
+
 
 ## La persona
 
