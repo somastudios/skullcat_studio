@@ -190,7 +190,7 @@ if A.que == 'apertura':
     for k, (x, de, a, lente, col) in enumerate(CORTES): # lo que trae adentro
         q = quiero(NA + k * NC, NC)
         if not q: continue
-        L = libro(); h = Hoja(x, getattr(hojas, x), False); espiral_(); s = sol_de(h, 0, False); de, a = Vector(de), Vector(a); L.sc.cycles.samples = 9; bpy.context.view_layer.update(); vive = vida(x, False)[2]
+        L = libro(); h = Hoja(x, getattr(hojas, x), False); espiral_(); s = sol_de(h, 0, False); de, a = Vector(de), Vector(a); L.sc.cycles.samples = A.muestras + 1; bpy.context.view_layer.update(); vive = vida(x, False)[2]
         def f(i, s=s, h=h, de=de, a=a, lente=lente, L=L, vive=vive, k=k):
             vive(.10 + .40 * i / (NC - 1)) # en cada corte algo se mueve: el gato jala la caña, los globos se mecen, los peces nadan
             v = float(np.interp(i, range(10), (0, .7, .12, .55, .8, .92, 1.0, 1.04, 1.02, 1.0))); con_luces(h, s.pose('cierra', 0) * v); s.L.luz.data.energy = s.L.watts * v; s.L.cuerpo.data.energy = s.L.watts2 * v; s.mh.node_tree.nodes['foco'].outputs[0].default_value = 60 * v
