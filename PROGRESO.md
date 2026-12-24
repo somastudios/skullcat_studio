@@ -48,6 +48,7 @@ El detalle y quién hace cada cosa: `ENTREGA.md`.
 | `node herramientas/recorre-pagina.mjs capturas 390x844` | Capturas de toda la página a un ancho, y qué se sale o queda chico |
 | `node herramientas/recorre-panel.mjs capturas 1440x900` | Lo mismo para el panel |
 | `node herramientas/fluidez.mjs` | Trabas y cuadros por segundo en el peor aparato que se puede imitar |
+| `node herramientas/graba.mjs recorrido.mp4` | La página en uso, grabada a 60 cuadros por segundo y con su sonido, para mandarla o publicarla. Necesita `npm run preview` y ffmpeg |
 | `node blender/exporta.mjs` | Lo que Blender necesita del motor. Va antes de rendir |
 | `python blender/rinde.py faro 294 432 16` | Una hoja en chico, para ver antes de rendir: `portada`, `faro`, `globos`, `fondo`, `volcan`, `azotea`, `blanca`, `pueblo` o `caja`. Si es más ancha que alta sale la de compu |
 | `python blender/rinde.py faro 1176 1728 26 hojas/alta todo` | La misma en grande, con su día, qué tan lejos está cada cosa y por dónde va el cable |

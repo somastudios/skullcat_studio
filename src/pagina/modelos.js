@@ -14,7 +14,8 @@ export const botonTinta = (id, si) => `<button type="button" role="radio" aria-c
 // ── La foto de verdad, del color que escogiste ──
 const DE_QUE_COLOR = { 'mod02-completa': 'purpura', 'mod02-detalle-1': 'purpura', 'mod02-detalle-2': 'gris' }
 const colorDeFoto = (f) => DE_QUE_COLOR[f] || /-(gris|rosa|azul|naranja|purpura|blanco)\b/.exec(f)?.[1] || null
-export const fotoPara = (m, color) => m.fotos.find((f) => colorDeFoto(f) === color && f.includes('completa')) || m.fotos.find((f) => colorDeFoto(f) === color) || m.fotos[0]
+const enEseColor = (m, color) => m.fotos.find((f) => colorDeFoto(f) === color && f.includes('completa')) || m.fotos.find((f) => colorDeFoto(f) === color)
+export const fotoPara = (m, color) => enEseColor(m, color) || m.fotos[0]
 const colorDice = (f) => (colorDeFoto(f) ? nombreColor(colorDeFoto(f)).toLowerCase() : '')
 const diceFoto = (f) => (colorDeFoto(f) ? `en ${colorDice(f)}` : 'en su lugar')
 
@@ -38,7 +39,7 @@ export function pintaModelos() {
     const foto = m.fotos.length && fotoPara(m, color)
     const mide = m.diseno ? `Mide ${cm(altoDe(m.diseno) + ALTO_BASE[m.diseno.base])} cm.` : ''
     return `<article class="ficha pagina${m.diseno ? '' : ' sin-forma'}${m.id === app.aqui ? ' va' : ''}" id="${m.id}" aria-labelledby="t-${m.id}"><div class="pie">
-      ${foto ? `<button class="polaroid" type="button" data-fotos="${m.id}" style="--g:${[-4, 3.5, -3, 4, -3.5][i % 5]}deg" aria-label="Ver la foto de la ${escapa(m.nombre)}"><img src="${m.diseno ? chicaDe(foto) : fotoDe(foto)}" alt="" width="300" height="400"><i>${escapa(colorDice(foto))}</i></button>` : ''}
+      ${foto ? `<button class="polaroid" type="button" data-fotos="${m.id}" data-foto="${escapa(foto)}" style="--g:${[-4, 3.5, -3, 4, -3.5][i % 5]}deg" aria-label="Ver la foto de la ${escapa(m.nombre)}"><img src="${m.diseno ? chicaDe(foto) : fotoDe(foto)}" alt="" width="300" height="400"><i>${escapa(colorDice(foto))}</i></button>` : ''}
       <h2 id="t-${m.id}">${escapa(m.nombre)}</h2>
       <p class="precio">${pesos(m.centavos)}</p>
       <p class="dice">${[escapa(m.dice), mide, escapa(trae || '')].filter(Boolean).join(' ')}</p>
@@ -96,7 +97,7 @@ document.addEventListener('click', (e) => {
     const todas = fotos.dataset.fotos === 'todas'
     const m = todas ? null : modeloDe(fotos.dataset.fotos)
     const F = todas ? app.modelos.flatMap((q) => q.fotos.slice(0, 2).map((f) => ({ f, de: q }))) : m.fotos.map((f) => ({ f, de: m }))
-    abreFotos(F.map(({ f, de }) => ({ f, id: de.id, nombre: de.nombre, dice: diceFoto(f), color: colorDeFoto(f) })), { empieza: todas ? 0 : Math.max(0, m.fotos.indexOf(fotoPara(m, app.elegido[m.id]))), desde: todas ? null : fotos })
+    abreFotos(F.map(({ f, de }) => ({ f, id: de.id, nombre: de.nombre, dice: diceFoto(f), color: colorDeFoto(f) })), { empieza: todas ? 0 : Math.max(0, m.fotos.indexOf(fotos.dataset.foto)), desde: todas ? null : fotos })
   }
   const t = e.target.closest('.ficha .tintas button')
   if (t) {
@@ -106,8 +107,9 @@ document.addEventListener('click', (e) => {
     $('[data-cual]', s).textContent = nombreColor(t.dataset.color)
     const m = modeloDe(s.id)
     const p = $('.polaroid', s)
-    if (p) {
-      const f = fotoPara(m, t.dataset.color)
+    const f = enEseColor(m, t.dataset.color) // si no hay de ese color se queda la que estaba, que ya dice de cuál es
+    if (p && f) {
+      p.dataset.foto = f
       $('img', p).src = m.diseno ? chicaDe(f) : fotoDe(f)
       $('i', p).textContent = colorDice(f)
     }
