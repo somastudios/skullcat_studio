@@ -5,7 +5,7 @@ import { irA, luz, tine } from './coreografia.js'
 import { aMundo, proyecta } from './encuadres.js'
 import { corre, pluma, trazador } from './pluma.js'
 import { suena } from './sonido.js'
-import { $, anima, calma, espera, manual, tope, vibra } from './util.js'
+import { $, anima, calma, espera, manual, raiz, tope, vibra } from './util.js'
 import { muestra, quita, traeMotor } from './vivo.js'
 
 const zona = $('#zona')
@@ -14,6 +14,8 @@ const cx = tinta.getContext('2d')
 const PIEL = { textura: 'tejida', densidad: 90, relieve: 1.2, pliegue: 1, base: 'cilindro' }
 const DICE = { titulo: 'Dibuja la tuya', abajo: 'Una línea con el dedo, de abajo hacia arriba. De ahí sale tu lámpara.' }
 let tocada = false
+/** La hoja ya se acabó de voltear. */
+const puesta = () => raiz.classList.contains('asentada')
 
 /** El papel para dibujar queda justo donde cabe la lámpara más grande. */
 export function acomodaZona() {
@@ -60,7 +62,7 @@ export function titulo(texto, abajo = '') {
 }
 
 trazador(zona, {
-  puede: () => !app.ocupada && !app.dibujada && !!app.cuaderno && app.modo === 'normal' && app.aqui === 'tuya',
+  puede: () => puesta() && !app.ocupada && !app.dibujada && !!app.cuaderno && app.modo === 'normal' && app.aqui === 'tuya',
   alEmpezar() {
     app.trazando = tocada = true
     borra()
@@ -232,10 +234,11 @@ oye('parte', (d) => {
 async function ensaya() {
   if (calma || !app.cuaderno || ensaya.va) return
   ensaya.va = true
-  const sigue = () => !tocada && app.aqui === 'tuya' && !document.hidden && app.modo === 'normal' && !app.ocupada
+  const sigue = () => puesta() && !tocada && app.aqui === 'tuya' && !document.hidden && app.modo === 'normal' && !app.ocupada
   const linea = (v, k) => 62 + 34 * Math.sin(v * (5.4 - k * 1.1) + k * 0.7) * (1 - v * 0.35)
   for (let k = 0; k < 3; k++) {
     await espera(k ? 3600 : 1100)
+    while (!puesta() && app.aqui === 'tuya') await espera(250)
     if (!sigue()) break
     const pts = Array.from({ length: 60 }, (_, i) => {
       const v = i / 59

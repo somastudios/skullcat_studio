@@ -74,7 +74,7 @@ vec3 quieta(sampler2D s, sampler2D fondo, sampler2DArray pata, vec4 rect, vec3 c
 }
 void main() {
   vec2 px = vec2(gl_FragCoord.x, uPantalla.y - gl_FragCoord.y), p = (px - uEncaja.xy) / uEncaja.zw, d = max(abs(p - .5) - .5, 0.);
-  p = clamp(p, .0008, .9992);
+  p = clamp(p, .005, .995); // la orilla de una foto comprimida nunca sale limpia
   vec3 c = vec3(0.);
   if (uPeso.z > 0.) {
     vec3 e = uCuadro.w > 1.5 ? (uCuadro.z > 0. ? mix(capa(uCinta, p, uCuadro.x, uFiloC), capa(uCinta, p, uCuadro.y, uFiloC), uCuadro.z) : capa(uCinta, p, uCuadro.x, uFiloC)) : mix(celda(p, uCuadro.x), celda(p, uCuadro.y), uCuadro.z);
@@ -83,7 +83,7 @@ void main() {
   float f = fract(uPata.x), g = fract(uPata.z);
   if (uPeso.x > 0.) c += revela(quieta(uQuieta0, uFondo0, uPata0, uRect0, vec3(floor(uPata.x), mod(floor(uPata.x) + 1., max(uPata.y, 1.)), f), uAsoma.x != 0. || uAsoma.y != 0. ? 1. : 0., p), 0., p) * uPeso.x;
   if (uPeso.y > 0.) c += revela(quieta(uQuieta1, uFondo1, uPata1, uRect1, vec3(floor(uPata.z), mod(floor(uPata.z) + 1., max(uPata.w, 1.)), g), uAsoma.x != 0. || uAsoma.y != 0. ? 1. : 0., p), 1., p) * uPeso.y;
-  c *= exp(-d.x * uEncaja.z / uPantalla.x * 9.) * exp(-d.y * 6.) * (1. - uSombra);
+  c *= exp(-d.x * uEncaja.z / uPantalla.x * 9.) * exp(-d.y * 30.) * (1. - uSombra); // afuera de la foto se hace de noche
   c = mix(c * 12.92, 1.055 * pow(c, vec3(.41667)) - .055, step(.0031308, c));
   float n = azar(gl_FragCoord.xy + fract(uHora) * 61.) + azar(gl_FragCoord.xy * 1.31 + fract(uHora * 1.7) * 47.) - 1.;
   sale = vec4(c + n * (.0065 + .016 * dot(c, vec3(.33))), 1.);

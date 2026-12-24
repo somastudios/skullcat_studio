@@ -13,6 +13,8 @@ export const PUEBLO = 6
 let S = [] // las paradas: { id, hoja, y }
 let P = 1 // cuánto se baja por hoja
 let y0 = 0
+let gato = { y: 0, alto: 0 }
+let papel = 0 // dónde empieza la última hoja, la de las dudas
 let marco = 0
 let parado = 0
 let conDedo = false
@@ -47,6 +49,9 @@ export function mideSecciones() {
   const L = [{ id: 'portada', hoja: 0 }, ...app.modelos.map((m) => ({ id: m.id, hoja: HOJA_DE[m.id] ?? PUEBLO })), { id: 'tuya', hoja: PUEBLO }, { id: 'caja', hoja: 7 }]
   S = L.map((x, i) => ({ ...x, y: y0 + i * P }))
   libro.style.setProperty('--hojas', S.length - 1)
+  const g = $('#gato').getBoundingClientRect()
+  gato = { y: g.top + scrollY, alto: g.height }
+  papel = $('#llega').getBoundingClientRect().top + scrollY
 }
 
 const lugar = (y = scrollY) => tope((y - y0) / P, 0, S.length - 1)
@@ -99,7 +104,7 @@ function entra(id, { ya = false } = {}) {
   di('llega', id)
   if (!ya && de !== id && S.some((x) => x.id === id)) {
     vibra(5)
-    suena.hoja?.()
+    suena.hoja()
   }
 }
 /** En las pestañas del cuaderno, cuál está abierta. */
@@ -118,24 +123,30 @@ export function aplica({ ya = false } = {}) {
   if (id === destino) destino = null
   app.cuaderno?.va(hojaEn(p), { ya })
   // al irse la última hoja se hace de noche, y ahí se prende el gato
-  const g = $('#gato')
-  const top = g.getBoundingClientRect().top
-  const q = tope(1 - top / innerHeight, 0, 1)
+  const q = tope(1 - (gato.y - scrollY) / innerHeight, 0, 1)
   if (q !== aplica.q) {
     aplica.q = q
     raiz.style.setProperty('--al-gato', q.toFixed(3))
     app.cuaderno?.sombra(q)
   }
   if (app.cuaderno) app.cuaderno.oculta = q >= 1 || !['normal', 'regalo'].includes(app.modo)
-  const v = tope(0.35 + (0.65 * (scrollY - (g.offsetTop - innerHeight))) / (1.9 * innerHeight), 0, 1)
+  const v = tope(0.35 + (0.65 * (scrollY - (gato.y - innerHeight))) / (1.9 * innerHeight), 0, 1)
   const vuelo = q > 0 ? (calma ? 1 : v) : 0
   if (vuelo !== aplica.vuelo) {
     aplica.vuelo = vuelo
     di('vuelo', vuelo)
     app.ciudad?.vuela(vuelo, { ya: true })
   }
-  const sube = scrollY > g.offsetTop + g.offsetHeight - innerHeight * 0.96
-  if (sube !== aplica.sube) g.classList.toggle('se-va', (aplica.sube = sube))
+  const sube = scrollY > gato.y + gato.alto - innerHeight * 0.96
+  if (sube !== aplica.sube) $('#gato').classList.toggle('se-va', (aplica.sube = sube))
+  // de ahí para abajo las pestañas se guardan, y cuando el papel tapa todo lo de atrás descansa
+  const fuera = q > 0.45
+  if (fuera !== aplica.fuera) raiz.classList.toggle('fuera', (aplica.fuera = fuera))
+  const tapado = scrollY >= papel
+  if (app.escena && app.escena.oculta !== tapado) {
+    app.escena.oculta = tapado
+    app.escena.pide()
+  }
 }
 
 /** Si se quedó a media hoja, se acaba de voltear hacia donde iba. */

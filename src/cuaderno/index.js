@@ -524,8 +524,8 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     },
     /** Asomarse con el mouse o inclinando el celular: x, y de −1 a 1. */
     asoma(x, y) {
-      asoma.mx = tope(x, -1, 1) * 0.017
-      asoma.my = tope(y, -1, 1) * 0.009
+      asoma.mx = tope(x, -1, 1) * 0.034
+      asoma.my = tope(y, -1, 1) * 0.016
       toca()
     },
     /** El pueblo que se para alrededor de tu lámpara. */

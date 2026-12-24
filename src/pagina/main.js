@@ -196,11 +196,7 @@ document.addEventListener('click', (e) => {
 })
 $$('dialog').forEach((d) => d.addEventListener('click', (e) => e.target === d && d.close()))
 
-// ── La última hoja tapa todo: lo de atrás descansa y las pestañas se guardan ──
-new IntersectionObserver(([e]) => {
-  if (app.escena) (app.escena.oculta = e.isIntersecting), app.escena.pide()
-}, { rootMargin: '0px 0px -100% 0px' }).observe($('#llega'))
-new IntersectionObserver(([e]) => raiz.classList.toggle('fuera', e.isIntersecting || e.boundingClientRect.top < 0), { rootMargin: '0px 0px -45% 0px' }).observe($('#gato'))
+// ── La última hoja: lo que trae cae conforme llegas ──
 if (!calma) {
   const hoja = $('#llega')
   hoja.classList.add('por-caer')
@@ -241,6 +237,22 @@ document.fonts?.ready.then(() => {
   mideSecciones()
   sigue()
 })
+
+// ── Al pie: ver la apertura otra vez y callarla ──
+$('#otra-apertura').onclick = (e) => {
+  if (!app.cuaderno || calma) return
+  e.preventDefault()
+  irA('portada', { ya: true })
+  raiz.classList.add('intro')
+  intro()
+}
+const diSonido = () => ($('#sonido').textContent = suena.callado ? 'Ponerle sonido' : 'Quitarle el sonido')
+$('#sonido').onclick = () => {
+  suena.calla(!suena.callado)
+  diSonido()
+  suena.clic()
+}
+diSonido()
 
 // ── Modo kiosco: para un bazar, regresa solo al principio ──
 if (kiosco) {

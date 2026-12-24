@@ -35,6 +35,9 @@ const donde = () => (app.cuaderno ? { lado: app.cuaderno.lado, ...app.cuaderno.s
 
 /** La lámpara se ve nomás cuando su hoja ya está puesta. */
 export function sigueAlCuaderno(q) {
+  // lo escrito a lápiz sobre la hoja solo se ve cuando la hoja ya está puesta: si no, se queda flotando mientras voltea
+  const quieta = Math.abs(q.pos - Math.round(q.pos)) < 0.045
+  if (quieta !== sigueAlCuaderno.quieta) raiz.classList.toggle('asentada', (sigueAlCuaderno.quieta = quieta))
   const cerca = Math.abs(q.pos - PUEBLO) < 0.03
   const si = Boolean(viendo && cerca && ['normal', 'regalo'].includes(app.modo))
   if (si !== sigueAlCuaderno.si) {
