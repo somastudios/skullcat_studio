@@ -155,6 +155,9 @@ h1 { font-size: clamp(25px, 6.7vw, 40px); line-height: 1.04; max-width: 17em; }
 #foco { position: absolute; z-index: 2; padding: 0; border: 0; background: none; opacity: 1; touch-action: pan-y; }
 #foco span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #foco:focus-visible { outline: 3px solid var(--crema); outline-offset: -4px; border-radius: 40px; }
+#gatito { position: absolute; z-index: 3; padding: 0; border: 0; background: none; touch-action: pan-y; cursor: pointer; }
+#gatito:focus-visible { outline: 3px solid var(--crema); border-radius: 24px; }
+:is([data-va='fuera'], [data-va='tuya']) #gatito { display: none; } /* en la hoja en blanco el dedo dibuja */
 [data-va='portada'] #foco, [data-va='fuera'] #foco, [data-va='tuya'] #zona:not(.hecha) ~ #foco { pointer-events: none; }
 :root:not(.en-vivo) [data-va='tuya'] #foco { display: none; }
 .en-vivo #foco { cursor: grab; }
@@ -455,7 +458,7 @@ html:has(#fotos[open]) .pie { visibility: hidden; } /* con la foto en grande, la
 .quieta { display: block; width: min(68vw, 330px); height: auto; margin: 0 auto 14px; background: url(/img/papel.webp) 30% 20% / 900px; box-shadow: 0 8px 30px #000; }
 .fija { position: absolute; inset: 0; z-index: -1; }
 .fija img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
-.sin-3d :is(#mesa, #notas, #zona, #foco, #nota-foco, #nota-dia, #apagarla, #redibuja, #en-cuarto, #de-buro, #recorrer, [data-duo], [data-planta='dibujar'], [data-planta='alguien'], .paso) { display: none; }
+.sin-3d :is(#mesa, #notas, #zona, #foco, #gatito, #nota-foco, #nota-dia, #apagarla, #redibuja, #en-cuarto, #de-buro, #recorrer, [data-duo], [data-planta='dibujar'], [data-planta='alguien'], .paso) { display: none; }
 .sin-3d #libro { height: auto; }
 .sin-3d .escenario { position: static; height: auto; overflow: visible; }
 .sin-3d .escenario::after { display: none; }

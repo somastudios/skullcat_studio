@@ -81,7 +81,8 @@ Capturas en `pulido/`. Cómo se decidió, qué se descartó y las rondas de puli
 - **ElegooSlicer.** Se laminó con OrcaSlicer 2.3.2, que es el mismo programa por dentro, y los perfiles de Elegoo.
 - **Un cobro real.** Se probó contra una imitación de Mercado Pago, con la firma revisada por su propia librería. Falta un pago con la clave de prueba del negocio.
 - **Los avisos en un teléfono real.** Que vayan bien cifrados se comprobó abriéndolos con otra librería.
-- **Safari, el navegador de Instagram y un celular de verdad.** Aquí no hay ni tarjeta de video ni iPhone. Lo que gasta la página se midió; lo que tarda la tarjeta de video de cada aparato, no.
+- **Un celular de verdad y el navegador de Instagram.** La apertura corrió completa en el motor de Safari para Linux, sin perder un cuadro, pero no en un iPhone. Aquí no hay tarjeta de video: lo que gasta nuestro código se midió, lo que tarda la tarjeta de cada aparato no.
+- **La apertura en compu** sale parada, en medio, con su luz derramada a los lados. Una acostada son otras dos horas de render.
 
 ## Lo que falta, y quién
 
@@ -110,7 +111,8 @@ Capturas en `pulido/`. Cómo se decidió, qué se descartó y las rondas de puli
 
 ## Lo que se aprendió
 
-- **Primero se hornea, luego se reproduce.** Lo caro se calcula una vez y el celular nomás escoge qué cuadro enseñar. Separar las luces antes de hornear deja abierto lo que en un video estaría cerrado: el color, el apagador, la noche.
+- **Lo que se mueve en la página es una cuenta, no un video.** Cada teléfono lee video como quiere. Una foto con sus luces por separado deja abierto lo que en un video estaría cerrado: el color, el apagador, la noche. El video se queda para lo que nadie toca.
+- **El corte se esconde en la historia.** Lo que podía fallar (la red, el teléfono, quien le pica a saltar) termina igual que el cuento: se va la luz.
 - **La regla vive en el lugar más bajo.** Que una impresión cancelada no arranque lo decide la base, en el último momento, no el programa que lamina.
 - **Ojos frescos con una sola pregunta.** Quien solo vio capturas dijo por qué no compraría; quien solo leyó código encontró dieciséis fallas que las pruebas no cubrían. Ninguno de los dos supo qué se buscaba.
 - **Primero hay que ver fallar la prueba.** Una prueba nueva se corre antes contra lo descompuesto: si ahí no falla, no está probando nada.

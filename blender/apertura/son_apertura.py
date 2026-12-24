@@ -36,8 +36,10 @@ def grillo(d,hz,cada,fase): u=T(d); v=(u+fase)%cada; e=sum(np.exp(-((v-.012-k*.0
 e=np.interp(T(dl),[0,.16,dl-.7,dl],[0,1,1,0]); P.pon(a0,(grillo(dl,4310,.43,.0)+.7*grillo(dl,4620,.51,.2))*e,.034,.35); P.pon(a0,.8*grillo(dl,4105,.47,.11)*e,.030,-.55); P.pon(a0,bajo(ruido(dl),260)*e,.045)
 def ladra(d=.13,h=430): u=T(d); f=h*(1+.55*np.exp(-((u-.035)/.03)**2)); ph=np.cumsum(f)/R; return banda(sum(np.sin(2*np.pi*ph*k)/k**.8 for k in range(1,8))+.5*ruido(d),380,1900)*np.exp(-((u-.045)/.032)**2)
 P.pon(a0+.62,eco(ladra(),.7,1.2),.050,-.7); P.pon(a0+.84,eco(ladra(.12,455),.7,1.2),.040,-.7)
-for k in range(34): q=(k/34)**.8; P.pon(a0+4/24+q*.80,vidrio(.16,r.choice((2349,2637,2960,3520,3951,4699))*(1+.004*r.standard_normal())),.011+.017*r.random(),float(np.clip((-1 if r.random()<.5 else 1)*(.15+q*.8),-.9,.9)))
-u=T(a1+d1-a0+.10); ac=sum(np.sin(2*np.pi*h*(1+x)*u+k)*g for k,(h,g) in enumerate(((146.8,1),(220,.8),(293.7,.6),(370,.55),(440,.4),(659.3,.3))) for x in (-.0016,.0014)); P.pon(a0,corta(bajo(ac,1500)*np.interp(u,[0,1.0,u[-1]],[0,1,1])*np.where((u>d0)&(u<a1-a0),np.maximum(0,1-(u-d0)/.02)+np.clip((u-(a1-a0)+.02)/.02,0,1),1),len(u)/R,.02,.05),.026) # el acorde se va con la luz y regresa con ella
+# las cuadras van agarrando: switches lejos, cada uno en su calle, y el zumbido del pueblo que crece. Nada de música
+for k in range(24): q=(k/24)**.8; y=bajo(relevador(.8+.5*r.random(),r),900+1500*r.random()); P.pon(a0+4/24+q*.80,eco(y,.35,.5),.022+.030*r.random(),float(np.clip((-1 if r.random()<.5 else 1)*(.15+q*.8),-.9,.9)))
+u=T(d0); P.pon(a0,bajo(sum(tubo(d0,r) for _ in range(4)),1100)*np.clip((u-.12)/.75,0,1)**1.4*np.minimum(1,(d0-u)/.02),.045); u=T(d1); P.pon(a1,bajo(sum(tubo(d1,r) for _ in range(4)),1100)*np.minimum(1,(d1-u)/.02),.050)
+for t_,g_ in ((a0+.10,.20),(a1+.05,.26)): P.pon(t_,bajo(tono(62,.7,.16,.86)+.5*tono(118,.7,.07,.9)+.25*bajo(ruido(.7),240)*env(int(.7*R),.004,.12),420),g_,.1) # el transformador de la esquina
 def mrr(d=.30,a=300,b_=520): u=T(d); f=a+(b_-a)*(u/d)**1.4; ph=np.cumsum(f)/R; y=sum(np.sin(2*np.pi*ph*k)/k**1.25 for k in range(1,9))*(.55+.45*np.sin(2*np.pi*27*u))*np.sin(np.pi*np.clip(u/d,0,1))**.7; return banda(y,350,2600)
 P.pon(a1+.22,mrr(),.24,-.5)
 n=int((D+.3)*R); y=cuarto(P.x[:n],.5,.10,5); y=y-np.stack([bajo(y[:,k],28) for k in (0,1)],1); k=int(.25*R); y[-k:]*=np.linspace(1,0,k)[:,None]; y=y[:int(D*R)]; k=int(.05*R); y[-k:]*=np.linspace(1,0,k)[:,None]; p=np.percentile(np.abs(y),99.97); y=np.tanh(y/p*1.5)/np.tanh(1.5)*.86

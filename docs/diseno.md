@@ -18,6 +18,7 @@ Dura 15 segundos y es un video. Acaba a oscuras, y a oscuras empieza la página:
 
 - **La luz nunca se mueve de lugar.** En los cuartos y en las hojas la lámpara cae en el mismo punto de la pantalla, porque es la misma cámara. `src/pagina/intro.js` pone esa parte del video justo encima de donde va la foto de la portada, en la pantalla de quien sea.
 - **Si algo falla, se va la luz.** Saltarla, que la red no alcance o que el teléfono no quiera correr el video terminan igual que la historia. No hay un camino que acabe en un corte.
+- **No hay música.** Todo lo que suena existe: el foco en la madera, un switch viejo por cada letra, los tubos que zumban. Al final el zumbido se vuelve ronroneo. Tuvo unos acordes y sonaban a comercial.
 - **El enredo sí da esa sombra.** El filamento está hecho para no salirse nunca de la silueta, vista desde donde se queda el foco. Desde cualquier otro lado es basura (`blender/apertura/nido.py`).
 
 ## Las ocho hojas
@@ -96,6 +97,7 @@ A la lámpara en vivo le pega el mismo sol. `src/escena/glsl.js` repite la venta
 
 - El gesto es **la luz**: se baja, corre por el cable, titubea y se queda. La apertura, las hojas y los botones que aparecen con ella hablan igual.
 - Las letras y los botones los alumbra la lámpara: a oscuras no se leen, y llegan cuando ella se prende.
+- Al gato se le puede acariciar en cualquier hoja. Mueve la cola, ronronea, y en Android el celular ronronea en la mano.
 - En reposo el foco respira y el gato mueve la cola. Con el mouse o inclinando el celular, la hoja se asoma.
 - De día, al cambiar de color la lámpara se vuelve a imprimir de abajo hacia arriba.
 - Con «reducir movimiento» no hay apertura ni recorridos: cada hoja aparece prendida.

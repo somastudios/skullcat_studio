@@ -67,6 +67,8 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
   let jalon = 0 // lo mismo, ya con tantito peso
   let reposo = 0 // cuánto lleva quieta
   let salio = false // ya fue a otra hoja: ya sabe cómo
+  let mimo = 0 // cuánto falta para que se le pase el gusto
+  let vaiven = 0
 
   // ── Colores: de cada hoja, el de su lámpara y el que le deja al papel. Y de paso los que se están yendo ──
   const pixeles = new Uint8Array(256 * 4 * FILAS)
@@ -201,7 +203,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
   let luna = 0.12
   let sombra = 0
   let onda = null
-  const vivo = () => cambio || quiere !== aqui || Math.abs(dedo - jalon) > 1e-3 || lupa.p !== lupa.meta || luces.some((l) => l.v !== l.meta) || onda || nacer >= 0 && nacer !== null || (pueblo && pueblo.p !== pueblo.meta) || (dia && (dia.imprime || dia.cielo !== dia.meta)) || Math.abs(mira.mx - mira.x) + Math.abs(mira.my - mira.y) > 1e-4
+  const vivo = () => cambio || quiere !== aqui || mimo > 0 || Math.abs(dedo - jalon) > 1e-3 || lupa.p !== lupa.meta || luces.some((l) => l.v !== l.meta) || onda || nacer >= 0 && nacer !== null || (pueblo && pueblo.p !== pueblo.meta) || (dia && (dia.imprime || dia.cielo !== dia.meta)) || Math.abs(mira.mx - mira.x) + Math.abs(mira.my - mira.y) > 1e-4
 
   function avanza(dt) {
     hora += dt
@@ -210,6 +212,8 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     if (Math.abs(dedo - jalon) < 1e-3) jalon = dedo
     reposo = cambio || jalon || nacer !== null ? 0 : reposo + dt
     salio ||= Boolean(cambio)
+    mimo = Math.max(0, mimo - dt)
+    vaiven += dt * (1.9 + 5.5 * Math.min(1, mimo))
     if (!cambio && quiere !== aqui) {
       if (quieto) {
         if (tiene(HOJAS[quiere])) aqui = quiere
@@ -299,7 +303,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     const camino = (i) => CABLES[lado][HOJAS[i]] || CABLES[lado].portada
     // el foco respira tantito
     const late = quieto ? 1 : 1 + 0.012 * Math.sin(hora * 7.3) * Math.sin(hora * 2.1) + 0.006 * Math.sin(hora * 23)
-    const rabo = (i) => (quieto || !camino(i).cola ? [0, 0, 1, 0] : [...camino(i).cola, 0.055, 0.0085 * Math.sin(hora * 1.9 + i) * (0.6 + 0.4 * Math.sin(hora * 0.7))])
+    const rabo = (i) => (quieto || !camino(i).cola ? [0, 0, 1, 0] : [...camino(i).cola, 0.055, 0.0085 * (1 + 0.5 * Math.min(1, mimo)) * Math.sin(vaiven + i) * (0.6 + 0.4 * Math.sin(hora * 0.7))])
     let va = luces[de].v
     let luz = luces[a].v
     if (c) {
@@ -546,6 +550,20 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
       if (dt) for (let q = 0; q < Math.ceil(dt / 0.016); q++) avanza(Math.min(0.016, dt))
       surte()
       pinta()
+    },
+    /** Dónde está el gato de esta hoja en la pantalla. */
+    get gato() {
+      const c = CABLES[lado][HOJAS[aqui]]
+      if (!c) return null
+      const [x, y] = c.cable[Math.round(c.boca * (c.cable.length - 1))] // su hocico
+      const x0 = Math.min(x - 0.15, c.cola ? c.cola[0] : 1)
+      const y1 = Math.max(y + 0.1, c.cola ? c.cola[1] : 0)
+      return { x: base.x + x0 * base.w, y: base.y + (y - 0.075) * base.h, w: (x + 0.03 - x0) * base.w, h: (y1 - y + 0.075) * base.h }
+    },
+    /** Lo acariciaron: mueve la cola con más ganas un rato. */
+    mima(seg = 2) {
+      mimo = seg
+      toca()
     },
     /** Para saber cómo va. */
     get cuentas() {

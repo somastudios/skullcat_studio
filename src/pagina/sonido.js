@@ -8,6 +8,7 @@ let salida
 let lapiz
 let motor
 let rodando
+let tubos
 let callado = memoria.lee('callado', false)
 
 function abre() {
@@ -73,6 +74,15 @@ function soplo({ hz = 1200, q = 0.6, g = 0.08, dura = 0.25, t = 0, sube = 1, ata
   f.stop(t0 + dura + 0.02)
 }
 
+/** Un golpe de fierro contra fierro, como switch viejo. */
+function fierro(t, g, x) {
+  golpe({ hz: 610 * x, t, g, dura: 0.1, tipo: 'sine' })
+  golpe({ hz: 1090 * x, t, g: g * 0.85, dura: 0.07, tipo: 'sine' })
+  golpe({ hz: 1840 * x, t, g: g * 0.6, dura: 0.05, tipo: 'sine' })
+  golpe({ hz: 152 * x, t, g: g * 1.6, dura: 0.17, tipo: 'sine' })
+  soplo({ hz: 2300, q: 0.5, t, g: g * 1.5, dura: 0.02, ataque: 0.001 })
+}
+
 export const suena = {
   despierta: abre,
   raya(v) {
@@ -119,13 +129,61 @@ export const suena = {
     rodando.a.gain.setTargetAtTime(k * 0.5, ctx.currentTime, 0.04)
     rodando.b.frequency.setTargetAtTime(320 + 520 * k, ctx.currentTime, 0.05)
   },
-  /** Una letra del letrero que agarra: el golpecito del vidrio y su zumbido. */
+  /** Una letra del letrero: truena su switch y su tubo se queda zumbando. Cada una le suma al zumbido. */
   letra(n) {
     if (ctx?.state !== 'running') return
-    const x = 1 + ((n * 7) % 5) * 0.045
-    golpe({ hz: 2700 * x, g: 0.05, dura: 0.03, tipo: 'triangle' })
-    golpe({ hz: 5200 * x, g: 0.02, dura: 0.014, t: 0.004 })
-    golpe({ hz: 120, g: 0.022, dura: 0.12, tipo: 'sawtooth', t: 0.01 })
+    const x = 0.9 + Math.random() * 0.2
+    fierro(0, 0.055, x)
+    fierro(0.014, 0.016, x)
+    if (!tubos) {
+      const o = ctx.createOscillator()
+      const a = ctx.createGain()
+      o.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(10), new Float32Array([0, 1, 0.6, 0.45, 0.34, 0.24, 0.18, 0.12, 0.09, 0.06])))
+      o.frequency.value = 120
+      a.gain.value = 0
+      o.connect(a).connect(salida)
+      o.start()
+      tubos = { o, a }
+    }
+    tubos.a.gain.setTargetAtTime(0.0022 * n, ctx.currentTime, 0.03)
+  },
+  /** El zumbido se apaga y lo que queda es el gato: pulsos cortos, unos 26 por segundo, más graves cuando saca el aire. */
+  ronronea(seg = 2.4) {
+    if (tubos) {
+      tubos.a.gain.setTargetAtTime(0, ctx.currentTime, 0.3)
+      tubos.o.stop(ctx.currentTime + 2)
+      tubos = null
+    }
+    if (ctx?.state !== 'running') return
+    const t0 = ctx.currentTime + 0.05
+    const f = ctx.createBiquadFilter()
+    const a = ctx.createGain()
+    f.type = 'lowpass'
+    f.frequency.value = 900
+    a.gain.value = 0
+    f.connect(a).connect(salida)
+    const fuentes = [88, 176, 292, 455].map((hz, i) => {
+      const o = ctx.createOscillator()
+      const g = ctx.createGain()
+      o.frequency.value = hz
+      g.gain.value = [1, 0.95, 0.8, 0.5][i]
+      o.connect(g).connect(f)
+      return o
+    })
+    const aire = ctx.createBufferSource()
+    aire.buffer = ruido
+    aire.loop = true
+    aire.connect(f)
+    for (let t = 0; t < seg;) {
+      const c = (t + 0.05) % 1.52
+      const saca = c < 0.86
+      const k = saca ? Math.sin((Math.PI * c) / 0.86) ** 0.45 : c > 0.93 ? 0.55 * Math.sin((Math.PI * (c - 0.93)) / 0.59) ** 0.45 : 0
+      a.gain.setValueAtTime(0.0001, t0 + t)
+      a.gain.linearRampToValueAtTime(0.0001 + 0.12 * k * (0.85 + Math.random() * 0.3) * tope(t / 0.4, 0, 1) * tope((seg - t) / 0.5, 0, 1), t0 + t + 0.003)
+      a.gain.exponentialRampToValueAtTime(0.0002, t0 + t + 0.032)
+      t += (saca ? 0.0382 : 0.0411) * (0.97 + Math.random() * 0.06)
+    }
+    for (const x of [aire, ...fuentes]) (x.start(t0), x.stop(t0 + seg + 0.1))
   },
   /** Se va la luz: truena y se apaga. */
   truena() {

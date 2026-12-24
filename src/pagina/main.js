@@ -130,6 +130,26 @@ function acomodaFoco() {
   // las notitas van arriba de la lámpara, nunca encima
   for (const n of ['#nota-foco', '#nota-dia']) $(n).style.cssText = `left:min(${Math.round(x)}px + 0.5em, 100% - 4.1em);top:${Math.round(y0)}px`
 }
+// ── El gato se deja acariciar ──
+const gatito = $('#gatito')
+function acomodaGato() {
+  const g = app.cuaderno?.gato
+  gatito.hidden = !g
+  if (g) Object.assign(gatito.style, { left: g.x + 'px', top: g.y + 'px', width: g.w + 'px', height: g.h + 'px' })
+}
+oye('llega', () => setTimeout(acomodaGato, 60))
+let contento = 0
+gatito.onclick = () => {
+  const ya = performance.now()
+  if (ya < contento) return
+  contento = ya + 2100
+  app.mimos = (app.mimos || 0) + 1
+  suena.despierta()
+  setTimeout(() => suena.ronronea(2.1), 40)
+  app.cuaderno.mima(2)
+  // en Android el celular ronronea en la mano: veintiséis golpecitos por segundo
+  navigator.vibrate?.(Array.from({ length: 96 }, (_, i) => (i % 2 ? 26 : 12 - (Math.floor(i / 2) % 22 > 16 ? 6 : 0))))
+}
 const apagala = () => {
   vibra(12)
   suena.clic()
@@ -236,6 +256,7 @@ function mideTodo() {
   mideSecciones()
   acomodaZona()
   acomodaFoco()
+  acomodaGato()
   if (otra && hojaDe(era) !== undefined && !document.activeElement?.matches('input, textarea')) irA(era, { ya: true })
   repon({ ya: true })
 }

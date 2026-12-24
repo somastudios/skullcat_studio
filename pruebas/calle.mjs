@@ -142,6 +142,24 @@ async function buscaAlGato() {
   await cierra(p)
 }
 
+/** El gato de cada hoja se deja acariciar, y eso no apaga la lámpara ni cambia de hoja. */
+async function gatito() {
+  const p = await abre('/?ejemplo', undefined, { antes: (c) => c.addInitScript(() => ((window.vibro = []), (navigator.vibrate = (x) => (window.vibro.push(x), true)))) })
+  const mal_ = []
+  for (const [id, n] of [['portada', 0], ['mod-01', 1], ['mod-02', 2], ['mod-03', 3], ['mod-04', 4], ['mod-05', 5], ['caja', 7]]) {
+    await p.evaluate((id) => demo.irA(id, { ya: true }), id)
+    await espera(160)
+    const antes = await p.evaluate(() => demo.app.mimos || 0)
+    const r = await p.evaluate(() => { const c = document.querySelector('#gatito').getBoundingClientRect(); return { x: c.x + c.width / 2, y: c.y + c.height / 2, w: c.width, h: c.height } })
+    await p.touchscreen.tap(r.x, r.y)
+    await espera(2150)
+    if ((await p.evaluate(() => demo.app.mimos || 0)) !== antes + 1 || (await pos(p)) !== n || !(await p.evaluate((n) => demo.app.cuaderno.prendida(n), n)) || r.w < 40 || r.h < 40) mal_.push(id)
+  }
+  bien(!mal_.length, `en todas las hojas el gato se deja acariciar${mal_.length ? ': no en ' + mal_.join(', ') : ''}`)
+  bien(await p.evaluate(() => vibro.some((x) => Array.isArray(x) && x.length > 60)), 'y el celular ronronea en la mano')
+  await cierra(p)
+}
+
 // ── Con el dedo ──
 async function dedo() {
   const p = await abre('/?ejemplo')
@@ -498,7 +516,7 @@ async function cambiaDeIdea() {
 }
 
 const solo = process.argv[2]
-const casos = { apertura, amanecer, sinAmanecer, amanecerQuieto, cambiaDeIdea, regaloSinMotor, girarAMedias, apagadas, soloFotos, sinPortada, sinTarjeta, saltarColgada, aperturaTerca, buscaAlGato, dedo, gira, regresa, teclado, sinFotos, pierdeTarjeta }
+const casos = { apertura, amanecer, sinAmanecer, amanecerQuieto, cambiaDeIdea, regaloSinMotor, girarAMedias, apagadas, soloFotos, sinPortada, sinTarjeta, saltarColgada, aperturaTerca, buscaAlGato, gatito, dedo, gira, regresa, teclado, sinFotos, pierdeTarjeta }
 for (const [n, f] of Object.entries(casos)) if (!solo || solo === n) await f().catch((e) => bien(false, `${n}: ${e.message.split('\n')[0]}`))
 bien(!fallas.length, 'sin errores' + (fallas.length ? ': ' + fallas[0] : ''))
 await b.close()

@@ -81,5 +81,27 @@ def arma(G,dur):
         elif que=='toque': P.pon(t,clic(1.35),.14)
         elif que=='imprime': P.pon(t,imprime(d),.05)
     y=cuarto(P.x[:int(dur*R)]); f=np.ones(len(y)); m=int(.7*R); f[-m:]=np.linspace(1,0,m)**1.5; y=y*f[:,None]; p=np.abs(y).max(); y=np.tanh(y/p*1.25)/np.tanh(1.25)*.80; return y
+# ── Lo eléctrico y el gato: nada de música, puras cosas que existen ──
+def relevador(alto=1.0,rr=None):
+    """Un switch viejo de los que truenan: jala la bobina, pega el fierro y rebota dos veces."""
+    q=rr or rng; y=np.zeros(int(.20*R))
+    def pega(t,g):
+        i=int(t*R); n=int(.09*R); u=np.arange(n)/R; z=np.zeros(n)
+        for h,d,k in ((610,.013,.9),(1090,.009,.8),(1840,.0065,.6),(2900,.0045,.45)): z+=k*np.sin(2*np.pi*h*alto*(1+.08*(q.random()-.5))*u+q.random()*6)*np.exp(-u/d)
+        z+=1.1*banda(q.standard_normal(n),700,5200)*np.exp(-u/.0026)+1.5*np.sin(2*np.pi*152*alto*u)*np.exp(-u/.024); y[i:i+n]+=z*g
+    n=int(.03*R); y[:n]+=.35*banda(q.standard_normal(n),1200,6500)*np.exp(-np.arange(n)/R/.0013); pega(.0072,1.0); pega(.0072+.0125+.004*q.random(),.30); pega(.0072+.0215+.004*q.random(),.12); return y
+def tubo(d,rr=None,arranca=.06):
+    """Un tubo que agarra: chisporrotea tantito y se queda zumbando a 120. Cada uno trae su propio tono de fierro."""
+    q=rr or rng; n=int(d*R); u=np.arange(n)/R; f=60*(1+.0009*(q.random()-.5)); o=np.abs(np.sin(2*np.pi*f*u+q.random()*3))**.45; o-=o.mean(); a=300+900*q.random(); y=.8*bajo(o,420)+.75*banda(o,a,a*2.1)+.10*banda(o,2200,5200)
+    ch=banda(q.standard_normal(n),2600,8200)*(np.sin(2*np.pi*120*u)>.25)*np.exp(-u/arranca); return (y*np.minimum(1,u/.012)*(1+1.4*np.exp(-u/.05))+.55*ch)
+def ronroneo(d,rr=None,entra=.35):
+    """Pulsos cortos a unos 26 por segundo; al sacar el aire suena más grave y más fuerte que al meterlo."""
+    q=rr or rng; n=int(d*R)+R; y=np.zeros(n); t=0.0
+    while t<d:
+        c=(t+.05)%1.52; saca=c<.86; g=np.sin(np.pi*np.clip(c/.86 if saca else (c-.93)/.59,0,1))**.45*(1.0 if saca else .55) if saca or c>.93 else 0.0; h=1.0 if saca else 1.22
+        if g>0:
+            m=int(.055*R); u=np.arange(m)/R; z=sum(k*np.sin(2*np.pi*f*h*(1+.03*q.standard_normal())*u+q.random()*.7)*np.exp(-u/dd) for f,dd,k in ((88,.016,1.0),(176,.013,.95),(292,.010,.8),(455,.0075,.55),(730,.005,.30)))+.55*banda(q.standard_normal(m),240,1500)*np.exp(-u/.006); i=int(t*R); y[i:i+m]+=z*np.minimum(1,u/.0022)*g*(.86+.28*q.random())
+        t+=1/(26.2 if saca else 24.3)*(1+.035*q.standard_normal())
+    y=y[:int(d*R)]; u=np.arange(len(y))/R; return bajo(y,1500)*np.minimum(1,u/entra)
 if __name__=='__main__':
     G=json.load(open(sys.argv[1])); D=float(sys.argv[3]); y=arma(G,D); wavfile.write(sys.argv[2],R,(y*32767).astype(np.int16)); print(len(y)/R,'s, pico',round(float(np.abs(y).max()),2),'rms',round(float(np.sqrt((y**2).mean())),3))

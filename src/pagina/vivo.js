@@ -46,7 +46,10 @@ export function sigueAlCuaderno(q) {
   const oscuro = !quieta && q.luz < 0.3 && q.dia < 0.3
   if (oscuro !== sigueAlCuaderno.oscuro) raiz.classList.toggle('a-oscuras', (sigueAlCuaderno.oscuro = oscuro))
   const nace = q.nace // la portada se está prendiendo por primera vez: los botones salen cuando ya dijo todo su nombre
-  if (q.letras > (sigueAlCuaderno.letras || 0)) suena.letra(q.letras)
+  if (q.letras > (sigueAlCuaderno.letras || 0)) {
+    suena.letra(q.letras)
+    if (q.letras === 14) setTimeout(() => suena.ronronea(), 620)
+  }
   sigueAlCuaderno.letras = q.letras
   if (nace !== sigueAlCuaderno.nace) raiz.classList.toggle('naciendo', (sigueAlCuaderno.nace = nace))
   // con el sol adentro, las pestañas y la etiqueta dejan de agarrar la luz de la lámpara
