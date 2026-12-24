@@ -27,10 +27,10 @@ const escena = pide.has('sin3d') ? null : crea($('#escena'), { ruta: '../', quie
 const PASOS = [
   ['nuevo', 'Pedido'],
   ['pagado', 'Pagado'],
-  ['imprimiendo', 'Imprimiéndose'],
-  ['acabados', 'Armándose'],
+  ['imprimiendo', 'Se imprime'],
+  ['acabados', 'Se arma'],
   ['listo', 'Lista'],
-  ['entregado', 'Entregada'],
+  ['entregado', 'Tuya'],
 ]
 const orden = { nuevo: 0, pagado: 1, en_cola: 1, imprimiendo: 2, acabados: 3, listo: 4, en_camino: 4, entregado: 5 }
 const fecha = (t) => new Date(t.length === 10 ? t + 'T12:00:00' : t).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -83,6 +83,17 @@ function pinta() {
   ponLampara()
 }
 
+/** En celular la lámpara va entre lo que se lee arriba y la hoja de abajo, del tamaño que quepa: ninguna letra la toca. */
+function enMedio(d) {
+  const x = 0.02
+  const alto = $('#escena').clientHeight
+  const de = $('.dice', main).getBoundingClientRect().bottom + scrollY + 22
+  const a = $('.hoja', main).getBoundingClientRect().top + scrollY - 6
+  const [[, arriba], [, abajo]] = escena.supone({ x }, [[0, L.medidas(d).alto], [0, 0]])
+  const zoom = Math.max(0.3, Math.min(0.9, (a - de) / (abajo - arriba)))
+  return { x, y: 0.5 - ((de + a) / 2 - ((arriba + abajo) / 2 - alto / 2) * zoom) / alto, zoom }
+}
+
 let dibujada = ''
 function ponLampara() {
   const q = p.partidas[cual]
@@ -92,7 +103,7 @@ function ponLampara() {
   const k = orden[p.estado] ?? 0
   // antes de imprimirse se ve completa, en tinta: es lo que pidieron. Al empezar, se ve por dónde va
   const avance = p.estado === 'cancelado' ? 0 : p.estado === 'imprimiendo' && q.capas && q.listas < q.piezas ? Math.max(0.02, q.capa / q.capas) : 1
-  escena.encuadra(ancha() ? (innerWidth < 1200 ? { x: -0.25, y: 0, zoom: 0.84 } : { x: -0.16, y: 0, zoom: 1.02 }) : { x: 0.02, y: (innerHeight < 760 ? 0.1 : 0.075) - (p.partidas.length > 1 ? 0.035 : 0), zoom: (innerHeight < 760 ? 0.72 : 0.86) - (p.partidas.length > 1 ? 0.08 : 0) }, !dibujada)
+  escena.encuadra(ancha() ? (innerWidth < 1200 ? { x: -0.25, y: 0, zoom: 0.84 } : { x: -0.16, y: 0, zoom: 1.02 }) : enMedio(d), !dibujada)
   escena.velo(ancha() ? { izquierda: 0.001, fuerza: 0 } : { arriba: 0.3, fuerza: 0.7 })
   if (dibujada !== q.codigo) escena.pon(L.resuelve(d), { ms: dibujada ? 900 : 0 })
   // Mientras no está lista es un dibujo sobre papel; cuando ya se puede prender, se prende

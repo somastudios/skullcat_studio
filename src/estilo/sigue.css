@@ -18,8 +18,8 @@ main > * { pointer-events: auto; }
 :root[data-luz='dia'] .cuales button[aria-pressed='true'] { color: var(--crema); }
 .hoja { margin-top: 48svh; }
 .hoja h2 { font-size: clamp(30px, 8vw, 40px); }
-.camino { list-style: none; hyphens: auto; display: grid; grid-template-columns: repeat(6, 1fr); margin: 16px 0 0; padding: 0; font-size: 14px; line-height: 1.1; }
-.camino li { position: relative; padding: 22px 4px 0 0; hyphens: auto; }
+.camino { list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); margin: 16px 0 0; padding: 0; font-size: 14px; line-height: 1.1; }
+.camino li { position: relative; padding: 22px 4px 0 0; }
 .camino li::before { content: ''; position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: repeating-linear-gradient(90deg, var(--tinta) 0 5px, transparent 5px 9px); opacity: 0.6; }
 .camino li:last-child::before { display: none; }
 .camino li::after { content: ''; position: absolute; left: 0; top: 0; width: 15px; height: 15px; border: 2px solid var(--tinta); border-radius: 48% 52% 50% 50% / 52% 48% 53% 47%; background: #dcc18b; }

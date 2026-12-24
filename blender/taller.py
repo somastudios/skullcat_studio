@@ -292,6 +292,7 @@ def ajusta(sc, w, h, muestras=32, pasada=100, rebotes=6, transparentes=24):
     c.max_bounces = rebotes; c.diffuse_bounces = 4; c.glossy_bounces = 3; c.transmission_bounces = 5; c.transparent_max_bounces = transparentes
     c.sample_clamp_indirect = 4; c.caustics_reflective = c.caustics_refractive = False
     r.image_settings.file_format = 'OPEN_EXR'; r.image_settings.color_depth = '16'
+    if os.environ.get('HILOS'): r.threads_mode, r.threads = 'FIXED', int(os.environ['HILOS']) # con varios procesos a la vez, uno por núcleo rinde más que todos peleándose por todos
     sc.view_settings.view_transform = 'Raw' if 'Raw' in [v.name for v in bpy.types.ColorManagedViewSettings.bl_rna.properties['view_transform'].enum_items] else 'Standard'
     return sc
 def rinde(sc, ruta):
