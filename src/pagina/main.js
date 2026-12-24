@@ -165,6 +165,8 @@ if (memoria.lee('foco')) $('#nota-foco').classList.add('ya')
 
 // ── Girar la que está en vivo con el dedo, y asomarse a las demás ──
 let agarre = null
+/** Donde la lámpara va en vivo la hoja se queda derecha: si se asoma, la lámpara se despega de su base. */
+const asoma = (x, y) => app.cuaderno?.asoma(...(raiz.classList.contains('en-vivo') ? [0, 0] : [x, y]))
 addEventListener('pointerdown', (e) => {
   if (!app.escena || app.modo === 'cuarto' || !(app.modo === 'buro' || (raiz.classList.contains('en-vivo') && e.target.closest('#foco')) || e.target.closest('#gato.de-cerca'))) return
   agarre = { x: e.clientX, t: e.timeStamp, v: 0 }
@@ -178,7 +180,7 @@ addEventListener('pointermove', (e) => {
     app.escena.gira(dx * 0.011)
   } else if (e.pointerType === 'mouse') {
     const [x, y] = [(e.clientX / innerWidth - 0.5) * 2, (e.clientY / innerHeight - 0.5) * 2]
-    app.cuaderno?.asoma(x, y)
+    asoma(x, y)
     if (app.aqui === 'gato') app.escena?.asoma(x, y)
   }
 }, { passive: true })
@@ -193,7 +195,7 @@ if (!calma && matchMedia('(pointer: coarse)').matches && !window.DeviceOrientati
     if (e.gamma === null) return
     cero ??= e.beta || 45
     cero += ((e.beta || 45) - cero) * 0.01
-    app.cuaderno?.asoma(e.gamma / 24, ((e.beta || 45) - cero) / 18)
+    asoma(e.gamma / 24, ((e.beta || 45) - cero) / 18)
   })
 }
 

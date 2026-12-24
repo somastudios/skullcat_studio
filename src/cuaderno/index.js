@@ -354,7 +354,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     if (!quieto && !c && nacer === null) {
       const f = tiene(HOJAS[aqui] + '.fondo')
       if (f) {
-        tex.uFondo0 = f
+        tex.uFondo0 = tex.uFondo1 = f // el pueblo se prende sobre esta misma hoja: las dos se asoman igual
         u.uAsoma = [mira.x * (1 - jalon), mira.y * (1 - jalon)]
       }
     }
