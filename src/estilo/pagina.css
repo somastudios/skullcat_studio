@@ -13,7 +13,7 @@ html, body { background: #0b0709; }
 #mesa > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 #primera img { position: absolute; left: var(--fx, 0); top: var(--fy, 0); width: var(--fw, 100%); height: var(--fh, 100%); max-width: none; object-fit: cover; }
 #cuaderno { opacity: 0; }
-.hay-cuaderno #cuaderno, .intro-corre #cuaderno { opacity: 1; }
+.hay-cuaderno:not(.intro) #cuaderno, .intro-corre #cuaderno { opacity: 1; } /* antes de la apertura no se asoma la portada: le quemaría la sorpresa */
 #escena { opacity: 0; pointer-events: none; transition: opacity 0.16s linear; }
 .en-vivo #escena, .a-solas #escena { opacity: 1; }
 [style*='--al-gato']:not(.en-vivo, .a-solas) #escena { opacity: var(--al-gato); transition: none; }
