@@ -117,7 +117,7 @@ oye('pinta', (e) => {
 })
 oye('motor', cargaGato)
 
-// ── Tocar la lámpara la apaga, y queda la luna ──
+// ── Tocar la lámpara la apaga, y amanece ──
 const foco = $('#foco')
 function acomodaFoco() {
   if (!app.cuaderno) return

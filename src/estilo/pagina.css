@@ -362,7 +362,7 @@ html:has(#fotos[open]) .pie { visibility: hidden; } /* con la foto en grande, la
   #numeros svg { width: 24px; height: 31px; }
   .ficha .dice { font-size: 17.5px; min-height: 0; }
   #nota-foco { left: 60%; top: calc(var(--hoja-arriba) + 15svh); font-size: 38px; }
-  #nota-dia { left: 15%; top: calc(var(--hoja-abajo) - 60px); font-size: 46px; }
+  #nota-dia { left: 55%; top: calc(var(--hoja-abajo) - 74px); font-size: 44px; }
   #pista { font-size: 38px; width: 140px; }
   #taller { left: auto; right: max(20px, 3vw); top: 4svh; bottom: 4svh; width: 440px; max-height: none; animation-name: entra-hoja; }
   @keyframes entra-hoja { from { transform: translateX(60px); opacity: 0; } }
@@ -378,6 +378,7 @@ html:has(#fotos[open]) .pie { visibility: hidden; } /* con la foto en grande, la
 /* el celular acostado: la mitad de alto */
 @media (min-aspect-ratio: 19/20) and (max-height: 519px) {
   .pie { bottom: 8px; width: min(100vw - 2 * max(20px, env(safe-area-inset-left, 0px)), 1180px); }
+  #nota-dia { display: none; } /* acostado, en el piso de la hoja ya van las fichas */
   #t-tuya.recado { max-width: 34vw; font-size: 25px; }
   #t-tuya:not(.recado) { font-size: 23px !important; }
   #pestanas a::after { inset: -10px -2px -11px; }

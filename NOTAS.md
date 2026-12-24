@@ -135,9 +135,10 @@ Ocho rondas, una por tema. De cada una, los defectos más graves y cómo quedaro
 
 | Qué costaba | Antes | Después |
 |---|---|---|
-| Voltear hojas, con el procesador cuatro veces más lento | 12.5 ms por cuadro | 6.3 ms |
-| Cambiar de color | 15.8 ms | 6.9 ms |
-| Estar quieta | No se había medido | 1.3 ms |
+| Voltear hojas, con el procesador cuatro veces más lento | 12.5 ms por cuadro, con treinta cuadros por vuelta | 7.9 ms, con sesenta |
+| Cambiar de color | 15.8 ms | 8.6 ms |
+| Estar quieta | No se había medido | 1.9 ms |
+| Que amanezca | No existía | 4.1 ms |
 | El motor de la lámpara en vivo, que se cargaba en plena vuelta | Un tirón de 182 ms | Espera a que la hoja descanse |
 | La apertura, con red lenta | Tenía que bajar completa | Empieza en cuanto llega su principio |
 

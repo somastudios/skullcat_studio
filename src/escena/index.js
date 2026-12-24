@@ -2,8 +2,8 @@
    Todo pasa en un canvas. Solo dibuja cuando algo cambió. 1 unidad = 100 mm. */
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CustomBlending, CylinderGeometry, DoubleSide, Group, LatheGeometry,
-  LinearMipmapLinearFilter, LinearSRGBColorSpace, MaxEquation, Mesh, MirroredRepeatWrapping, NoColorSpace, OneFactor, PerspectiveCamera, PlaneGeometry, Points, Scene,
-  ShaderMaterial, SRGBColorSpace, TextureLoader, TubeGeometry, Vector2, Vector3, Vector4, WebGLRenderer,
+  LinearMipmapLinearFilter, LinearSRGBColorSpace, MaxEquation, Mesh, MirroredRepeatWrapping, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, PerspectiveCamera, PlaneGeometry, Points, Scene,
+  ShaderMaterial, SRGBColorSpace, TextureLoader, TubeGeometry, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget,
 } from 'three'
 import * as L from '../../motor/index.js'
 import * as G from './glsl.js'
@@ -171,14 +171,16 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   poste.frustumCulled = false
   poste.visible = false
   lampara.add(poste)
-  // — Su sombra de día, en la mesa y en la pared. Se queda con lo más oscuro: donde se enciman dos pedazos no se hace más negra
+  // — Su sombra de día, en la mesa y en la pared. Se queda con lo más oscuro: donde se enciman dos pedazos no se hace más negra.
+  // Se dibuja aparte, a la mitad de tamaño (la capa 3 de la cámara), y al ponerla se difumina
   const sombras = []
+  const mapa = solo ? new WebGLRenderTarget(4, 4, { samples: 4, depthBuffer: false, generateMipmaps: false }) : null
   const uTinta = { value: new Color() }
   if (solo) for (const plano of [0, 1]) {
     const hazla = (de, uniforms, defines, vertexShader, hondo) => {
       const m = new Mesh(de.geometry, new ShaderMaterial({ defines: { SOMBRA: 1, ...defines }, vertexShader, fragmentShader: G.SOMBRA_F, side: DoubleSide, transparent: true, depthTest: false, depthWrite: false, blending: CustomBlending, blendEquation: MaxEquation, blendSrc: OneFactor, blendDst: OneFactor, uniforms: { ...uniforms, uPlano: { value: plano }, uTinta: hondo < 0.8 ? uTinta : { value: new Color(0, 0, 0) }, uHondo: { value: hondo } } }))
       m.frustumCulled = false
-      m.renderOrder = 0.5
+      m.layers.set(3)
       m.visible = false
       if (de.parent) de.parent.add(m)
       m.position.copy(de.position)
@@ -186,11 +188,17 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       sombras.push(m)
       return m
     }
-    hazla(pantalla, PU, { ...defs, SOMBRA_PANTALLA: 1 }, G.PANTALLA_V, 0.7)
+    hazla(pantalla, PU, { ...defs, SOMBRA_PANTALLA: 1 }, G.PANTALLA_V, 0.72)
     for (const k in bases) for (const p of bases[k].isGroup ? [...bases[k].children].filter((q) => q.material === oscuro) : [bases[k]]) {
       const m = hazla(p, U, {}, G.OSCURO_V, 0.82)
       if (!bases[k].isGroup) m.userData.de = bases[k] // no es su hija: copia su tamaño en cada cuadro
     }
+  }
+  const pone = solo ? new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ vertexShader: G.PONE_V, fragmentShader: G.PONE_F, transparent: true, depthTest: false, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, uniforms: { uMapa: { value: mapa.texture }, uDonde: { value: v4() } } })) : null
+  if (pone) {
+    pone.frustumCulled = pone.visible = false
+    pone.renderOrder = 0.5
+    escena.add(pone)
   }
   const FU = { ...U, uRosca: { value: 0 }, uEscalaFoco: { value: 1 } }
   const matFoco = new ShaderMaterial({ vertexShader: G.OSCURO_V, fragmentShader: G.FOCO_F, side: DoubleSide, uniforms: FU })
@@ -657,11 +665,24 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     const conSol = U.uAstro.value.w > 0.002
     if (conSol && diseno && uTinta.de !== diseno) {
       uTinta.de = diseno
-      uTinta.value.setStyle(L.colorDe(diseno.colores[Math.floor((diseno.colores.length - 1) / 2)]).plastico, NoColorSpace).multiplyScalar(0.5)
+      uTinta.value.setStyle(L.colorDe(diseno.colores[Math.floor((diseno.colores.length - 1) / 2)]).plastico, NoColorSpace).multiplyScalar(0.68)
     }
     for (const m of sombras) {
       m.visible = conSol && (m.userData.de ? m.userData.de.visible : true)
       if (m.userData.de) m.scale.copy(m.userData.de.scale)
+    }
+    if (pone) pone.visible = conSol
+    if (conSol) {
+      const [w, h] = [Math.max(2, Math.round(W * 0.6)), Math.max(2, Math.round(H * 0.6))]
+      if (mapa.width !== w || mapa.height !== h) mapa.setSize(w, h)
+      donde.set(0, 0, 0).project(camara)
+      const r = (sitio ? sitio.h : H) * 0.0058
+      pone.material.uniforms.uDonde.value.set(donde.x * 0.5 + 0.5, donde.y * 0.5 + 0.5, r / W, r / H)
+      const era = camara.layers.mask
+      camara.layers.set(3)
+      gl.setRenderTarget(mapa)
+      gl.render(escena, camara)
+      camara.layers.mask = era
     }
     polvo.visible = (!sitio || !solo) && an.dia < 0.6 && an.luz > 0.05 && !quieto
     capa?.antes(camara, { W, H, dpr: k })

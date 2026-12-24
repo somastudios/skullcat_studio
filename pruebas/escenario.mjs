@@ -171,7 +171,7 @@ async function manos() {
   const era = await prendida()
   await p.mouse.click(x, y)
   await p.waitForTimeout(150)
-  bien(era && !(await prendida()), 'un toque a la lámpara la apaga y queda la luna')
+  bien(era && !(await prendida()), 'un toque a la lámpara la apaga')
   await p.mouse.click(x, y)
   await p.waitForTimeout(150)
   bien(await prendida(), 'y otro la prende')

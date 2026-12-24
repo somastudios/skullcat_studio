@@ -134,6 +134,15 @@ export const PANTALLA_V = /* glsl */ `
     gl_Position = projectionMatrix * viewMatrix * w;
     #endif
   }`
+/** La sombra ya dibujada se pone encima difuminada: pegadita a la lámpara casi con filo, y más suave entre más lejos cae. */
+export const PONE_V = 'varying vec2 vUv; void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }'
+export const PONE_F = /* glsl */ `
+  precision highp float; varying vec2 vUv; uniform sampler2D uMapa; uniform vec4 uDonde; // el pie de la lámpara en la pantalla, y cuánto se difumina a lo ancho y a lo alto
+  void main() {
+    float lejos = length((vUv - uDonde.xy) / uDonde.zw), r = .55 + min(lejos * .012, 1.6); vec4 s = texture2D(uMapa, vUv);
+    for (int i = 1; i < 14; i++) { float a = float(i) * 2.39996; s += texture2D(uMapa, vUv + vec2(cos(a), sin(a)) * sqrt(float(i) / 13.) * uDonde.zw * r); }
+    gl_FragColor = s / 14.;
+  }`
 /** Lo que tapa la lámpara: ahí el papel se queda sin sol, y el plástico lo pinta tantito. */
 export const SOMBRA_F = /* glsl */ `
   precision highp float; varying vec3 vP; varying float vFuera;
