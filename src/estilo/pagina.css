@@ -145,6 +145,7 @@ h1 { font-size: clamp(25px, 6.7vw, 40px); line-height: 1.04; max-width: 17em; }
 /* ── Los controles: la hoja del taller sube y el cuaderno se acerca ── */
 #taller { position: fixed; z-index: 8; left: 0; right: 0; bottom: 0; max-height: 60svh; overflow-y: auto; overscroll-behavior: contain; animation: sube-hoja 0.42s var(--salida); }
 @keyframes sube-hoja { from { transform: translateY(70%); } }
+#taller .hoja { padding-bottom: 0; }
 #taller .cierra { z-index: 3; top: 14px; }
 .cabeza { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; padding-right: 48px; }
 .cabeza h2 { font-size: clamp(30px, 8vw, 40px); white-space: nowrap; }
@@ -192,7 +193,8 @@ input[type='range']:active::-webkit-slider-thumb { transform: scale(1.16); }
 #armado .liga { min-height: 32px; }
 #aviso { min-height: 0; font: 400 25px/1 Mano, cursive; color: var(--sello-hondo); }
 .ideas { gap: 0 20px; margin: 2px 0 6px; }
-.cierre { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+/* el botón de pedirla se queda a la vista aunque falte bajar: es una tira del mismo papel, encima de lo demás */
+.cierre { position: sticky; z-index: 2; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; margin: 0 calc(var(--margen) * -1); padding: 7px var(--margen) calc(13px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(rgb(52 24 10 / 0.12), rgb(52 24 10 / 0.2)), url(/img/papel-cuaderno.webp) 0 0 / 900px; box-shadow: 0 -9px 16px -9px rgb(60 26 8 / 0.5); }
 .nombre { display: flex; flex-direction: column; gap: 2px; font-size: 16px; font-weight: 700; }
 .nombre input { width: 100%; min-height: 44px; padding: 2px 4px; border: 0; border-bottom: 2px solid var(--tinta); border-radius: 0; background: none; font: 400 31px/1 Mano, cursive; outline-offset: 2px; }
 .nombre input:focus-visible { outline: 2px solid var(--tinta); border-radius: 6px; }
@@ -358,7 +360,8 @@ footer :is(a, .liga) { display: inline-flex; align-items: center; min-height: 44
   #pista { font-size: 33px; width: 130px; }
   #taller { left: auto; right: max(20px, 3vw); top: 4svh; bottom: 4svh; width: 440px; max-height: none; animation-name: entra-hoja; }
   @keyframes entra-hoja { from { transform: translateX(60px); opacity: 0; } }
-  #taller .hoja { min-height: 100%; padding: 32px 30px 22px; }
+  #taller .hoja { --margen: 30px; display: flex; flex-direction: column; min-height: 100%; padding: 32px 30px 0; }
+  .cierre { margin-top: auto; }
   .lenguetas { margin-inline: 0; padding: 0; }
   .gato-dice { bottom: auto; top: 50%; transform: translateY(calc(-50% + 16px)); }
   #gato.completo:not(.de-cerca, .se-va) .gato-dice { transform: translateY(-50%); }
@@ -387,6 +390,7 @@ footer :is(a, .liga) { display: inline-flex; align-items: center; min-height: 44
   .orden.hecha > * { grid-column: 1; } #orden-dibujo { grid-area: 1 / 2 / span 4; width: auto; height: 56dvh; margin: 34px 0 0; } .estampa { top: 46%; right: 5%; width: 92px; }
 }
 @media (max-width: 374px) { #medida { font-size: 25px; } #fotos .fila > * { padding-inline: 13px; } .pie { left: 12px; right: 12px; } .ficha .pie { gap: 6px 9px; } .eleccion .tintas button { flex-basis: 37px; } .ficha .sello { min-width: 104px; padding-inline: 12px; } .precio { font-size: 22px; padding-left: 23px; } .campos { grid-template-columns: minmax(0, 1fr); } #pestanas .ancha { font-size: 13px; } .pie .raya, .pie .sello { padding-inline: 14px; font-size: 16.5px; } }
+@media (max-height: 600px) { .cierre .nombre span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-height: 600px) and (max-aspect-ratio: 19/20) { .ficha .dice, #portada h1 { font-size: 15px; } #portada h1 { font-size: 22px; } .pie .dice { font-size: 15px; } .pie .fila { margin-top: 9px; } .sello, .raya { min-height: 46px; } }
 @media (min-width: 600px) and (max-aspect-ratio: 19/20) { .pie { max-width: 640px; } .polaroid { width: 104px; } .ficha .dice { font-size: 19px; } }
 @media (hover: hover) and (pointer: fine) {

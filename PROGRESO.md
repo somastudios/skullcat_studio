@@ -11,7 +11,7 @@ La memoria del proyecto. Si una sesión se corta, la siguiente empieza aquí.
 - [x] Página: portada, las cinco, la tuya, taller, pedido, regalo, entre dos, en tu cuarto, el gato de luz
 - [x] Seguimiento del pedido, capa por capa
 - [x] Panel: hoy, pedidos, impresora, filamento, lámparas, clientes, dinero, el gato, contenido, cobros, ajustes, venta
-- [x] Base, permisos y funciones en el Supabase de Skullcat (ocho migraciones, cuatro funciones)
+- [x] Base, permisos y funciones en el Supabase de Skullcat (nueve migraciones, cuatro funciones)
 - [x] De dónde llegan, ligas con nombre y letrero con QR
 - [x] Respaldo desde el panel y su camino de regreso
 - [x] Las letras chicas, la página que no existe, robots y mapa del sitio
@@ -25,6 +25,7 @@ La memoria del proyecto. Si una sesión se corta, la siguiente empieza aquí.
 - [ ] Publicar el sitio
 - [ ] Confirmar el puente con la Centauri 2 de verdad
 - [ ] Un pago con la clave de prueba de Mercado Pago del negocio
+- [ ] Que el estudio escriba qué trae cada lámpara: material, foco y cable. La página lo dice en cuanto esté
 - [ ] La pieza de prueba impresa, y con ella el tope de cuánto puede colgar una línea
 - [ ] Que alguien que sepa de leyes lea `letras/`
 - [ ] Escoger el plan de Supabase: el gratis se pausa y no hace copias

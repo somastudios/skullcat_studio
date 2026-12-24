@@ -48,11 +48,12 @@ La misma cuenta está en `blender/revelado.py`. Si se cambia una, se cambian las
 
 ## La interfaz es del mismo cuaderno
 
-- **Las pestañas** salen de la orilla de arriba de la hoja. Con ellas se brinca a cualquiera.
-- **El precio** es una etiqueta, **los colores** son carretes de filamento y **la foto de verdad** es una polaroid.
+- **Las pestañas** salen de la orilla de arriba de la hoja, cada una con la silueta de su lámpara. Con ellas se brinca a cualquiera.
+- **El precio** es una etiqueta y **los colores** son carretes de filamento.
+- **La foto de verdad** es una polaroid. Cambia con el color, se abre en grande hasta tapar la hoja y desde ahí también se compra. Si no hay foto en ese color, dice de qué color es la que sale.
 - **Un botón rojo por pantalla.** Comprar son dos toques: «La quiero» y «Pedir».
 - **Los textos van abajo** y se quedan quietos mientras la hoja se voltea. Ninguno toca la lámpara. Lo cuida `pruebas/escenario.mjs` en ocho pantallas.
-- El taller, el pedido y las dudas son hojas de papel que suben encima.
+- El taller, el pedido y las dudas son hojas punteadas del mismo cuaderno (`--hoja-papel`), alumbradas por la lámpara que estabas viendo.
 
 ## Movimiento
 

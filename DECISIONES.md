@@ -4,6 +4,11 @@ Lo difícil de cambiar o lo que sorprendería sin contexto. La más nueva, arrib
 
 | Fecha | Decisión | Por qué | Qué perdió |
 |---|---|---|---|
+| 23 dic 2026 | El puente le pregunta al panel justo antes de arrancar la máquina, y si no le contestan que sí, no imprime | Laminar tarda minutos, y en ese rato alguien puede cancelar o irse la red | Confiar en la orden que ya había bajado |
+| 23 dic 2026 | Qué trae cada lámpara (material, foco, cable) lo escribe el estudio en el panel, y mientras no lo escriba la página no dice nada | Es lo primero que pregunta quien va a comprar, y aquí nadie lo sabía | Inventarlo |
+| 23 dic 2026 | Junto a cada lámpara rendida va su foto de verdad, en el color que escogiste si la hay, y si no, la página dice de qué color es | Lo rendido antoja y lo real convence. La foto que no es del color que pediste confunde | Puras imágenes de computadora, o las fotos en otra sección |
+| 23 dic 2026 | Los sesenta cuadros de cada vuelta se rindieron, ninguno se inventó | Calcular los de en medio siguiendo el movimiento rompe las orillas del papel: se comparó contra los de verdad | La mitad de horas de render |
+| 23 dic 2026 | Cuando la página va sola a una hoja lejana, nadie más la mueve, salvo tu dedo | El ajuste automático se metía a medio camino si el celular se trababa y regresaba la hoja | Dos reglas peleándose por el scroll |
 | 23 dic 2026 | La página es un cuaderno de papel rendido en Blender, y bajar voltea sus hojas | Cada lámpara se ve en un lugar, alumbrándolo, que es para lo que sirve. Lo caro se calcula una vez y el celular nomás lo reproduce | El cuarto en 3D en vivo, que se veía a lo que cada aparato aguantara |
 | 23 dic 2026 | Blender rinde tres luces sin color y el color se pone en la página (`src/cuaderno/tinte.js`) | Un solo render sirve para todos los plásticos, también los que se agreguen, y la lámpara se puede apagar | Rendir cada hoja una vez por color: cinco veces más peso y horas de más por cada color nuevo |
 | 23 dic 2026 | Los cambios de hoja son MP4 en gris que se leen completos a la tarjeta (`src/cuaderno/cinta.js`) | Pedirle a un `<video>` que brinque a otro momento se traba en todos los celulares. Así ir y venir con el dedo no cuesta nada | Mover el `currentTime` de un video, o cien fotos sueltas por cambio, que pesan diez veces más |

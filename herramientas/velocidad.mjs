@@ -7,7 +7,7 @@ const ruta = process.argv[2] || '/?ejemplo'
 const s = await preview({ preview: { port: 4179 }, logLevel: 'silent' })
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
-if (!ruta.includes('intro')) await c.addInitScript(() => localStorage.setItem('sk-intro', '1'))
+if (!ruta.includes('intro')) await c.addInitScript(() => localStorage.setItem('sk-cuaderno', '1'))
 await c.addInitScript(() => {
   window.__v = { lcp: 0, cls: 0, largas: 0 }
   new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__v = { ...window.__v, lcp: e.startTime, que: e.element?.tagName + '#' + (e.element?.id || e.element?.className || '') } }).observe({ type: 'largest-contentful-paint', buffered: true })
@@ -29,7 +29,7 @@ await p.goto('http://localhost:4179' + ruta, { waitUntil: 'commit' })
 await p.waitForFunction(() => window.listo || document.documentElement.classList.contains('intro-corre'), null, { timeout: 45000 }).catch(() => console.log('no terminó de cargar'))
 await p.waitForTimeout(800)
 const v = await p.evaluate(() => ({ ...window.__v, fcp: performance.getEntriesByName('first-contentful-paint')[0]?.startTime, lista: performance.now() }))
-console.log(`Primera pintura ${(v.fcp / 1000).toFixed(2)} s, lo principal ${(v.lcp / 1000).toFixed(2)} s (${v.que}), brincos ${v.cls.toFixed(3)}, 3D listo en ${(v.lista / 1000).toFixed(1)} s, ${Math.round(bytes / 1024)} KB`)
+console.log(`Primera pintura ${(v.fcp / 1000).toFixed(2)} s, lo principal ${(v.lcp / 1000).toFixed(2)} s (${v.que}), brincos ${v.cls.toFixed(3)}, lista para bajar en ${(v.lista / 1000).toFixed(1)} s, ${Math.round(bytes / 1024)} KB`)
 console.log('Lo más pesado:', Object.entries(pesos).sort((x, y) => y[1] - x[1]).slice(0, 7).map(([k, n]) => `${k} ${Math.round(n / 1024)} KB`).join(', '))
 await b.close()
 await new Promise((r) => s.httpServer.close(r))
