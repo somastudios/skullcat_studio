@@ -146,8 +146,8 @@ h1 { font-size: clamp(25px, 6.7vw, 40px); line-height: 1.04; max-width: 17em; }
 #taller { position: fixed; z-index: 8; left: 0; right: 0; bottom: 0; max-height: 60svh; overflow-y: auto; overscroll-behavior: contain; animation: sube-hoja 0.42s var(--salida); }
 @keyframes sube-hoja { from { transform: translateY(70%); } }
 #taller .cierra { z-index: 3; top: 14px; }
-.cabeza { display: flex; align-items: baseline; gap: 16px; padding-right: 48px; }
-.cabeza h2 { font-size: clamp(30px, 8vw, 40px); }
+.cabeza { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; padding-right: 48px; }
+.cabeza h2 { font-size: clamp(30px, 8vw, 40px); white-space: nowrap; }
 #medida { font: 400 30px/1 Mano, cursive; white-space: nowrap; }
 .lenguetas { display: flex; gap: 2px; margin: 14px calc(var(--margen) * -1) 0; padding: 0 var(--margen); border-bottom: 2px solid var(--tinta); overflow-x: auto; scrollbar-width: none; }
 .lenguetas button { flex: 1 0 auto; min-height: 44px; padding: 4px 8px; border: 2px solid transparent; border-bottom: 0; border-radius: 11px 13px 0 0; background: none; font-weight: 700; white-space: nowrap; }
@@ -262,7 +262,7 @@ footer :is(a, .liga) { display: inline-flex; align-items: center; min-height: 44
 #fotos .foto { aspect-ratio: 3 / 4; max-height: calc(100dvh - 190px); width: 100%; background: #0c0502 center / cover; }
 #fotos .foto canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
 #fotos .pie-foto { margin: 0; padding: 5px 0 7px; font: 400 clamp(28px, 7.6vw, 38px)/1 Mano, cursive; text-align: center; }
-#fotos .fila { justify-content: center; margin-top: 20px; gap: 10px; }
+#fotos .fila { flex-wrap: nowrap; width: max-content; margin: 20px 0 0 50%; gap: clamp(6px, 2vw, 10px); transform: translateX(-50%); }
 #fotos .raya { background: rgb(11 7 9 / 0.5); }
 .cajon { width: min(100%, 560px); max-width: none; max-height: none; height: 100dvh; margin: 0 0 0 auto; padding: 0; border-radius: 0; }
 .cajon[open] { animation: cajon 0.42s var(--salida); }
@@ -380,8 +380,13 @@ footer :is(a, .liga) { display: inline-flex; align-items: center; min-height: 44
   #pestanas a { height: 24px; } #pestanas a[aria-current] { height: 29px; } header { height: 30px; top: max(0px, calc(var(--hoja-arriba) - 29px)); }
   .gato-dice { width: 44vw; } .gato-dice h2 { font-size: min(5.6vw, 12svh); } .gato-dice p { margin: 6px 0 10px; font-size: 17px; }
   #taller { width: min(52vw, 440px); top: 0; bottom: 0; right: 0; }
+  #fotos[open] { display: flex; align-items: center; gap: 30px; width: max-content; padding: 0; }
+  #fotos .marco { padding: 9px 9px 0; } #fotos .foto { width: auto; height: calc(100dvh - 88px); max-height: none; } #fotos .pie-foto { font-size: 27px; }
+  #fotos .fila { flex-direction: column; align-items: stretch; margin: 0; transform: none; }
+  .orden.hecha { display: grid; grid-template-columns: 1fr auto; gap: 0 14px; align-content: center; }
+  .orden.hecha > * { grid-column: 1; } #orden-dibujo { grid-area: 1 / 2 / span 4; width: auto; height: 56dvh; margin: 34px 0 0; } .estampa { top: 46%; right: 5%; width: 92px; }
 }
-@media (max-width: 374px) { .pie { left: 12px; right: 12px; } .ficha .pie { gap: 6px 9px; } .eleccion .tintas button { flex-basis: 37px; } .ficha .sello { min-width: 104px; padding-inline: 12px; } .precio { font-size: 22px; padding-left: 23px; } .campos { grid-template-columns: minmax(0, 1fr); } #pestanas .ancha { font-size: 13px; } .pie .raya, .pie .sello { padding-inline: 14px; font-size: 16.5px; } }
+@media (max-width: 374px) { #medida { font-size: 25px; } #fotos .fila > * { padding-inline: 13px; } .pie { left: 12px; right: 12px; } .ficha .pie { gap: 6px 9px; } .eleccion .tintas button { flex-basis: 37px; } .ficha .sello { min-width: 104px; padding-inline: 12px; } .precio { font-size: 22px; padding-left: 23px; } .campos { grid-template-columns: minmax(0, 1fr); } #pestanas .ancha { font-size: 13px; } .pie .raya, .pie .sello { padding-inline: 14px; font-size: 16.5px; } }
 @media (max-height: 600px) and (max-aspect-ratio: 19/20) { .ficha .dice, #portada h1 { font-size: 15px; } #portada h1 { font-size: 22px; } .pie .dice { font-size: 15px; } .pie .fila { margin-top: 9px; } .sello, .raya { min-height: 46px; } }
 @media (min-width: 600px) and (max-aspect-ratio: 19/20) { .pie { max-width: 640px; } .polaroid { width: 104px; } .ficha .dice { font-size: 19px; } }
 @media (hover: hover) and (pointer: fine) {

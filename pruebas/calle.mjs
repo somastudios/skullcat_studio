@@ -286,8 +286,40 @@ async function sinPortada() {
   await cierra(p)
 }
 
+// Vas solo hacia una hoja lejana y el celular se traba un instante: el cuaderno no se arrepiente a medio camino
+async function viajeConTiron() {
+  const p = await abre('/?ejemplo')
+  await p.evaluate(() => demo.irA('mod-02', { ya: true }))
+  await espera(400)
+  const L = await p.evaluate(async () => {
+    // el navegador avanza tantito, se traba un cuarto de segundo y sigue, a menos que alguien le pida otra cosa
+    const va = window.scrollTo.bind(window)
+    const pedidos = []
+    window.scrollTo = (o) => {
+      if (o.behavior !== 'smooth') return va(o)
+      const yo = pedidos.push(Math.round(o.top))
+      va({ top: scrollY + (o.top - scrollY) * 0.06, behavior: 'instant' })
+      setTimeout(() => yo === pedidos.length && va({ top: o.top, behavior: 'instant' }), 260)
+    }
+    demo.irA('caja')
+    await new Promise((r) => setTimeout(r, 1500))
+    window.scrollTo = va
+    return [demo.app.aqui, new Set(pedidos).size]
+  })
+  bien(L[0] === 'caja' && L[1] === 1, `un tirón a medio viaje no regresa la hoja (llegó a ${L[0]}, cambió de rumbo ${L[1] - 1} veces)`)
+  // y si a medio viaje metes el dedo, mandas tú
+  await p.evaluate(() => demo.irA('portada'))
+  await espera(200)
+  await p.mouse.move(195, 300)
+  await p.mouse.wheel(0, 40)
+  await espera(1500)
+  const r = await p.evaluate(() => [demo.app.aqui, Math.abs(demo.app.cuaderno.pos - Math.round(demo.app.cuaderno.pos)) < 0.01])
+  bien(r[1], `y si metes el dedo a la mitad se queda en una hoja entera (${r[0]})`)
+  await cierra(p)
+}
+
 const solo = process.argv[2]
-const casos = { regaloSinMotor, girarAMedias, apagadas, soloFotos, sinPortada, sinTarjeta, saltarColgada, sinLector, dedo, gira, regresa, teclado, sinFotos, pierdeTarjeta }
+const casos = { viajeConTiron, regaloSinMotor, girarAMedias, apagadas, soloFotos, sinPortada, sinTarjeta, saltarColgada, sinLector, dedo, gira, regresa, teclado, sinFotos, pierdeTarjeta }
 for (const [n, f] of Object.entries(casos)) if (!solo || solo === n) await f().catch((e) => bien(false, `${n}: ${e.message.split('\n')[0]}`))
 bien(!fallas.length, 'sin errores' + (fallas.length ? ': ' + fallas[0] : ''))
 await b.close()

@@ -18,7 +18,7 @@ let papel = 0 // dónde empieza la última hoja, la de las dudas
 let marco = 0
 let parado = 0
 let conDedo = false
-let destino = null
+let destino = null // la parada a la que vas solo. Mientras llegas, nadie más mueve el cuaderno, salvo tu dedo
 let anteriorY = 0
 let rumbo = 1
 
@@ -70,6 +70,7 @@ export function irA(id, { ya = calma } = {}) {
   if (!x) {
     const e = document.getElementById(id)
     if (!e) return
+    destino = null
     const y = e.getBoundingClientRect().top + scrollY + (id === 'gato' ? Math.max(0, e.offsetHeight - innerHeight) * 0.94 : 0)
     return scrollTo({ top: y, behavior: ya ? 'instant' : 'smooth' })
   }
@@ -120,7 +121,6 @@ export function aplica({ ya = false } = {}) {
   const abajo = scrollY > S[S.length - 1].y + innerHeight * 0.5
   const id = abajo ? 'gato' : S[i].id
   if (id !== app.aqui && (!destino || id === destino || ya)) entra(id, { ya })
-  if (id === destino) destino = null
   app.cuaderno?.va(hojaEn(p), { ya })
   // al irse la última hoja se hace de noche, y ahí se prende el gato
   const q = tope(1 - (gato.y - scrollY) / innerHeight, 0, 1)
@@ -150,9 +150,17 @@ export function aplica({ ya = false } = {}) {
 }
 
 /** Si se quedó a media hoja, se acaba de voltear hacia donde iba. */
-function acomoda() {
+function acomoda(insiste) {
   if (conDedo || !S.length || !app.cuaderno || app.modo !== 'normal') return
   const p = lugar()
+  if (destino) {
+    const { y } = S.find((x) => x.id === destino)
+    if (Math.abs(scrollY - y) < 1.5) return
+    // si se trabó en el camino se le da un momento, y si de plano no sigue, se le vuelve a pedir
+    if (insiste) scrollTo({ top: y, behavior: calma ? 'instant' : 'smooth' })
+    else parado = setTimeout(acomoda, 450, true)
+    return
+  }
   if (scrollY <= S[0].y || scrollY >= S[S.length - 1].y) return
   const f = p - Math.floor(p)
   if (f < 0.004 || f > 0.996) return
@@ -173,7 +181,11 @@ addEventListener('scroll', () => {
   clearTimeout(parado)
   parado = setTimeout(acomoda, 150)
 }, { passive: true })
-addEventListener('touchstart', () => (conDedo = true), { passive: true })
+addEventListener('touchstart', () => {
+  conDedo = true
+  destino = null
+}, { passive: true })
+addEventListener('wheel', () => (destino = null), { passive: true })
 for (const t of ['touchend', 'touchcancel']) addEventListener(t, (e) => {
   conDedo = e.touches.length > 0
   clearTimeout(parado)
