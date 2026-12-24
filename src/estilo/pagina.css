@@ -294,7 +294,9 @@ dd { margin: 0; }
 #mesa-taller :is(canvas, video) { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max(100%, 56.25vh); max-width: none; aspect-ratio: 9 / 16; object-fit: cover; pointer-events: none; }
 #mesa-taller video { opacity: 0; }
 .vive #mesa-taller video { opacity: 1; }
-#busca-dice { position: absolute; z-index: 1; left: 0; right: 0; bottom: calc(30px + env(safe-area-inset-bottom, 0px)); margin: 0; padding: 0 30px; font: 400 34px/1 Mano, cursive; text-align: center; text-wrap: balance; text-shadow: 0 0 14px #000, 0 1px 3px #000; pointer-events: none; transition: opacity 0.4s; }
+/* escrito a lápiz en la pared, junto a la nota: abajo está el foco y no se leería */
+#busca-dice { --cw: max(100vw, 56.25vh); position: absolute; z-index: 1; left: calc(50% - 0.17 * var(--cw)); top: calc(50% - 0.378 * var(--cw) * 16 / 9); width: calc(0.54 * var(--cw)); margin: 0; font: 400 calc(0.082 * var(--cw))/0.92 Mano, cursive; color: #1d0c04; -webkit-text-stroke: 0.4px currentColor; text-wrap: balance; transform: rotate(-2.5deg); pointer-events: none; transition: opacity 0.4s; }
+@media (min-aspect-ratio: 19/20) { #busca-dice { --cw: 56.25vh; } }
 .hallado #busca-dice { opacity: 0; }
 #busca .fila { position: absolute; z-index: 1; left: 0; right: 0; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); justify-content: center; opacity: 0; visibility: hidden; transition: opacity 0.6s, visibility 0s 0.6s; }
 #busca.acabo .fila { opacity: 1; visibility: visible; transition: opacity 0.6s; }

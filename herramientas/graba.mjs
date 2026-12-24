@@ -29,6 +29,11 @@ await c.addInitScript(() => {
   localStorage.setItem('sk-foco', '1')
   // el mismo encuadre con el que acaba la apertura, para poder pegarlas
   Object.defineProperty(window, 'encaja', { get: () => (w, h) => ({ lado: 'alta', x: (w - h * 0.6806) / 2, y: 0, w: h * 0.6806, h }), set() {} })
+  // sin tarjeta de video la página baja la calidad para no trabarse. Aquí nadie tiene prisa: se graba como en un teléfono con la suya
+  const dice = WebGL2RenderingContext.prototype.getParameter
+  WebGL2RenderingContext.prototype.getParameter = function (x) {
+    return x === 0x9246 ? 'la de un teléfono' : dice.call(this, x)
+  }
   // el sonido se escribe en una cinta con el reloj de aquí, y al final se revela completa
   window.__va = 0
   window.AudioContext = function () {
@@ -148,7 +153,7 @@ await espera(1.4) // MOD 05
 await jala(0.34)
 await espera(1.1)
 await dibuja((v) => 46 + 40 * Math.sin(v * 3.05) ** 1.4 + 12 * Math.sin(v * 9))
-await espera(8.5) // se imprime, se prende, y el pueblo con ella
+await espera(8.2) // se imprime, se prende, y el pueblo con ella
 
 // ── A video ──
 const seg = n / FPS
