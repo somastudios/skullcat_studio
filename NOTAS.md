@@ -21,6 +21,10 @@ La primera versión se vio en un teléfono de verdad y pasaron tres cosas: la ap
 | Las olas tapaban la MOD 01 y el cerro la MOD 04 | La lámpara va hasta enfrente y nada le queda encima |
 | La lámpara naranja se perdía contra el volcán naranja | Ella va del color de su plástico, y al papel le llega ya mezclado con el del foco |
 | El gato salía en cada hoja sin querer nada | Quiere el cable |
+| Cuando se prendía el nombre sonaban unos acordes felices, de comercial | Truena un switch viejo por letra, los tubos zumban, y el zumbido acaba en ronroneo |
+| Al gato no se le podía hacer nada | Se deja acariciar en cualquier hoja |
+| De día, un nombre de dos renglones quedaba sobre papel claro y no se leía | Las letras llevan su propia sombra, del alto que tengan |
+| En compu, la notita caía encima de un globo | Va a un lado de la lámpara, con gis |
 
 
 ## La persona

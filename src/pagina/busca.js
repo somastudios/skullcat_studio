@@ -7,7 +7,7 @@ import { suena } from './sonido.js'
 import { $, calma, raiz, tope, vibra } from './util.js'
 
 const RUTA = './cuaderno/mesa/'
-const EMPIEZA = 2.05 // dónde está el foco al llegar
+const EMPIEZA = 1.5 // dónde está el foco al llegar: de un lado, donde todavía se ve completo
 const poca = Boolean(navigator.connection?.saveData) || /2g|3g/.test(navigator.connection?.effectiveType || '')
 
 export async function abre(caja) {

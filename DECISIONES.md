@@ -4,6 +4,7 @@ Lo difícil de cambiar o lo que sorprendería sin contexto. La más nueva, arrib
 
 | Fecha | Decisión | Por qué | Qué perdió |
 |---|---|---|---|
+| 24 dic 2026 | La apertura y la página no llevan música, solo lo que de verdad sonaría ahí: switches, tubos que zumban, plástico, un gato | Tuvo unos acordes cuando se prendía el nombre y sonaban a comercial hecho por una máquina. Un switch viejo por letra cuenta lo mismo y es de este lugar | Los acordes, y una canción con licencia |
 | 24 dic 2026 | Ir de una hoja a otra ya no es video. Cada hoja es una foto con tres luces, y la luz corre por el cable del gato | En un teléfono de verdad las cintas se trababan, y no hay modo de saber cómo lee video cada aparato. Con fotos, lo que se mueve es una cuenta. Además el cable une todo: la luz se va de una lámpara y llega a la otra | Las hojas que se volteaban solas, cuadro por cuadro. Se veían muy bien donde corrían |
 | 24 dic 2026 | La apertura es un video que acaba a oscuras, y la página se prende en vivo desde una chispa | El cambio pasa en lo negro, que ya es parte de la historia. Saltarla o que falle termina igual: se va la luz | Una película adentro del mismo lienzo, que si no llegaba a tiempo cortaba a la portada |
 | 24 dic 2026 | La lámpara cae en el mismo punto de la pantalla en los cuartos del video y en todas las hojas | Es la misma cámara en Blender y la página acomoda el video encima de su foto. Por eso no se nota dónde acaba uno y empieza la otra | Un encuadre distinto para cada cosa |
