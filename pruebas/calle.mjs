@@ -318,8 +318,18 @@ async function viajeConTiron() {
   await cierra(p)
 }
 
+// Un celular de 2 GB: guarda la mitad de los cuadros de cada vuelta, y se voltea igual
+async function pocaMemoria() {
+  const p = await abre('/?ejemplo', undefined, { antes: (c) => c.addInitScript(() => Object.defineProperty(navigator, 'deviceMemory', { get: () => 2 })) })
+  await p.waitForFunction(() => demo.app.cuaderno.cuentas.rollos.some((r) => /^portada-faro (\d+)\/\1$/.test(r)), null, { timeout: 20000 })
+  const n = await p.evaluate(() => +demo.app.cuaderno.cuentas.rollos.find((r) => r.startsWith('portada-faro')).split('/')[1])
+  await p.evaluate(() => demo.irA('mod-01'))
+  bien(n <= 40 && (await quieta(p, 1)), `con 2 GB de memoria guarda ${n} cuadros por vuelta y la hoja se voltea`)
+  await cierra(p)
+}
+
 const solo = process.argv[2]
-const casos = { viajeConTiron, regaloSinMotor, girarAMedias, apagadas, soloFotos, sinPortada, sinTarjeta, saltarColgada, sinLector, dedo, gira, regresa, teclado, sinFotos, pierdeTarjeta }
+const casos = { pocaMemoria, viajeConTiron, regaloSinMotor, girarAMedias, apagadas, soloFotos, sinPortada, sinTarjeta, saltarColgada, sinLector, dedo, gira, regresa, teclado, sinFotos, pierdeTarjeta }
 for (const [n, f] of Object.entries(casos)) if (!solo || solo === n) await f().catch((e) => bien(false, `${n}: ${e.message.split('\n')[0]}`))
 bien(!fallas.length, 'sin errores' + (fallas.length ? ': ' + fallas[0] : ''))
 await b.close()

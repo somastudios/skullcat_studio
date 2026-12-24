@@ -136,11 +136,13 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
       const ficha = await trae(`${nombre}.${f}.mp4`)
       if (r.fuera || r.era !== lado) return
       r.ficha = ficha
-      r.total = ficha.n
-      r.capas = anillo || ficha.n
+      const cada = poca && !anillo && ficha.n > 40 ? 2 : 1 // con poca memoria se guarda uno de cada dos: se ve casi igual y ocupa la mitad
+      r.total = Math.ceil(ficha.n / cada)
+      r.capas = anillo || r.total
       r.t = v.serie(ficha.ancho, ficha.alto, r.capas)
       r.corre = corre(ficha, (c, k) => {
-        if (r.fuera) return
+        if (r.fuera || k % cada) return
+        k /= cada
         v.copia(c, r.t, ficha.ancho, ficha.alto, k % r.capas)
         r.hay[k] = true
         r.van = k + 1
