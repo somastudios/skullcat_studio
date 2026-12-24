@@ -26,7 +26,9 @@ Con `?ejemplo` nada sale del navegador ni se cobra nada. Con `?intro` se vuelve 
 - **La luz corre por el cable.** Mientras jalas, la lámpara se va bajando. Pasando de cierto punto, la luz se va por el cable, pasa por el hocico del gato y prende la hoja que sigue.
 - **El color cambia el lugar entero.** No hay una foto por color: Blender rindió tres luces sin color y la página se lo pone en vivo. Tocas otro carrete y el mundo se tiñe desde el foco hacia afuera.
 - **Apágala y amanece.** Tocas la lámpara, entra el sol por la ventana y la ves del color de su plástico. La que dibujaste tú también: su sombra se calcula ahí mismo y se dobla del piso a la pared.
-- **Un gato de cartulina** anda en todas las hojas. Su cabeza es el sello del estudio.
+- **Un gato de cartulina** anda en todas las hojas. Su cabeza es el sello del estudio. Si lo acaricias ronronea, y en Android el celular ronronea en la mano.
+- **Sin música.** Cada cosa que se prende truena como switch viejo, los tubos del letrero zumban, y ese zumbido acaba en ronroneo.
+- **Después de los créditos** se vuelve a la mesa del taller, y ahí tú mueves el foco hasta encontrar al gato en la sombra.
 - **La tuya.** Dibujas una línea sobre la hoja en blanco, da la vuelta, se imprime, y un pueblo de papel se prende a su alrededor.
 
 ## Comprar son dos toques

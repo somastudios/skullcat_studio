@@ -90,8 +90,8 @@ export const suena = {
   },
   clic() {
     if (!abre()) return
-    golpe({ hz: 1900, g: 0.09 })
-    golpe({ hz: 900, g: 0.06, t: 0.028 })
+    fierro(0, 0.05, 1.06)
+    fierro(0.034, 0.026, 1.24)
   },
   tope() {
     if (abre()) golpe({ hz: 1250, g: 0.025, dura: 0.012, tipo: 'triangle' })
@@ -105,7 +105,7 @@ export const suena = {
     const x = 0.9 + Math.random() * 0.2
     soplo({ hz: 420 * x, sube: 4.2, q: 5, g: 0.05, dura: 0.36, ataque: 0.05 })
     soplo({ hz: 380 * x, sube: 5.5, q: 5, g: 0.06, dura: 0.44, ataque: 0.2, t: 0.4 })
-    golpe({ hz: 2100, g: 0.07, t: 0.84 })
+    fierro(0.84, 0.05, x) // el mismo switch de la apertura: así suena que algo se prende aquí
     golpe({ hz: 120, g: 0.05, dura: 0.2, tipo: 'sawtooth', baja: 0.98, t: 0.85 })
   },
   /** El foco que rueda en la mesa, según qué tan rápido va. */

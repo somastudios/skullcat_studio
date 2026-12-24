@@ -164,8 +164,9 @@ h1 { font-size: clamp(25px, 6.7vw, 40px); line-height: 1.04; max-width: 17em; }
 [data-va='portada'] #foco, [data-va='fuera'] #foco, [data-va='tuya'] #zona:not(.hecha) ~ #foco { pointer-events: none; }
 :root:not(.en-vivo) [data-va='tuya'] #foco { display: none; }
 .en-vivo #foco { cursor: grab; }
-:is(#nota-foco, #nota-dia) { position: absolute; z-index: 1; margin-top: -2.35em; width: 3.6em; font: 400 31px/0.9 Mano, cursive; color: #1c0d07; text-shadow: 0 0 9px var(--t3), 0 0 3px var(--t3); transform: rotate(-7deg); opacity: 0; pointer-events: none; }
+:is(#nota-foco, #nota-dia) { position: absolute; z-index: 1; margin-top: -2.35em; width: 3.6em; font: 400 31px/0.9 Mano, cursive; color: #1c0d07; text-shadow: 0 0 14px var(--t3), 0 0 7px var(--t3), 0 0 3px var(--t3); transform: rotate(-7deg); opacity: 0; pointer-events: none; }
 :is(#nota-foco, #nota-dia)::before { content: ''; filter: drop-shadow(0 0 3px var(--t3)); position: absolute; right: 100%; top: 15px; width: 34px; height: 26px; margin-right: 4px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 26' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M32 3C24 2 10 8 3 22M13 20L3 22.500 1.500 12'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 26' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M32 3C24 2 10 8 3 22M13 20L3 22.500 1.500 12'/%3E%3C/svg%3E") center / contain no-repeat; }
+#nota-foco[style*='--gis'] { color: #fff1d6; text-shadow: 0 1px 2px rgb(11 7 9 / 0.85), 0 0 12px rgb(11 7 9 / 0.7), 0 0 26px rgb(11 7 9 / 0.5); } /* a lo ancho la pared está más oscura: va con gis */
 [data-va='lamparas'] #nota-foco:not(.ya) { opacity: 0.86; transition: opacity 0.5s 1.4s; }
 #nota-dia { text-shadow: 0 0 9px var(--t4), 0 0 4px var(--t4), 0 0 2px var(--t4); }
 .de-dia #nota-foco { display: none; }

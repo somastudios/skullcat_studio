@@ -21,7 +21,7 @@ import { suena } from './sonido.js'
 import { armaTaller } from './taller.js'
 import { sigueAlCuaderno, traeMotor } from './vivo.js'
 import './voz.js'
-import { $, $$, ancha, calma, escapa, kiosco, manual, memoria, pesos, pide, raiz, vibra } from './util.js'
+import { $, $$, ancha, calma, escapa, kiosco, manual, memoria, pesos, pide, raiz, tope, vibra } from './util.js'
 
 // ── Orilla rota del papel ──
 {
@@ -127,8 +127,10 @@ function acomodaFoco() {
   const [, y0] = P(0, 280)
   const [, y1] = P(0, 20)
   Object.assign(foco.style, { left: 2 * x - x1 + 'px', width: 2 * (x1 - x) + 'px', top: y0 + 'px', height: y1 - y0 + 'px' })
-  // las notitas van arriba de la lámpara, nunca encima
-  for (const n of ['#nota-foco', '#nota-dia']) $(n).style.cssText = `left:min(${Math.round(x)}px + 0.5em, 100% - 4.1em);top:${Math.round(y0)}px`
+  // las notitas nunca van encima de la lámpara: de pie quedan arriba, y a lo ancho a un lado, donde hay pared libre
+  const [xl, yl] = P(100, 205)
+  const donde = app.cuaderno.lado === 'ancha' ? `left:${Math.round(xl + 38)}px;top:${Math.round(yl)}px;margin-top:-1em;font-size:${tope((yl - y0) / 3.7, 23, 38)}px;--gis:1` : `left:min(${Math.round(x)}px + 0.5em, 100% - 4.1em);top:${Math.round(y0)}px`
+  for (const n of ['#nota-foco', '#nota-dia']) $(n).style.cssText = donde
 }
 // ── El gato se deja acariciar ──
 const gatito = $('#gatito')
@@ -148,7 +150,7 @@ gatito.onclick = () => {
   setTimeout(() => suena.ronronea(2.1), 40)
   app.cuaderno.mima(2)
   // en Android el celular ronronea en la mano: veintiséis golpecitos por segundo
-  navigator.vibrate?.(Array.from({ length: 96 }, (_, i) => (i % 2 ? 26 : 12 - (Math.floor(i / 2) % 22 > 16 ? 6 : 0))))
+  if (!calma) navigator.vibrate?.(Array.from({ length: 96 }, (_, i) => (i % 2 ? 26 : 12 - (Math.floor(i / 2) % 22 > 16 ? 6 : 0))))
 }
 const apagala = () => {
   vibra(12)
