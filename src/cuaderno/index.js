@@ -2,7 +2,7 @@
 
    Se rindió una sola vez en Blender con tres luces sin color: la lámpara que se va, la que llega y la luna. Aquí se escoge qué cuadro va y
    se le pone color. `pos` es en qué hoja vas: 2 es la hoja 2 quieta, 2.5 es la hoja 2 a medio voltear. */
-import { corre, formato, lee } from './cinta.js'
+import { baja, corre, formato } from './cinta.js'
 import { RAMPAS, renglon } from './tinte.js'
 import { vidrio } from './vidrio.js'
 
@@ -70,12 +70,12 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
   const medida = red.saveData || /2g|3g/.test(red.effectiveType || '') // con poca red se queda en las tiras, que son una sola foto
   const trae = async (nombre, priority = 'auto') => {
     if (!archivos.has(nombre)) {
-      archivos.set(nombre, (async () => {
+      archivos.set(nombre, nombre.endsWith('.mp4') ? baja(ruta + lado + '/' + nombre, { priority }) : (async () => {
         const r = await fetch(ruta + lado + '/' + nombre, { priority })
         if (!r.ok) throw new Error(nombre + ' ' + r.status)
-        return nombre.endsWith('.mp4') ? lee(await r.arrayBuffer()) : createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
+        return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
       })())
-      archivos.get(nombre).catch(() => archivos.delete(nombre))
+      archivos.get(nombre).then((x) => x.entera).catch(() => archivos.delete(nombre))
     }
     return archivos.get(nombre)
   }
@@ -147,7 +147,9 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
         if (k === r.total - 1) r.listo = true
         sucio = true
         pide()
-      }, { hasta: () => (anillo ? r.cabeza + anillo - 2 : Infinity), alFallar: () => rompe(r) })
+      }, { hasta: () => Math.min(ficha.llegan(), anillo ? r.cabeza + anillo - 2 : Infinity), alFallar: () => rompe(r) })
+      ficha.alLlegar = () => r.corre.sigue()
+      ficha.entera.catch(() => r.listo || r.fuera || rompe(r))
       r.avisa?.()
     })().catch(() => rompe(r))
     return r
@@ -219,7 +221,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     if (f) for (let k = 0; k < HOJAS.length - 1 && sigue(); k++) {
       const n = `${cambio(k)}.${f}.mp4`
       if (archivos.has(n) || !yaToca(n)) continue
-      await trae(n, 'low').catch(() => falla(n))
+      await trae(n, 'low').then((x) => x.entera).catch(() => falla(n))
       await new Promise((r) => setTimeout(r, 120))
     }
     adelantando = false

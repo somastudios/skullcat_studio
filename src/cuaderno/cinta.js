@@ -86,6 +86,54 @@ export function lee(buf) {
   return { codec, description, ancho: v.getUint16(video + 32), alto: v.getUint16(video + 34), n, trozos, ...mas }
 }
 
+/** Hasta dónde llega el índice del MP4, que viene al principio. Infinito si todavía no se alcanza a saber. */
+function finDelIndice(buf, n) {
+  const v = new DataView(buf)
+  for (let p = 0; p + 8 <= n; ) {
+    const mide = v.getUint32(p)
+    if (v.getUint32(p + 4) === 0x6d6f6f76) return p + mide // «moov»
+    if (mide < 8) break
+    p += mide
+  }
+  return Infinity
+}
+/** Baja una cinta y la entrega en cuanto se sabe qué trae: sus cuadros se van leyendo mientras llega lo demás, y la película no espera a bajar completa.
+    `llegan()`: el último cuadro que ya está entero. `entera`: cuando acabó de bajar. */
+export async function baja(url, op) {
+  const r = await fetch(url, op)
+  if (!r.ok) throw new Error(`${url} ${r.status}`)
+  const total = +r.headers.get('content-length')
+  if (!total || !r.body?.getReader || r.headers.get('content-encoding')) {
+    const f = lee(await r.arrayBuffer())
+    return Object.assign(f, { llegan: () => f.n - 1, entera: Promise.resolve() })
+  }
+  const buf = new ArrayBuffer(total)
+  const b = new Uint8Array(buf)
+  const lector = r.body.getReader()
+  let n = 0
+  const mas = async () => {
+    const { done, value } = await lector.read()
+    if (done && n < total) throw new Error('La cinta llegó cortada')
+    if (!done) b.set(value, n)
+    n += value?.length || 0
+    return !done
+  }
+  while (n < finDelIndice(buf, n) && (await mas())) ;
+  const f = lee(buf)
+  const fines = f.trozos.map((t) => t.data.byteOffset + t.data.byteLength)
+  let van = 0
+  f.llegan = () => {
+    while (van < fines.length && fines[van] <= n) van++
+    return van - 1
+  }
+  f.entera = (async () => {
+    while (await mas()) f.alLlegar?.()
+    f.alLlegar?.()
+  })()
+  f.entera.catch(() => {})
+  return f
+}
+
 /**
  * Lee la cinta y entrega sus cuadros en orden. `alLlegar(cuadro, i)` lo usa y lo suelta ahí mismo: el chip tiene pocos lugares y si uno
  * se queda ocupado, se detiene todo. Se le van dando poco a poco para no quitarle tiempo a la página.
