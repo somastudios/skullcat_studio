@@ -78,7 +78,7 @@ dialog[open] { animation: entra 0.34s var(--salida); }
 dialog[open]::backdrop { animation: oscurece 0.25s ease-out; }
 @keyframes entra { from { opacity: 0; transform: translateY(26px) rotate(-1.1deg); } }
 @keyframes oscurece { from { opacity: 0; } }
-dialog h2:focus { outline: none; }
+:is(dialog, #taller) h2:focus { outline: none; } /* el título recibe el foco para que se lea, no para tocarlo */
 dialog h2 { font-size: clamp(30px, 7.6vw, 44px); padding-right: 46px; }
 dialog p { margin-top: 8px; }
 dialog .fila { margin-top: 16px; }

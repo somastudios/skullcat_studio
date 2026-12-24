@@ -3,6 +3,7 @@
   python rinde_cuaderno.py paso portada faro --ancha          un cambio de hoja, 60 cuadros
   python rinde_cuaderno.py quieta portada                     una hoja en reposo, en grande
   python rinde_cuaderno.py pueblo                             el pueblo que se para alrededor de tu lámpara
+  python rinde_cuaderno.py pueblo-quieto                      el pueblo ya parado, en fino: es el fondo de la lámpara que dibujaste
   python rinde_cuaderno.py apertura                           la película con que abre. Primero a 24 por segundo; con --de 1 salen los de en medio
   … --prueba 0,15,30,45,60,75,90 --pasada 45                  nomás unos ángulos, chiquitos
 """
@@ -12,6 +13,7 @@ import hojas, cv2
 
 ap = argparse.ArgumentParser(); ap.add_argument('que'); ap.add_argument('cuales', nargs='*'); ap.add_argument('--ancha', action='store_true'); ap.add_argument('--cuadros', type=int, default=60)
 ap.add_argument('--pasada', type=int, default=100); ap.add_argument('--muestras', type=int, default=8); ap.add_argument('--prueba'); ap.add_argument('--salida', default=os.path.join(DATOS, 'cuadros')); ap.add_argument('--de', type=int, default=0); ap.add_argument('--cada', type=int, default=1)
+ap.add_argument('--solo', help='nomás estos cuadros: 1,3,5'); ap.add_argument('--lampara', action='store_true', help='segunda pasada: solo el pedazo donde está la lámpara, con más muestras. empaca.py lo monta encima')
 A = ap.parse_args(); LADO = 'ancha' if A.ancha else 'alta'
 
 def guarda16(a, ruta):
@@ -40,12 +42,16 @@ def espiral_():
 if A.que == 'paso':
     x, y = A.cuales; L = libro(); a = Hoja(x, getattr(hojas, x), A.ancha); b = Hoja(y, getattr(hojas, y), A.ancha); espiral_(); en = pasa(L, a, b, sol_de(a, 0, A.ancha), sol_de(b, 1, A.ancha))
     lista = [(int(float(v)), float(v)) for v in A.prueba.split(',')] if A.prueba else [(i, 90 * i / (A.cuadros - 1)) for i in range(A.de, A.cuadros, A.cada)]
-    corre(x + '-' + y, lista, en, L)
+    if A.solo: lista = [(int(i), 90 * int(i) / (A.cuadros - 1)) for i in A.solo.split(',')]
+    if A.lampara: # con pocas muestras el quitarruido le borra el tejido a la pantalla, y al ir y venir entre cuadros se nota
+        rx, ry, rw, rh = (.39, .26, .27, .54) if A.ancha else (.26, .30, .56, .34); r = L.sc.render; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = rx, rx + rw, 1 - ry - rh, 1 - ry
+        d = os.path.join(A.salida, LADO, x + '-' + y + '-lampara'); os.makedirs(d, exist_ok=True); json.dump(dict(rect=[rx, ry, rw, rh]), open(os.path.join(d, 'donde.json'), 'w'))
+    corre(x + '-' + y + ('-lampara' if A.lampara else ''), lista, en, L)
 elif A.que == 'quieta':
     for x in A.cuales:
         L = libro(*((1728, 972) if A.ancha else (864, 1728))); L.sc.cycles.samples = max(A.muestras, 14); h = Hoja(x, getattr(hojas, x), A.ancha); espiral_(); s = sol_de(h, 0, A.ancha, 1); con_luces(h, s.pose('cierra', 0)); corre('quieta', [(ORDEN.index(x), 0)], lambda v: None, L)
-elif A.que == 'pueblo':
-    L = libro(); h = Hoja('blanca', hojas.blanca, A.ancha); T = hojas.pueblo(A.ancha); bpy.context.view_layer.update(); espiral_(); s = sol_de(h, 0, A.ancha); s.pose('cierra', 0); M = [o.matrix_world.copy() for o in T]
+elif A.que in ('pueblo', 'pueblo-quieto'):
+    fina = A.que == 'pueblo-quieto'; L = libro(*(((1728, 972) if A.ancha else (864, 1728)) if fina else ())); L.sc.cycles.samples = 14 if fina else A.muestras; h = Hoja('blanca', hojas.blanca, A.ancha); T = hojas.pueblo(A.ancha); bpy.context.view_layer.update(); espiral_(); s = sol_de(h, 0, A.ancha); s.pose('cierra', 0); M = [o.matrix_world.copy() for o in T]
     def holgura(o):
         """Cuánto se puede pasar de parado sin atravesar la pared de atrás."""
         P = [q.matrix_world @ Vector(v) for q in [o] + list(o.children_recursive) if q.type in ('MESH', 'CURVE') for v in q.bound_box]; return max(0, .88 * (-max(p.y for p in P) - .02) / max(.05, max(p.z for p in P)))
@@ -56,7 +62,7 @@ elif A.que == 'pueblo':
             u = tramo(t, o['sale'], o['sale'] + .42); f = 90 * (1 - (1 - u) ** 3 * math.cos(u * 7.2)) if u > 0 else 0 # se para, se pasa tantito y se asienta
             c = max(math.cos(math.radians(max(f, 0))), -d); z = math.sqrt(1 - c * c); o.matrix_parent_inverse = Matrix(((1, 0, 0, 0), (0, 1, -c, 0), (0, 0, z, 0), (0, 0, 0, 1))); o.matrix_basis = m; o.hide_render = u <= 0
     lista = [(int(float(v) * 100), float(v)) for v in A.prueba.split(',')] if A.prueba else [(i, i / (A.cuadros - 1)) for i in range(A.de, A.cuadros, A.cada)]
-    corre('pueblo', lista, en, L)
+    corre(A.que, [(0, 1.0)] if fina else lista, en, L)
 
 
 # ── Qué tan lejos está cada cosa, para que la hoja se asome cuando mueves el celular ─────────

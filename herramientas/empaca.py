@@ -12,15 +12,15 @@ Así ningún video le embarra los colores, y el color se pone en la página (ver
 import argparse, glob, json, os, subprocess, sys
 import cv2, numpy as np
 
-RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(RAIZ, 'blender'))
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0] = [os.path.join(RAIZ, 'blender'), os.path.join(RAIZ, 'herramientas')]
 import revelado as rv
+from cuadros import con_lampara, exacto, lee
 
 ap = argparse.ArgumentParser(); ap.add_argument('que'); ap.add_argument('--lado', default='alta'); ap.add_argument('--solo'); ap.add_argument('--cuadros', default=os.path.join(RAIZ, 'blender', 'cuadros')); ap.add_argument('--av1', type=int, default=34); ap.add_argument('--h264', type=int, default=25); ap.add_argument('--rapido', action='store_true', help='para probar: empaca en un momento y pesa más')
 A = ap.parse_args(); DE = os.path.join(A.cuadros, A.lado); SALE = os.path.join(RAIZ, 'public', 'cuaderno', A.lado); os.makedirs(SALE, exist_ok=True)
 HOJAS = ['portada', 'faro', 'globos', 'fondo', 'volcan', 'azotea', 'blanca', 'caja']; COLOR = dict(portada='naranja', faro='rosa', globos='purpura', fondo='azul', volcan='naranja', azotea='blanco', blanca='blanco', caja='naranja')
 
 
-def lee(ruta): a = cv2.imread(ruta, -1)[..., ::-1].astype(np.float32) / 65535; return a ** 4 * 40
 def ablanda(a):
     """El foco a través de la pared es una mancha de luz, no una figura: a los gajos de la MOD 02 les salía cuadrado."""
     l = a.sum(-1, keepdims=True); base = a * np.minimum(1, 2.2 / np.maximum(l, 1e-6)); de_mas = a - base
@@ -64,7 +64,7 @@ if A.que == 'pasos':
         n = a + '-' + b; F = sorted(glob.glob(os.path.join(DE, n, '[0-9]*.png')))
         if (A.solo and A.solo != n) or len(F) < 30: continue
         if len(F) < 60: F = [f for f in F if int(os.path.basename(f)[:3]) % 2 == 0]
-        G = [tres(lee(f)) for f in F]; p = cinta(n, [ocho(g, i) for i, g in enumerate(G)])
+        G = [tres(con_lampara(f)) for f in F]; p = cinta(n, [ocho(g, i) for i, g in enumerate(G)])
         # la tira: doce cuadros chiquitos en una sola foto, para lo que tarda la cinta en llegar y para quien no puede leerla
         w, h = (288, 576) if A.lado == 'alta' else (512, 288); C = [cv2.resize(G[round(i * (len(G) - 1) / 11)], (w, h * 3 // 2), interpolation=cv2.INTER_AREA) for i in range(12)]
         col = 6 if A.lado == 'alta' else 4; T = np.concatenate([np.concatenate(C[i:i+col], 1) for i in range(0, 12, col)], 0); print(A.lado, n, len(F), p, 'tira', webp(os.path.join(SALE, n + '.tira.webp'), ocho(T), 62), 'KB', flush=True)
@@ -79,16 +79,14 @@ elif A.que == 'quietas':
         if os.path.exists(z): d = webp(os.path.join(SALE, n + '.fondo.webp'), cv2.resize(cv2.imread(z, 0), None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), 60)
         print(A.lado, n, 'quieta', k, 'KB, fondo', d, 'KB, foto', os.path.getsize(os.path.join(SALE, n + '.jpg')) // 1024, 'KB', flush=True)
 elif A.que == 'pueblo':
-    F = sorted(glob.glob(os.path.join(DE, 'pueblo', '[0-9]*.png'))); F = F if len(F) >= 40 else [f for f in F if int(os.path.basename(f)[:3]) % 2 == 0]; print(A.lado, 'pueblo', len(F), cinta('pueblo', [ocho(tres(lee(f)), i) for i, f in enumerate(F)]))
+    F = sorted(glob.glob(os.path.join(DE, 'pueblo', '[0-9]*.png'))); F = F if len(F) >= 40 else [f for f in F if int(os.path.basename(f)[:3]) % 2 == 0]; print(A.lado, 'pueblo', len(F), cinta('pueblo', [ocho(tres(lee(f)), i) for i, f in enumerate(F)])); q = os.path.join(DE, 'pueblo-quieto', '000.png')
+    if os.path.exists(q): print(A.lado, 'pueblo ya parado', webp(os.path.join(SALE, 'pueblo.webp'), ocho(tres(lee(q))), 80), 'KB')
 elif A.que == 'patas':
     for n in HOJAS:
         d = os.path.join(DE, 'pata-' + n); F = sorted(glob.glob(os.path.join(d, '[0-9]*.png')))
         if (A.solo and A.solo != n) or not F: continue
-        dice = json.load(open(os.path.join(d, 'donde.json'))); rx, ry, rw, rh = dice['rect']; W, H = (864, 1728) if A.lado == 'alta' else (1728, 972); h, w = cv2.imread(F[0], -1).shape[:2]
-        # Blender recorta en pixeles enteros: su lugar exacto sale de ahí y no de lo que se le pidió, o la orilla se nota
-        x0, x1, y0, y1 = [int(v + 1e-3) for v in (rx * W, (rx + rw) * W, (1 - ry - rh) * H, (1 - ry) * H)]
-        if (x1 - x0, y1 - y0) != (w, h): print('ojo:', n, 'mide', (w, h), 'y se esperaba', (x1 - x0, y1 - y0))
-        w, h = w - w % 2, h - h % 2; print(A.lado, n, 'pata', len(F), cinta(n + '.pata', [ocho(tres(lee(f)[:h, :w]), 3) for f in F], llave=len(F), rect=[x0 / W, (H - y1) / H, w / W, h / H], fps_=dice['fps']), flush=True)
+        dice = json.load(open(os.path.join(d, 'donde.json'))); W, H = (864, 1728) if A.lado == 'alta' else (1728, 972); h, w = cv2.imread(F[0], -1).shape[:2]; x0, y0 = exacto(dice['rect'], W, H, w, h, n)
+        w, h = w - w % 2, h - h % 2; print(A.lado, n, 'pata', len(F), cinta(n + '.pata', [ocho(tres(lee(f)[:h, :w]), 3) for f in F], llave=len(F), rect=[x0 / W, y0 / H, w / W, h / H], fps_=dice['fps']), flush=True)
 elif A.que == 'apertura':
     d = os.path.join(DE, 'apertura'); F = sorted(glob.glob(os.path.join(d, '[0-9]*.png'))); N = [int(os.path.basename(f)[:3]) for f in F]; doble = len(F) > 200
     if not doble: F = [f for f, n in zip(F, N) if n % 2 == 0]; N = [n for n in N if n % 2 == 0]

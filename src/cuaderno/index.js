@@ -60,6 +60,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
   let rollos = [] // { n, t, hay:[…], total, listo }
   const archivos = new Map() // las cintas ya bajadas, todavía empacadas
   let pueblo = null // { p, meta }
+  let aldea = null // el pueblo ya parado, en una foto más fina que su cinta: ahí se queda de fondo de tu lámpara
   let peli = null
 
   // Lo que no llegó se vuelve a pedir, cada vez con más calma: a los 2 segundos, a los 4, a los 8…
@@ -167,6 +168,20 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     rollos.splice(rollos.indexOf(r), 1)
   }
   const cambio = (i) => `${HOJAS[i]}-${HOJAS[i + 1]}`
+  const pidePueblo = () => {
+    pideRollo('pueblo', 6)
+    if (aldea || !yaToca('aldea')) return
+    const q = (aldea = { t: null })
+    foto('pueblo.webp').then((r) => {
+      if (aldea !== q) return r && v.suelta(r.t)
+      q.t = r?.t
+      sucio = true
+      pide()
+    }).catch(() => {
+      falla('aldea')
+      if (aldea === q) aldea = null
+    })
+  }
 
   /** Qué se va necesitando según en qué hoja vas. Lo de enfrente primero, luego lo de atrás. */
   function surte() {
@@ -181,7 +196,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     if (!quietas[i]?.t && pos === Math.round(pos)) return
     // lo que se soltó por estar lejos o por girar el celular, y ya hace falta otra vez
     if (quietas[i]?.t) pideRollo(HOJAS[i] + '.pata', i)
-    if (pueblo?.meta) pideRollo('pueblo', 6)
+    if (pueblo?.meta) pidePueblo()
     const usa = [Math.floor(tope(pos, 0, HOJAS.length - 1.001)), va > 0 ? i : i - 1, va > 0 ? i - 1 : i, va > 0 ? i + 1 : i - 2].filter((k, n, L) => k >= 0 && k < HOJAS.length - 1 && L.indexOf(k) === n)
     for (const k of usa.slice(0, 2)) pideTira(k)
     const caben = poca ? 1 : lado === 'ancha' ? 3 : 2
@@ -240,6 +255,8 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
       for (const r of [...rollos]) suelta(r)
       quietas.forEach((q) => q && (v.suelta(q.t), v.suelta(q.fondo)))
       tiras.forEach((q) => q && v.suelta(q.t))
+      v.suelta(aldea?.t)
+      aldea = null
       quietas = []
       tiras = []
       archivos.clear()
@@ -372,7 +389,18 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
         tex.uQuieta0 = quietas[0].t
         u.uPeso = [s, 0, 1 - s]
       }
-    } else if (pueblo && pueblo.p > 0 && i0 === 6 && f < 0.02 && rollo('pueblo', pueblo.p)) u.uPeso = [0, 0, 1]
+    } else if (pueblo && pueblo.p > 0 && i0 === 6 && f < 0.02 && (rollo('pueblo', pueblo.p) || (aldea?.t && quietas[6]?.t))) {
+      const con = Boolean(tex.uCinta) // sin su cinta, la hoja en blanco se vuelve pueblo de a poco
+      const s = !aldea?.t ? 0 : con ? tope((pueblo.p - 0.95) / 0.05) : suave(pueblo.p)
+      u.uPeso = con ? [s, 0, 1 - s] : [1 - s, s, 0]
+      if (con && s) tex.uQuieta0 = aldea.t
+      if (!con) {
+        tex.uQuieta0 = quietas[6].t
+        tex.uQuieta1 = aldea.t
+        u.uFilas = [...fila(6), ...fila(6)]
+        u.uPrende[1] = u.uPrende[0]
+      }
+    }
     else {
       // al principio y al final del cambio manda la foto quieta, que es más fina; en medio, la cinta
       const g = suave(tope((f - 0.1) / 0.8)) // con un descanso en cada orilla: el dedo se puede mover tantito sin que nada pase
@@ -466,6 +494,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     rollos = []
     quietas = []
     tiras = []
+    aldea = null
     oculta = false
     mide()
   })
@@ -540,12 +569,12 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     /** El pueblo que se para alrededor de tu lámpara. */
     pueblo(si) {
       if (si && !pueblo) {
-        pideRollo('pueblo', 6)
+        pidePueblo()
         pueblo = { p: 0, meta: 1 }
       } else if (pueblo) pueblo.meta = si ? 1 : 0
       toca()
     },
-    preparaPueblo: () => pideRollo('pueblo', 6),
+    preparaPueblo: pidePueblo,
     get puebloVa() { return pueblo ? pueblo.p : 0 },
     /** La apertura: se lee al vuelo, porque solo se ve una vez. Regresa cuando acaba. */
     abre({ alSalir } = {}) {
