@@ -1,39 +1,68 @@
 # Diseño
 
-**Es el cuaderno del estudio, abierto de noche en la mesa del taller.** Cada hoja es un lugar de papel que se arma al voltearla, y la lámpara es su sol. Bajar voltea la hoja: la que era el piso se levanta y se vuelve la pared de la que sigue, y la lámpara anterior la alumbra por detrás.
+**Es el cuaderno del estudio, abierto de noche en la mesa del taller.** Cada hoja es un lugar de papel y la lámpara es su sol. Todas están en el mismo circuito: el gato trae el cable en el hocico, y para ir de una a otra la luz corre por ahí.
 
-De ahí sale todo lo demás. El guion, los pósters y lo que se descartó están en `NOTAS.md`.
+El guion, los pósters y lo que se descartó están en `NOTAS.md`.
+
+## La apertura
+
+Dura 15 segundos y es un video. Acaba a oscuras, y a oscuras empieza la página: la chispa que se ve después ya es la lámpara de la portada, en vivo.
+
+| Segundo | Qué pasa |
+|---|---|
+| 0 | Se prende un ojo. La luz corre por las líneas del cráneo, la cámara se acerca y el ojo es un foco: su filamento está doblado como la pupila del sello. Se afloja y se le cae |
+| 3 | El foco rueda por la mesa del taller. Enfrente hay una impresión que salió mal. Cuando se queda quieto, la sombra de esa basura es el gato |
+| 6.8 | La sombra voltea, ve la sombra del cable y la muerde. Se va la luz de verdad. Cuando los ojos se acostumbran, la notita que decía «NO TIRAR» dice «miau» |
+| 9.5 | La luz regresa a tirones. En cada prendida es otra lámpara en otro cuarto: la fonda, el baño, los discos y la recámara, y una sombra enorme del gato los va cruzando por atrás. La última es una ventana que da al valle: se prende la lámpara, se prende el pueblo cuadra por cuadra, y el gato ya está ahí sentado |
+| 15 | Se va la luz, sale una chispa, se prende la portada y dice SKULLCAT STUDIO letra por letra. Eso ya es la página |
+
+- **La luz nunca se mueve de lugar.** En los cuartos y en las hojas la lámpara cae en el mismo punto de la pantalla, porque es la misma cámara. `src/pagina/intro.js` pone esa parte del video justo encima de donde va la foto de la portada, en la pantalla de quien sea.
+- **Si algo falla, se va la luz.** Saltarla, que la red no alcance o que el teléfono no quiera correr el video terminan igual que la historia. No hay un camino que acabe en un corte.
+- **El enredo sí da esa sombra.** El filamento está hecho para no salirse nunca de la silueta, vista desde donde se queda el foco. Desde cualquier otro lado es basura (`blender/apertura/nido.py`).
 
 ## Las ocho hojas
 
-| Hoja | Qué hay | Lámpara |
-|---|---|---|
-| `portada` | El valle, con SKULLCAT calado en papel | MOD 05 |
-| `faro` | Un mar de papel, y el gato pescando | MOD 01 |
-| `globos` | Globos de cantoya sobre el pueblo | MOD 02 |
-| `fondo` | El fondo del agua | MOD 03 |
-| `volcan` | El volcán, y el gato asando un bombón | MOD 04 |
-| `azotea` | Azoteas, tinacos y ropa tendida | MOD 05 |
-| `blanca` | Una hoja en blanco con su foco. Al dibujar, un pueblo se para alrededor de tu lámpara | La tuya |
-| `caja` | La caja en que llega, con el sello calado | MOD 05 |
+| Hoja | Qué hay | Cómo trae el cable el gato | Lámpara |
+|---|---|---|---|
+| `portada` | El valle, con SKULLCAT STUDIO colgado de hilos | Jalándolo | MOD 05 |
+| `faro` | Un mar de papel | Lo pescó desde su barquito | MOD 01 |
+| `globos` | Globos de cantoya sobre el pueblo | Se iba en uno y no lo quiso soltar | MOD 02 |
+| `fondo` | El fondo del agua | De buzo | MOD 03 |
+| `volcan` | El volcán | Sentado, viéndola | MOD 04 |
+| `azotea` | Azoteas, tinacos y antenas | Por la barda | MOD 05 |
+| `blanca` | Una hoja en blanco con su foco. Al dibujar, un pueblo se prende alrededor de tu lámpara | Esperando | La tuya |
+| `caja` | La caja en que llega, prendida como farol | Metido en la caja, obvio | MOD 05 |
 
-En todas está el mismo gato de cartulina. Su cabeza es el sello del estudio y solo se ve a contraluz.
+La lámpara va hasta enfrente y completa. Nada del lugar le puede quedar encima.
 
 Las lámparas que el estudio agregue después salen en la hoja del pueblo, con el motor en vivo. No hay que rendir nada.
 
+## Después de los créditos
+
+Hasta abajo, pasando el pie de página, está otra vez la mesa del taller. El foco se mueve con el dedo, y solo desde un lugar la sombra de la impresión que salió mal es el gato. Al encontrarlo muerde el cable y se va la luz. «Prender la luz» vuelve a empezar desde la portada, letra por letra.
+
+Son cincuenta y cinco cuadros, uno por cada lugar del foco (`blender/apertura/dedo.py`), y se bajan hasta que alguien va llegando ahí (`src/pagina/busca.js`).
+
 ## La luz
 
-Blender no rinde colores: rinde **tres luces por separado**. La lámpara que se va en rojo, la que llega en verde y la luna en azul, sobre papel gris. En la página cada una toma la rampa de su plástico (`src/cuaderno/tinte.js`), y por eso:
+Blender no rinde colores: rinde **tres luces por separado**. Lo que la lámpara le da al papel va en rojo, la lámpara misma en verde y la luna en azul. En la página cada una toma su rampa (`src/cuaderno/tinte.js`), y como la luz se suma, por eso:
 
-- al cambiar de color cambia el lugar entero, no nomás la lámpara, y el color nuevo sale del foco hacia afuera;
-- se puede apagar, y entonces amanece;
+- se puede bajar, apagar y prender cualquiera sin otra foto, y sale igual que si se hubiera rendido;
+- al cambiar de color cambia el lugar entero, y el color nuevo sale del foco hacia afuera;
+- la lámpara se distingue de lo que alumbra: ella lleva el color de su plástico y al papel le llega ese color ya mezclado con el del foco;
 - un color que el estudio dé de alta en el panel ya sabe alumbrar.
 
 La misma cuenta está en `blender/revelado.py`. Si se cambia una, se cambian las dos.
 
+### De una hoja a otra
+
+Mientras jalas, la luz se va bajando y se empieza a ir por el cable. Pasando de cierto punto ya te fuiste: corre hasta la orilla, a oscuras una hoja se vuelve la otra, y entra por ese mismo lugar hasta la lámpara que sigue. Los dos cables se salen de la foto por el mismo punto. Tarda 1.3 segundos y si cambias de idea a medio camino, la luz se va a donde dijiste al último.
+
+Con el dedo, un jalón es una hoja, corto o larguísimo. No se usa el scroll del navegador porque cada teléfono lo frena distinto. Con rueda, teclado o barra, sí.
+
 ### De día
 
-Quien va a comprar quiere saber cómo se ve apagada. Al tocar la lámpara entra el sol por una ventana, camina hasta asentarse, y queda la lámpara del color de su plástico.
+Quien va a comprar quiere saber cómo se ve apagada. Al tocar la lámpara entra el sol por una ventana y queda la lámpara del color de su plástico.
 
 Se rinde igual, en gris, pero las tres luces dicen otra cosa: rojo es el sol, verde el cielo, y azul los dos juntos con un plástico que solo existe en ese color. Al restar queda la lámpara sola, con todo y la luz que atraviesa y tiñe su sombra. La página la pinta con la muestra del color, el mismo que sale en el carrete, y `pruebas/calle.mjs` revisa que coincidan.
 
@@ -60,29 +89,28 @@ A la lámpara en vivo le pega el mismo sol. `src/escena/glsl.js` repite la venta
 - **El precio** es una etiqueta y **los colores** son carretes de filamento.
 - **La foto de verdad** es una polaroid. Cambia con el color, se abre en grande hasta tapar la hoja y desde ahí también se compra. Si no hay foto en ese color, dice de qué color es la que sale.
 - **Un botón rojo por pantalla.** Comprar son dos toques: «La quiero» y «Pedir».
-- **Los textos van abajo** y se quedan quietos mientras la hoja se voltea. Ninguno toca la lámpara. Lo cuida `pruebas/escenario.mjs` en ocho pantallas.
+- **Los textos van abajo** y se quedan quietos. Ninguno toca la lámpara. Lo cuida `pruebas/escenario.mjs` en ocho pantallas.
 - El taller, el pedido y las dudas son hojas punteadas del mismo cuaderno (`--hoja-papel`), alumbradas por la lámpara que estabas viendo.
 
 ## Movimiento
 
-- El gesto es **levantar papel**: las hojas, las fichas y el taller se paran desde su orilla de abajo.
-- La hoja persigue al dedo con tantita inercia. Si la sueltas a medias, se acaba de voltear hacia donde iba.
-- Una lámpara que llega se imprime conforme se abre su hoja. La que se va se despinta. De día, al cambiar de color se vuelve a imprimir de abajo hacia arriba.
-- En reposo se mueven cosas chicas: la cola del gato, las olas, la ropa. Con el mouse o inclinando el celular, la hoja se asoma.
-- Con «reducir movimiento» no hay apertura ni vueltas: cada hoja aparece puesta.
+- El gesto es **la luz**: se baja, corre por el cable, titubea y se queda. La apertura, las hojas y los botones que aparecen con ella hablan igual.
+- Las letras y los botones los alumbra la lámpara: a oscuras no se leen, y llegan cuando ella se prende.
+- En reposo el foco respira y el gato mueve la cola. Con el mouse o inclinando el celular, la hoja se asoma.
+- De día, al cambiar de color la lámpara se vuelve a imprimir de abajo hacia arriba.
+- Con «reducir movimiento» no hay apertura ni recorridos: cada hoja aparece prendida.
 
 ## Cómo llega al celular
 
 | Qué | Cómo |
 |---|---|
-| Los cambios de hoja | MP4 en gris, un cuadro por cada grado y medio. El chip de video los lee de corrido, se guardan en la tarjeta y al bajar nomás se escoge cuál enseñar |
-| Una hoja quieta | Una foto más fina que el video, con su mapa de qué tan lejos está cada cosa |
-| Su día | Veinticuatro cuadros del sol moviéndose y una foto fina. Se bajan cuando ya estás en la hoja, para que amanezca en cuanto la apagas |
-| Mientras llega lo bueno | Una tira de doce cuadros chicos en una sola imagen |
-| La apertura | A 48 cuadros por segundo si el aparato tiene chip de video, y a 24 si no. Empieza en cuanto llega su principio |
+| Las hojas | Una foto en gris cada una. Lo que se mueve es una cuenta en la tarjeta de video, así que corre igual en cualquier teléfono |
+| Por dónde va el cable | Sale de Blender junto con la foto, en `src/cuaderno/cables.js` |
+| Lo que va encima de la foto | `src/cuaderno/camara.js` tiene la cámara de Blender. De ahí salen el papel para dibujar, dónde se toca la lámpara y dónde se para la que va en vivo |
+| La apertura | Un video H.264, parado, como los que se graban con un celular. En compu queda en medio |
 | Sin tarjeta de video | Cada hoja es una foto y se baja como cualquier página. Se diseña y se compra igual |
 
-El camino es `blender/rinde_cuaderno.py`, `herramientas/empaca.py`, `public/cuaderno/` y `src/cuaderno/`.
+El camino es `blender/hojas2.py`, `herramientas/empaca.py`, `public/cuaderno/` y `src/cuaderno/`. El de la apertura está en `blender/apertura/LEEME.md`.
 
 ## Textos
 

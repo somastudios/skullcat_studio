@@ -20,14 +20,14 @@ Con `?ejemplo` nada sale del navegador ni se cobra nada. Con `?intro` se vuelve 
 
 ## La idea
 
-**Es el cuaderno del estudio, abierto de noche en la mesa. Cada hoja es un lugar de papel que se arma al bajar, y la lámpara es su sol.**
+**Es el cuaderno del estudio, abierto de noche en la mesa. Cada hoja es un lugar de papel, la lámpara es su sol, y todas están en el mismo circuito: el gato trae el cable en el hocico.**
 
-- **El piso se vuelve pared.** Bajas, la hoja se levanta, y lo que era el piso queda de fondo de la que sigue, con la lámpara anterior alumbrándola por detrás. La nueva se imprime conforme se abre su hoja.
-- **El color cambia el lugar entero.** No hay un video por color: Blender rindió tres luces sin color y la página se lo pone en vivo. Tocas otro carrete y el mundo se tiñe desde el foco hacia afuera.
-- **Apágala y amanece.** Tocas la lámpara, entra el sol por la ventana, las sombras del papel caminan por la mesa, y la ves del color de su plástico. La que dibujaste tú también: su sombra se calcula ahí mismo y se dobla del piso a la pared.
-- **La apertura.** Al cuaderno cerrado le cae el sello, se asoma a lo que trae adentro y se abre. Su último cuadro ya es la página.
-- **Un gato de cartulina** anda en todas las hojas. Su cabeza es el sello del estudio y solo se ve a contraluz.
-- **La tuya.** Dibujas una línea sobre la hoja en blanco, da la vuelta, se imprime, y un pueblo de papel se para a su alrededor.
+- **La apertura.** A un cráneo de luz se le cae el ojo, que es un foco. Rueda por la mesa del taller y la sombra de una impresión que salió mal resulta ser el gato. Muerde la sombra del cable y se va la luz. Regresa a tirones, en cada prendida otra lámpara en otro cuarto, y la última enciende SKULLCAT STUDIO letra por letra. Eso ya es la página.
+- **La luz corre por el cable.** Mientras jalas, la lámpara se va bajando. Pasando de cierto punto, la luz se va por el cable, pasa por el hocico del gato y prende la hoja que sigue.
+- **El color cambia el lugar entero.** No hay una foto por color: Blender rindió tres luces sin color y la página se lo pone en vivo. Tocas otro carrete y el mundo se tiñe desde el foco hacia afuera.
+- **Apágala y amanece.** Tocas la lámpara, entra el sol por la ventana y la ves del color de su plástico. La que dibujaste tú también: su sombra se calcula ahí mismo y se dobla del piso a la pared.
+- **Un gato de cartulina** anda en todas las hojas. Su cabeza es el sello del estudio.
+- **La tuya.** Dibujas una línea sobre la hoja en blanco, da la vuelta, se imprime, y un pueblo de papel se prende a su alrededor.
 
 ## Comprar son dos toques
 

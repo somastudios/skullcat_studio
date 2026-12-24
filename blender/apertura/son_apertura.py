@@ -24,14 +24,20 @@ for t_,g_ in ((TM+.13,.24),(TM+.285,.11),(TM+.365,.055)): P.pon(t_,vidrio(.30,20
 _,w=wavfile.read(D_+'son.wav'); w=w.astype(np.float32)/32767; n=int((TC-TM)*R); w=w[:n]; k=int(.10*R); w[-k:]*=np.linspace(1,0,k)[:,None]; i=int(TM*R); P.x[i:i+len(w)]+=w*.92
 # ── los cuartos: cada quien suena a lo suyo, y se calla cuando se va la luz ──
 def eco(y,d=.9,g=.5,s=4): q=np.random.default_rng(s); n=int(d*R); ir=q.standard_normal(n)*np.exp(-np.arange(n)/R/(d/5)); ir=banda(ir,300,4200); ir/=np.sqrt((ir**2).sum()); z=np.concatenate([y,np.zeros(n)]); c=fftconvolve(y,ir); z[:len(c)]+=g*c; return z
-for n,(a,d,o) in PL.items(): P.pon(a,clic(1.0),.40); P.pon(a+.004,tono(74,.16,.035,.6),.22); P.pon(a+.05,zumba(min(.5,d)),.050); P.pon(a+d,clic(.78),.20) if n!='lluvia' else P.pon(a+d,chispazo(.06),.18)
+for n,(a,d,o) in PL.items(): P.pon(a,clic(1.0),.40); P.pon(a+.004,tono(74,.16,.035,.6),.22); P.pon(a+.05,zumba(min(.5,d)),.050); P.pon(a+d,clic(.78),.20) if n!='ventana' else P.pon(a+d,chispazo(.06),.18)
 a,d,_=PL['fonda']; u=T(d); P.pon(a,corta((np.sin(2*np.pi*100*u)+.5*np.sin(2*np.pi*200*u)+.35*banda(ruido(d),300,1100))*(1+.2*np.sin(2*np.pi*7*u)),d),.036); P.pon(a+.22,corta(vidrio(.3,1750)+.6*vidrio(.3,2630),d-.24),.045,.5)
 a,d,_=PL['bano']; g_=np.concatenate([tono(620,.07,.016,1.9),np.zeros(200)]); P.pon(a+.15,corta(eco(g_,.8,1.4),d-.16),.30,.3); P.pon(a+.41,corta(eco(g_*.7,.8,1.4),d-.42),.24,.3); P.pon(a,corta(bajo(ruido(d),500),d),.05)
 a,d,_=PL['discos']; u=T(d); ac=sum(np.sin(2*np.pi*h*(1+.0022*np.sin(2*np.pi*1.1*u+k))*u)*np.exp(-u/.9)*(1/(1+.35*k))+.25*np.sin(4*np.pi*h*u)*np.exp(-u/.25) for k,h in enumerate((146.8,220.0,277.2,329.6,493.9))); P.pon(a+.05,corta(ac*(1-np.exp(-u/.006)),d-.05,.004,.02),.050)
 cr=np.zeros(int(d*R)); [cr.__setitem__(slice(q,q+90),cr[q:q+90]+(banda(ruido(.01),1200,8000)[:90]*np.exp(-np.arange(90)/16))*r.exponential(.6)) for q in r.integers(0,len(cr)-100,26)]; P.pon(a,cr,.16)
 a,d,_=PL['recamara']; [P.pon(a+q,tono(2350,.03,.0035)+.6*tono(940,.03,.006),.13*(1 if i%2 else .75),-.45) for i,q in enumerate((.10,.35,.60)) if q<d]; P.pon(a,corta(bajo(ruido(d),300),d),.03)
-a0,d0,o0=PL['lluvia']; a1,d1,o1=PL['lluviag']; dl=a1+d1+o1-a0+.3; ll=banda(ruido(dl),900,7500)*.5+banda(ruido(dl),250,900)*.55; go=np.zeros(int(dl*R)); [go.__setitem__(slice(q,q+400),go[q:q+400]+tono(r.uniform(1500,3400),.0084,.0018)[:400]*r.exponential(.8)) for q in r.integers(0,len(go)-500,int(150*dl))]
-e=np.interp(T(dl),[0,.10,dl-.75,dl],[0,1,1,0]); P.pon(a0,ll*e,.042,-.1); P.pon(a0,go*e,.085,.2); P.pon(a0+.35,bajo(ruido(1.6),95)*np.interp(T(1.6),[0,.25,1.6],[0,1,0]),.20,-.5) # llueve, y truena lejos
+a0,d0,o0=PL['ventana']; a1,d1,o1=PL['ventanag']; dl=a1+d1+o1-a0+.3
+# la noche en el valle: grillos, un perro lejos, y las luces del pueblo que van agarrando una por una
+def grillo(d,hz,cada,fase): u=T(d); v=(u+fase)%cada; e=sum(np.exp(-((v-.012-k*.021)/.0052)**2) for k in range(4)); return np.sin(2*np.pi*hz*u+.4*np.sin(2*np.pi*31*u))*e
+e=np.interp(T(dl),[0,.16,dl-.7,dl],[0,1,1,0]); P.pon(a0,(grillo(dl,4310,.43,.0)+.7*grillo(dl,4620,.51,.2))*e,.034,.35); P.pon(a0,.8*grillo(dl,4105,.47,.11)*e,.030,-.55); P.pon(a0,bajo(ruido(dl),260)*e,.045)
+def ladra(d=.13,h=430): u=T(d); f=h*(1+.55*np.exp(-((u-.035)/.03)**2)); ph=np.cumsum(f)/R; return banda(sum(np.sin(2*np.pi*ph*k)/k**.8 for k in range(1,8))+.5*ruido(d),380,1900)*np.exp(-((u-.045)/.032)**2)
+P.pon(a0+.62,eco(ladra(),.7,1.2),.050,-.7); P.pon(a0+.84,eco(ladra(.12,455),.7,1.2),.040,-.7)
+for k in range(34): q=(k/34)**.8; P.pon(a0+4/24+q*.80,vidrio(.16,r.choice((2349,2637,2960,3520,3951,4699))*(1+.004*r.standard_normal())),.011+.017*r.random(),float(np.clip((-1 if r.random()<.5 else 1)*(.15+q*.8),-.9,.9)))
+u=T(a1+d1-a0+.10); ac=sum(np.sin(2*np.pi*h*(1+x)*u+k)*g for k,(h,g) in enumerate(((146.8,1),(220,.8),(293.7,.6),(370,.55),(440,.4),(659.3,.3))) for x in (-.0016,.0014)); P.pon(a0,corta(bajo(ac,1500)*np.interp(u,[0,1.0,u[-1]],[0,1,1])*np.where((u>d0)&(u<a1-a0),np.maximum(0,1-(u-d0)/.02)+np.clip((u-(a1-a0)+.02)/.02,0,1),1),len(u)/R,.02,.05),.026) # el acorde se va con la luz y regresa con ella
 def mrr(d=.30,a=300,b_=520): u=T(d); f=a+(b_-a)*(u/d)**1.4; ph=np.cumsum(f)/R; y=sum(np.sin(2*np.pi*ph*k)/k**1.25 for k in range(1,9))*(.55+.45*np.sin(2*np.pi*27*u))*np.sin(np.pi*np.clip(u/d,0,1))**.7; return banda(y,350,2600)
 P.pon(a1+.22,mrr(),.24,-.5)
 n=int((D+.3)*R); y=cuarto(P.x[:n],.5,.10,5); y=y-np.stack([bajo(y[:,k],28) for k in (0,1)],1); k=int(.25*R); y[-k:]*=np.linspace(1,0,k)[:,None]; y=y[:int(D*R)]; k=int(.05*R); y[-k:]*=np.linspace(1,0,k)[:,None]; p=np.percentile(np.abs(y),99.97); y=np.tanh(y/p*1.5)/np.tanh(1.5)*.86

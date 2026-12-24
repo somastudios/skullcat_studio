@@ -127,6 +127,8 @@ function acomodaFoco() {
   const [, y0] = P(0, 280)
   const [, y1] = P(0, 20)
   Object.assign(foco.style, { left: 2 * x - x1 + 'px', width: 2 * (x1 - x) + 'px', top: y0 + 'px', height: y1 - y0 + 'px' })
+  // la notita va arriba de la lámpara, nunca encima
+  $('#nota-foco').style.cssText = `left:min(${Math.round(x)}px + 0.5em, 100% - 4.1em);top:${Math.round(y0)}px`
 }
 const apagala = () => {
   vibra(12)
@@ -295,6 +297,8 @@ oye('llega', (id) => {
   clearTimeout(descansa)
   if (['mod-03', 'mod-04', 'mod-05', 'caja'].includes(id)) descansa = setTimeout(() => (globalThis.requestIdleCallback || setTimeout)(() => traeMotor()), 1300)
 })
+// La mesa del final pesa como un video: se pide hasta que alguien va llegando
+if (!manual) new IntersectionObserver(([e], o) => e.isIntersecting && (o.disconnect(), import('./busca.js').then((m) => m.abre($('#busca'))).then((x) => (app.busca = x), () => {})), { rootMargin: '120% 0px' }).observe($('footer'))
 new IntersectionObserver(([e], o) => e.isIntersecting && (o.disconnect(), traeMotor().then((m) => m || cargaGato())), { rootMargin: '150% 0px' }).observe($('#gato'))
 
 // ── Cuántos entran y cuántos dibujan ──

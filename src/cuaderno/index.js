@@ -31,6 +31,11 @@ const tramo = (x, a, b) => tope((x - a) / (b - a))
 const enciende = (t) => (t < 0 ? 0 : t < 0.05 ? t * 11 : t < 0.11 ? 0.1 : t < 0.5 ? 0.5 + 0.56 * suave((t - 0.11) / 0.39) : 1 + 0.06 * Math.max(0, 1 - (t - 0.5) * 4))
 /** Y el primero de todos: antes de prender se queda un ratito en pura chispa. */
 const nace = (t) => (t < 0.16 ? 0 : t < 0.72 ? 0.0032 * suave(tramo(t, 0.16, 0.5)) * (1 + 0.35 * Math.sin(t * 47)) : enciende((t - 0.72) * 0.8))
+/** Luego el letrero, letra por letra: SKULLCAT de corrido, un respiro, y STUDIO. */
+const LETRA = (i) => 1.3 + i * 0.075 + (i > 7 ? 0.14 : 0)
+const NACIO = LETRA(13) + 0.5
+const tubo = (t) => (t <= 0 ? 0 : t < 0.045 ? 0.85 : t < 0.095 ? 0.12 : 0.6 + 0.4 * suave(tope((t - 0.095) / 0.22)))
+const [NW, NH] = [64, 96] // de qué tamaño es la foto que dice cuánto lleva cada letra
 
 export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'naranja', quieto = false, manual = false, alPintar = () => {}, alMedir = () => {}, encajaEn = globalThis.encaja } = {}) {
   let v
@@ -117,6 +122,19 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
   let pueblo = null // { p, meta }: el pueblo que se prende alrededor de tu lámpara
   let dia = null // { i, meta, cielo, imprime }: qué tan claro está
   let nacer = null // la primera vez que se prende la portada: cuántos segundos lleva. En −1 está todo negro, esperando
+  let niveles = null
+  const nivel = new Uint8Array(NW * NH)
+  /** Cuánto lleva cada letra. Lo que no es letra recibe el promedio: es la luz que ellas le dan a lo demás. Regresa cuántas van. */
+  function letrero(t) {
+    const L = CABLES[lado].portada.letras || []
+    const n = L.map((_, i) => tubo(t - LETRA(i)))
+    nivel.fill(255 * (n.reduce((s, x) => s + x, 0) / n.length))
+    L.forEach(([x0, y0, x1, y1], i) => {
+      for (let y = Math.max(0, Math.floor(y0 * NH - 0.6)); y < Math.min(NH, y1 * NH + 0.6); y++) nivel.fill(255 * n[i], y * NW + Math.max(0, Math.round(x0 * NW - 0.3)), y * NW + Math.min(NW, Math.round(x1 * NW + 0.3)))
+    })
+    v.llena((niveles ||= v.chica(NW, NH)), NW, NH, nivel)
+    return n.filter(Boolean).length
+  }
 
   /** Lo que se va a necesitar: primero esta hoja, luego las de junto, y las demás cuando ya no estorban. */
   function surte() {
@@ -125,6 +143,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     trae(HOJAS[i], 'high')
     if (quiere !== i) trae(HOJAS[quiere], 'high')
     if (!tiene(HOJAS[i])) return
+    if (nacer !== null) trae('portada.sin')
     if (pueblo?.meta) trae('pueblo')
     if (dia?.meta) trae(CON_DIA[dia.i] + '.dia')
     const orden = HOJAS.map((_, k) => k).sort((a, b) => Math.abs(a - i - 0.1) - Math.abs(b - i - 0.1))
@@ -214,7 +233,11 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     })
     if (nacer !== null && nacer >= 0) {
       nacer += dt
-      if (nacer > 1.9) nacer = null
+      if (nacer > NACIO || (cambio && cambio.t > CRUZA[1])) {
+        nacer = null
+        v.suelta(tiene('portada.sin')) // ya no se vuelve a usar
+        fotos.delete('portada.sin')
+      }
     }
     if (onda) {
       onda.r += dt * (0.7 + onda.r * 2.1)
@@ -234,6 +257,8 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
       if (dia.imprime) dia.imprime = dia.imprime < 0.26 ? 0 : dia.imprime - dt * 0.66
       if (!dia.meta && !dia.cielo) dia = null
     }
+    // si vas llegando con tu lámpara ya hecha, el pueblo se pone a oscuras: cuando se prende ya estaba ahí
+    if (cambio?.a === 6 && pueblo?.meta && tiene('pueblo') && cambio.t < CRUZA[0]) pueblo.p = 1
     if (pueblo) {
       if (!pueblo.meta || tiene('pueblo')) pueblo.p += tope(pueblo.meta - pueblo.p, -dt * 2.2, dt / 1.1)
       if (!pueblo.meta && !pueblo.p) pueblo = null
@@ -265,7 +290,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     const a = c ? c.a : aqui
     const mezcla = c ? suave(tramo(c.t, ...CRUZA)) : 0
     const nombre = (i) => (i === 6 && pueblo?.p === 1 && tiene('pueblo') ? 'pueblo' : HOJAS[i])
-    if (!tiene(nombre(de)) && !(c && tiene(HOJAS[a]))) return // todavía no hay nada que enseñar: se queda lo que estaba
+    if (!tiene(nombre(de)) && !(c && tiene(nombre(a)))) return // todavía no hay nada que enseñar: se queda lo que estaba
     const camino = (i) => CABLES[lado][HOJAS[i]] || CABLES[lado].portada
     // el foco respira tantito
     const late = quieto ? 1 : 1 + 0.012 * Math.sin(hora * 7.3) * Math.sin(hora * 2.1) + 0.006 * Math.sin(hora * 23)
@@ -278,15 +303,21 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     } else va *= apagada(jalon)
     let noche = luna * (1 + 2.6 * (1 - Math.min(1, c ? Math.max(va, luz) : va)))
     if (nacer !== null) {
-      va *= nace(nacer)
+      va *= c ? 1 : nace(nacer)
       noche = luna * suave(tramo(nacer, 0.7, 1.9))
     }
     const u = {
       uPantalla: [canvas.width, canvas.height], uEncaja: [sitio.x * dpr, sitio.y * dpr, sitio.w * dpr, sitio.h * dpr], uHora: hora % 97, uSombra: sombra, uFilo: 0.05,
       uFilas0: fila(de), uFilas1: fila(a), uPrende: [va * late, luz * late], uLuna: noche, uMezcla: mezcla, uOnda: [0, 0], uSol: [...camino(de).foco, ...camino(a).foco], uRabo0: rabo(de), uRabo1: rabo(a),
-      uCola: cola, uPulso: 0, uAsoma: [0, 0], uDia: [0, 0, 0], uOro: [1, 1, 0],
+      uCola: cola, uPulso: 0, uAsoma: [0, 0], uDia: [0, 0, 0], uOro: [1, 1, 0], uLetrero: 0,
     }
-    const tex = { uRampa: rampas, uFoto0: tiene(nombre(de)), uFoto1: c ? tiene(HOJAS[a]) : null }
+    const tex = { uRampa: rampas, uFoto0: tiene(nombre(de)), uFoto1: c ? tiene(nombre(a)) : null }
+    let letras = 0
+    if (nacer >= 0 && nacer !== null && !c && tiene('portada.sin')) {
+      letras = letrero(nacer)
+      Object.assign(tex, { uFoto0: tiene('portada.sin'), uFoto1: tiene('portada'), uNiveles: niveles })
+      Object.assign(u, { uLetrero: 1, uFilas1: u.uFilas0, uPrende: [va * late, va * late], uRabo1: u.uRabo0 })
+    }
     if (!tex.uFoto0) u.uMezcla = 1
     if (c && !tex.uFoto1) u.uMezcla = 0
     if (onda) u.uOnda = [onda.i === de ? onda.r : 0, onda.i === a ? onda.r : 0]
@@ -324,7 +355,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     }
     v.pinta(tex, u)
     const hoja = c && c.t > (CRUZA[0] + CRUZA[1]) / 2 ? a : de
-    alPintar({ pos: api.pos, hoja, quieta: !c && jalon < 0.05 && nacer === null, luz: c ? Math.max(va, luz) : va, dia: claro, sol: dia ? dia.cielo : 0 })
+    alPintar({ pos: api.pos, hoja, quieta: !c && jalon < 0.05 && nacer === null, puesta: c ? c.t > CRUZA[1] : jalon < 0.05, luz: c ? Math.max(va, luz) : va, dia: claro, sol: dia ? dia.cielo : 0, nace: nacer !== null && !c && nacer < NACIO - 0.42, letras })
   }
 
   // ── El compás ──
@@ -476,6 +507,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     /** Se prende por primera vez: sale de lo negro, con una chispa. Es donde acaba la apertura. */
     async nace() {
       await api.primera()
+      if (!quieto) await Promise.race([trae('portada.sin')?.llega, new Promise((r) => setTimeout(r, 900))]) // sin esa foto el letrero se prende de un jalón
       nacer = quieto ? null : 0
       antes = 0
       toca()
@@ -505,7 +537,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     },
     /** Para saber cómo va. */
     get cuentas() {
-      return { lado, dpr, pos: api.pos, fotos: [...fotos].filter(([, q]) => q.t).map(([n]) => n), cambio: cambio && { ...cambio }, dia: dia && { ...dia } }
+      return { lado, dpr, nacer, pos: api.pos, fotos: [...fotos].filter(([, q]) => q.t).map(([n]) => n), cambio: cambio && { ...cambio }, dia: dia && { ...dia } }
     },
   }
   mide()

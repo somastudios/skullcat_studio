@@ -1,6 +1,7 @@
 /* La lámpara en vivo: se para sobre la hoja del pueblo, encima del foco pelón
    Las de las demás hojas ya vienen en la foto. Esta es la que dibujas tú, o una nueva que haya subido el estudio, así que se imprime
    aquí mismo. Su motor pesa más que toda la página, y por eso se trae hasta que hace falta. */
+import { suena } from './sonido.js'
 import { app, di, disenoDe, oye } from './app.js'
 import { PUEBLO, enVivo, luz, rampa, tine } from './coreografia.js'
 import { $, calma, espera, kiosco, manual, pide, raiz } from './util.js'
@@ -44,7 +45,10 @@ export function sigueAlCuaderno(q) {
   // las letras las alumbra la lámpara: a oscuras no se leen, y llegan cuando ella se prende
   const oscuro = !quieta && q.luz < 0.3 && q.dia < 0.3
   if (oscuro !== sigueAlCuaderno.oscuro) raiz.classList.toggle('a-oscuras', (sigueAlCuaderno.oscuro = oscuro))
-  if (sigueAlCuaderno.nace !== app.cuaderno.naciendo) raiz.classList.toggle('naciendo', (sigueAlCuaderno.nace = app.cuaderno.naciendo) && q.luz < 0.5)
+  const nace = q.nace // la portada se está prendiendo por primera vez: los botones salen cuando ya dijo todo su nombre
+  if (q.letras > (sigueAlCuaderno.letras || 0)) suena.letra(q.letras)
+  sigueAlCuaderno.letras = q.letras
+  if (nace !== sigueAlCuaderno.nace) raiz.classList.toggle('naciendo', (sigueAlCuaderno.nace = nace))
   // con el sol adentro, las pestañas y la etiqueta dejan de agarrar la luz de la lámpara
   const deDia = q.dia > 0.4
   if (deDia !== Boolean(app.deDia)) {
@@ -52,12 +56,15 @@ export function sigueAlCuaderno(q) {
     raiz.classList.toggle('de-dia', deDia)
     tine()
   }
-  const cerca = quieta && q.hoja === PUEBLO
+  const cerca = q.puesta && q.hoja === PUEBLO
   const si = Boolean(viendo && cerca && ['normal', 'regalo'].includes(app.modo))
   if (si !== sigueAlCuaderno.si) {
     sigueAlCuaderno.si = si
     raiz.classList.toggle('en-vivo', si)
-    if (!si) app.escena?.sol(0, 0)
+    if (!si) {
+      app.escena?.sol(0, 0)
+      app.escena?.regula(1)
+    }
     app.escena?.pausa(!si && app.aqui !== 'gato' && app.modo === 'normal')
   }
   if (si && app.escena) {
@@ -68,6 +75,7 @@ export function sigueAlCuaderno(q) {
       app.escena.sitio(s)
     }
     app.escena.sol(q.dia, q.sol)
+    app.escena.regula(q.luz)
   }
 }
 const colorDe = (d) => rampa(d.colores[Math.floor((d.colores.length - 1) / 2)])

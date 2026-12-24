@@ -1,5 +1,6 @@
 """Las hojas con la lámpara hasta enfrente. Tres luces: rojo, lo que alumbra al papel; verde, la lámpara misma; azul, la luna.
 python hojas2.py cual ancho alto muestras [carpeta]"""
+import os
 import sys, os, time; sys.path[:0]=[os.path.dirname(os.path.abspath(__file__)),os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
 from cuaderno import *
 import hojas as H1, revelado as rv, cv2
@@ -30,7 +31,7 @@ def cable2(boca,cae=None):
         for _ in range(6): Q[1:-1]=(Q[:-2]+2*Q[1:-1]+Q[2:])/4
         curva('Cable',[Q],g,fo,6); P.append(Q)
     return P
-FAROL=82
+FAROL=82; LETREROS=[]; FAROLES=[] # dónde quedó cada letra y la luz que la prende: en la página se prenden de una por una
 def portada():
     """SKULLCAT STUDIO, colgado de hilos sobre el pueblo. Abajo el gato ya trae el cable."""
     W=(ANCHO2 if AN else ANCHO)/2
@@ -38,15 +39,15 @@ def portada():
     H1.arma('portada',cielo,None,AN)
     H1.loma('Loma1',-.25,(-W+.05,W-.05),lambda x:.95+.35*math.sin(x*1.3+1)+.22*math.sin(x*2.9),66); H1.loma('Loma2',-.60,(-W+.05,W-.05),lambda x:.62+.24*math.sin(x*1.9+3)+.10*math.sin(x*4.7),118,.034)
     for i,x in enumerate(np.arange(-W+.35,W-.2,.74 if not AN else .82)): H1.casa(f'CasaP{i}',x,-1.05-.25*azar(i),.40+.22*azar(i+4),.42+.5*azar(i*3),.22,2,2 if azar(i*3)>.5 else 1,sem=i+20,a=.085,b=.12)
-    for t,z,al,an,ap in ((('SKULLCAT',4.10,.98,4.02,.555),('STUDIO',3.42,.56,3.96,1.05)) if not AN else (('SKULLCAT',3.62,1.30,5.5,.585),('STUDIO',2.62,.80,5.4,1.02))):
-        antes={o.name for o in O}; R=H1.letras(t,-1.05,al,an,.040,z=z,aprieta=ap)
+    for t,z,al,an,ap in ((('SKULLCAT',4.10,.98,4.02,.555),('STUDIO',3.42,.56,3.96,1.05)) if not AN else (('SKULLCAT',3.66,1.17,4.95,.585),('STUDIO',2.76,.72,4.86,1.02))):
+        antes={o.name for o in O}; R=H1.letras(t,-1.05,al,an,.040,z=z,aprieta=ap); LETREROS.extend((a+(-2.50 if AN else 0),b+(-2.50 if AN else 0),z,z+al) for a,b in R)
         for i,(a,b) in enumerate(R):
             for x in (a+.05,b-.05): hilo('HiloT',[(x,-1.05,z+al+.02),(x+.01,-1.02,6.4)],.0045)
-        if AN: bpy.context.view_layer.update(); [setattr(O[n_],'matrix_world',Matrix.Translation((-2.76,0,0))@O[n_].matrix_world) for n_ in [o.name for o in O if o.name not in antes and o.parent is None]]
+        if AN: bpy.context.view_layer.update(); [setattr(O[n_],'matrix_world',Matrix.Translation((-2.50,0,0))@O[n_].matrix_world) for n_ in [o.name for o in O if o.name not in antes and o.parent is None]]
         # atrás traen su luz: el papel de china se prende como farol
         bpy.context.view_layer.update(); re=bpy.data.collections.new('Farol '+t)
         for n_ in [o.name for o in O if o.name not in antes and o.name.startswith('HojaLetra')]: re.objects.link(O[n_])
-        l=bpy.data.lights.new('Farol','AREA'); l.shape='RECTANGLE'; l.size=4.6 if not AN else 6.4; l.size_y=al*1.5; l.color=(1,0,0); l.energy=FAROL*al*(1 if not AN else 1.9); o=cuelga(bpy.data.objects.new('Farol',l)); o.location=(0 if not AN else -2.76,-.25,z+al*.42); o.rotation_euler=(math.radians(-90),0,0); o.visible_camera=False; o.light_linking.receiver_collection=re
+        l=bpy.data.lights.new('Farol','AREA'); l.shape='RECTANGLE'; l.size=4.6 if not AN else 6.4; l.size_y=al*1.5; l.color=(1,0,0); l.energy=FAROL*al*(1 if not AN else 1.9); o=cuelga(bpy.data.objects.new('Farol',l)); o.location=(0 if not AN else -2.50,-.25,z+al*.42); o.rotation_euler=(math.radians(-90),0,0); o.visible_camera=False; o.light_linking.receiver_collection=re; FAROLES.append(o)
     return dict(lampara='mod-05',color='naranja',gira=.3,rayas=(.02,1.5))
 def mueve(dx,dy=0,dz=0,*pre):
     for o in [o for o in O if o.parent is None and any(o.name.startswith(p) for p in pre)]: o.matrix_world=Matrix.Translation((dx,dy,dz))@o.matrix_world
@@ -91,9 +92,9 @@ def de_dia():
     b=sc.world.node_tree.nodes['Background']; b.inputs[0].default_value=(0,1,1,1); b.inputs[1].default_value=.10; mira=Vector((0,-1.7,1.3)); fin=Vector((-.74,-.56,.60)).normalized()
     l=bpy.data.lights.new('Cielo','AREA'); l.shape='DISK'; l.size=9; l.color=(0,1,1); l.energy=900; o=cuelga(bpy.data.objects.new('CieloLuz',l)); o.location=mira+fin*12; o.rotation_euler=(-fin).to_track_quat('-Z','Y').to_euler(); o.visible_camera=False
     l=bpy.data.lights.new('Sol','SUN'); l.color=(1,0,1); l.energy=4.2; l.angle=math.radians(1.1); o=cuelga(bpy.data.objects.new('SolLuz',l)); o.rotation_euler=(-fin).to_track_quat('-Z','Y').to_euler()
-    q=(-fin).to_track_quat('-Z','Y').to_matrix().to_4x4(); C=mira+fin*9.5; neg=mat_simple('MarcoD',(0,0,0),1,0); a,h_,g=2.75,3.4,.10 # la ventana del cuarto
+    q=(-fin).to_track_quat('-Z','Y').to_matrix().to_4x4(); C=mira+fin*9.5; neg=mat_simple('MarcoD',(0,0,0),1,0); a,h_,g=(2.75,3.4,.10) if not AN else (5.0,3.6,.11) # la ventana del cuarto. Los mismos números de src/escena/index.js
     def tabla(x0,y0,x1,y1): t=objeto('MarcoD',malla('MarcoD',[(x0,y0,0),(x1,y0,0),(x1,y1,0),(x0,y1,0)],[(0,1,2,3)],liso=False),neg); t.matrix_world=Matrix.Translation(C)@q; t.visible_camera=t.visible_diffuse=t.visible_glossy=False
-    tabla(-g,-h_,g,h_); tabla(-a,.75-g,a,.75+g); [tabla(*v) for v in ((-60,-60,-a,60),(a,-60,60,60),(-a,h_,a,60),(-a,-60,a,-h_))]
+    [tabla(x-g,-h_,x+g,h_) for x in ((0,) if not AN else (-1.7,1.7))]; tabla(-a,.75-g,a,.75+g); [tabla(*v) for v in ((-60,-60,-a,60),(a,-60,60,60),(-a,h_,a,60),(-a,-60,a,-h_))]
 def lejos_():
     N=Nodos('Lejos'); z=N.n('CameraData').outputs['View Z Depth']; v=N.n('MapRange',{'Value':N.mate('DIVIDE',1.0,z),'From Min':1/18.5,'From Max':1/9.4,'To Min':0.0,'To Max':1.0},clamp=True).outputs[0]; return N.sale(N.n('Emission',{'Color':N.n('CombineXYZ',{0:v,1:v,2:v}).outputs[0]}).outputs[0])
 # ── Por dónde va el cable en la foto, para que la página le corra la luz; dónde está el foco y dónde la cola del gato ──
@@ -102,7 +103,7 @@ def en_foto(p):
     q=wc(sc,sc.camera,Vector([float(v) for v in p])); return [round(q.x,4),round(1-q.y,4)]
 def datos():
     bpy.context.view_layer.update(); Q=np.concatenate([CA[0],CA[1][1:]]); F=np.array([en_foto(p) for p in Q[::3]]); k=np.where((F[:,1]>1.02)|(F[:,0]<-.05)|(F[:,0]>1.05))[0]; n=k[0]+1 if len(k) else len(F); boca_=min(len(CA[0])/3,n-1); F=F[:n]
-    a=w/h; d=np.r_[0,np.cumsum(np.hypot(np.diff(F[:,0])*a,np.diff(F[:,1])))]; u=np.linspace(0,d[-1],44); P=np.stack([np.interp(u,d,F[:,0]),np.interp(u,d,F[:,1])],1); return dict(cable=np.round(P,4).tolist(),boca=round(float(np.interp(boca_,np.arange(n),d)/d[-1]),3),foco=en_foto(L.luz.matrix_world.translation),cola=en_foto(I['cola']) if I.get('cola') else en_foto((g_.location.x-.02,g_.location.y,g_.location.z+1.02)) if 'cola' not in I else None)
+    a=w/h; d=np.r_[0,np.cumsum(np.hypot(np.diff(F[:,0])*a,np.diff(F[:,1])))]; u=np.linspace(0,d[-1],44); P=np.stack([np.interp(u,d,F[:,0]),np.interp(u,d,F[:,1])],1); return dict(cable=np.round(P,4).tolist(),boca=round(float(np.interp(boca_,np.arange(n),d)/d[-1]),3),foco=en_foto(L.luz.matrix_world.translation),cola=en_foto(I['cola']) if I.get('cola') else en_foto((g_.location.x-.02,g_.location.y,g_.location.z+1.02)) if 'cola' not in I else None,**(dict(letras=[en_foto((a,-1.05,z1))+en_foto((b,-1.05,z0)) for a,b,z0,z1 in LETREROS]) if LETREROS else {}))
 # ── Revelado: la lámpara con la rampa de su plástico, y el papel con una más cercana a la del foco ──
 def rampa2(t,cual,mezcla_=.42): return rv._lin(rv._srgb(rv.rampa(t,cual))*255*(1-mezcla_)+rv._srgb(rv.rampa(t,'blanco'))*255*mezcla_)
 def revela2(a,color,luna=.12,prende=1.0,mezcla_=.42):
@@ -114,6 +115,10 @@ def saca(n,mu,quitar=True):
 if __name__=='__main__':
     json.dump(datos(),open(SALE+cual+'.json','w')); x=saca('',m)
     if x is not None: np.save(SALE+cual+'.npy',x.astype(np.float32)); y=rv.revela_hoja(florece(x,.8,1.2),I['color']); cv2.imwrite(SALE+cual+'.png',(np.clip(y,0,1)[...,::-1]*255+.5).astype(np.uint8))
+    if FAROLES: # la misma, con el letrero apagado
+        for o in FAROLES: o.data.energy=0
+        x=saca('.sin',m)
+        if x is not None: np.save(SALE+cual+'.sin.npy',x.astype(np.float32))
     if len(sys.argv)>6:
         # lo de cerca se engorda un poquito: así la orilla que se estira es la del fondo y no la del gato
         ma=lejos_(); VL=sc.view_layers[0]; VL.material_override=ma; f=sc.camera.data.dof.use_dof; sc.camera.data.dof.use_dof=False; x=saca('.fondo',6,False)

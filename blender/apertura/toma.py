@@ -1,4 +1,5 @@
 """La mesa del taller, de noche.  python toma.py cuadro[,cuadro…|de-a] ancho alto muestras pasada [carpeta]"""
+import os
 import sys, time, json, os; sys.path[:0]=[os.path.dirname(os.path.abspath(__file__)),os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
 from papel import *
 import bmesh, cv2

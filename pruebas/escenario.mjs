@@ -77,11 +77,11 @@ async function pantalla(tam) {
         for (const s of [-1, 1]) for (let k = 1; k < 30 && mio(cx + s * k, cy); k++) ancho++
         if (alto < 40 || ancho < 28) chicos.push(`${nombre}: ${n} responde en ${ancho}×${alto}`)
       }
-      // en su mismo lugar mientras la hoja no se voltee
+      // en su mismo lugar mientras la luz no se vaya a otra hoja
       const antes = JSON.stringify([letras.map((x) => x[1]), cosas.map((x) => x[1])])
       const y = scrollY
-      dispatchEvent(new Event('touchstart')) // con el dedo puesto la hoja no se acaba de voltear sola
-      for (const k of id === 'caja' ? [-0.35] : [-0.35, 0.35]) { // la caja es la última: de ahí ya se baja como en cualquier página
+      const poco = matchMedia('(pointer: fine)').matches ? 0.06 : 0.12
+      for (const k of id === 'caja' ? [-poco] : [-poco, poco]) { // la caja es la última: de ahí ya se baja como en cualquier página
         scrollTo({ top: y + paso * k, behavior: 'instant' })
         await espera(45)
         if (y + paso * k < 0) continue
@@ -90,7 +90,6 @@ async function pantalla(tam) {
         else if (ahora !== antes) { const [A, B] = [JSON.parse(antes).flat(), JSON.parse(ahora).flat()]; const i = A.findIndex((x, n) => !B[n] || x.some((v, q) => Math.abs(v - B[n][q]) > 1)); if (i >= 0) mueven.push(`${nombre} al ${k} (${A[i]} → ${B[i]})`) }
       }
       scrollTo({ top: y, behavior: 'instant' })
-      dispatchEvent(Object.assign(new Event('touchend'), { touches: [] }))
     }
     for (const id of ['portada', ...app.modelos.map((m) => m.id), 'tuya', 'caja']) await revisa(id)
     // la tuya, ya dibujada, del alto más grande que se puede
@@ -156,7 +155,7 @@ async function manos() {
   const aqui = () => p.evaluate(() => demo.app.aqui)
   const quieta = (n) => p.waitForFunction((n) => Math.abs(demo.app.cuaderno.pos - n) < 0.004, n, { timeout: 15000 }).then(() => true, () => false)
   await p.evaluate(() => scrollTo({ top: document.querySelector('.paso').offsetHeight * 4.6, behavior: 'instant' }))
-  bien(await quieta(5), `soltar la hoja a media vuelta la termina de voltear (va en ${await p.evaluate(() => demo.app.cuaderno.pos.toFixed(2))})`)
+  bien(await quieta(5), `bajar de golpe termina en una hoja entera (va en ${await p.evaluate(() => demo.app.cuaderno.pos.toFixed(2))})`)
   bien((await aqui()) === 'mod-05', 'y ahí ya está la que toca')
   await p.click('#pestanas a[href="#mod-02"]')
   await p.waitForTimeout(250)

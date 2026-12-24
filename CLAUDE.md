@@ -5,7 +5,7 @@ Sitio, panel y motor de lámparas de Skullcat Studio. Si vas a seguir el trabajo
 | Carpeta | Qué es |
 |---|---|
 | `motor/` | La lámpara: forma, trazo, código, plan de impresión y archivos. Sin librerías y sin tocar la página: corre igual en el navegador, en Node y en el servidor |
-| `src/cuaderno/` | Las hojas de papel que se voltean al bajar: cuadros rendidos en Blender, a los que aquí se les pone color |
+| `src/cuaderno/` | Las hojas de papel: fotos rendidas en Blender con tres luces, a las que aquí se les pone color. De una a otra la luz corre por el cable |
 | `src/escena/` | La lámpara en vivo: la que dibujas y las que suba el estudio |
 | `index.html`, `src/pagina/` | El sitio público |
 | `sigue/`, `l/`, `letras/` | El pedido de cada quien, la lámpara que te mandan y las letras chicas |
@@ -14,7 +14,7 @@ Sitio, panel y motor de lámparas de Skullcat Studio. Si vas a seguir el trabajo
 | `src/comun/` | Lo que comparten: datos, ligas y reglas. `datos/local.js` es el negocio de ejemplo, `nube*.js` el de verdad |
 | `supabase/` | Migraciones y funciones del servidor |
 | `puente/` | El programa que habla con la impresora |
-| `blender/` | El cuaderno y su apertura. De ahí sale `public/cuaderno/` |
+| `blender/` | Las hojas del cuaderno (`hojas2.py`) y la apertura (`apertura/`). De ahí sale `public/cuaderno/` |
 | `pruebas/`, `herramientas/` | Cómo se comprueba |
 
 ## Siempre

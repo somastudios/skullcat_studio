@@ -1,4 +1,5 @@
 """Lo que se usa en todos los cuartos: cámara, lámpara fina con sus rayitas, luces por separado y las cosas de siempre."""
+import os
 import sys, os, math, time, json; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from papel import *
 from PIL import ImageFont

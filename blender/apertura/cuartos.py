@@ -1,9 +1,10 @@
 """Los cuartos: la misma lámpara prendida en el mismo punto, y cada vez es otro lugar.
-python cuartos.py cual ancho alto muestras [carpeta]     cual: recamara, discos, bano, fonda, lluvia"""
+python cuartos.py cual ancho alto muestras [carpeta]     cual: recamara, discos, bano, fonda, ventana"""
+import os
 import sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from utileria import *
 cual=sys.argv[1]; w,h,m=[int(x) for x in sys.argv[2:5]]; SALE=S+(sys.argv[5] if len(sys.argv)>5 else 'cu_p')+'/'; os.makedirs(SALE,exist_ok=True); r_=np.random.default_rng(4)
-sc=empieza(w,h,m); O=bpy.data.objects; PARED=[]; YM=.75
+RELLENO=26; FOTOS=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','public','fotos',''); sc=empieza(w,h,m); O=bpy.data.objects; PARED=[]; YM=.75
 def pared_(mat,x0=-9,x1=9,z0=-3,z1=12): o=plano('Muro',[(x0,YM,z0),(x1,YM,z0),(x1,YM,z1),(x0,YM,z1)],mat); PARED.append(o); return o
 def libro_(x,y,z,sx,sy,sz,giro,col,hoja=(.74,.68,.56)):
     T=[]; pa=liso('Pasta',col,.55,.35); ho=liso('Hojas',hoja,.9,.1)
@@ -35,15 +36,24 @@ def recamara():
     # el vaso
     vi=vidrio('Vaso',(.97,.985,.98)); t=objeto('Vaso',torno([(.001,.03),(.27,.03),(.30,.06),(.345,.86),(.36,.88),(.375,.86),(.325,.03),(.30,0),(.001,0)],96),vi); t.location=(1.86,-4.05,0); a=objeto('Agua',torno([(.001,.062),(.295,.062),(.328,.55),(.001,.553)],96),vidrio('Agua',(.95,.985,1),0,1.33)); a.location=t.location
     # lo que hay pegado en la pared
-    def pol(im,d): d.rectangle([38,38,562,500],fill=(28,20,34)); d.ellipse([200,120,420,340],fill=(222,120,80)); d.rectangle([38,360,562,500],fill=(14,10,18)); d.polygon([(90,400),(180,250),(270,400)],fill=(40,30,48)); im.paste(im.filter(ImageFilter.GaussianBlur(3)))
-    for i,(x,z,a) in enumerate(((-1.72,3.75,-6),(-.98,4.12,4),(-1.42,2.86,3))): q=plano('Polaroid',[(-.36,0,-.42),(.36,0,-.42),(.36,0,.42),(-.36,0,.42)],impreso('Pol%d'%i,foto_('polaroid%d'%i,600,700,pol),.35)); q.location=(x,YM-.02,z); q.rotation_euler=(math.radians(-3),math.radians(a),0)
+    # las polaroids son fotos de verdad: las que tomó el estudio
+    from PIL import ImageOps
+    def pol(cual_): return lambda im,d: im.paste(ImageOps.fit(Image.open(FOTOS+cual_+'.webp').convert('RGB'),(524,470),centering=(.5,.62)),(38,38))
+    RE=('mod05-naranja-completa-1','mod03-azul-completa','mod04-naranja-completa')
+    for i,(x,z,a) in enumerate(((-1.72,3.75,-6),(-.98,4.12,4),(-1.42,2.86,3))): q=plano('Polaroid',[(-.36,0,-.42),(.36,0,-.42),(.36,0,.42),(-.36,0,.42)],impreso('Pol%d'%i,foto_('deveras%d'%i,600,700,pol(RE[i])),.35)); q.location=(x,YM-.02,z); q.rotation_euler=(math.radians(-3),math.radians(a),0)
+    PARED.extend(o for o in O if o.name.startswith('Polaroid'))
+    # el cajón: su jaladera y la rendija
+    la=liso('Laton viejo',(.55,.36,.14),.30,.5,Metallic=1.0); objeto('Jaladera',torno([(.001,-.02),(.10,-.02),(.07,.10),(.15,.17),(.16,.24),(.10,.30),(.001,.31)],40),la).location=(.55,-4.77,-.95); O['Jaladera'].rotation_euler=(math.radians(90),0,0); caja('Rendija',.55,-4.758,-.42,3.9,.02,.03,liso('Negro',(.004,.003,.003),.9,.1),.0); caja('Rendija',.55,-4.758,-1.62,3.9,.02,.03,liso('Negro2',(.004,.003,.003),.9,.1),.0)
     return lampara('mod-02','purpura',luz=200,tono=(1,.76,.62),baño=(.95,.56,.66),gira=.12,cuerpo=.72)
 
 def discos():
     """Donde se oye música: la tornamesa, los discos recargados y la sombra de la planta."""
-    N=Nodos('Tabique'); o=N.n('TexCoord').outputs['Object']; q=N.n('Mapping',{'Vector':o,'Rotation':(math.pi/2,0,0)}).outputs[0]; br=N.n('TexBrick',{'Vector':q,'Color1':(1,1,1,1),'Color2':(.86,.86,.86,1),'Mortar':(0,0,0,1),'Scale':1.0,'Mortar Size':.018,'Mortar Smooth':.35,'Brick Width':1.55,'Row Height':.52},offset=.5); gr=N.n('TexNoise',{'Vector':o,'Scale':7,'Detail':9,'Roughness':.72}).outputs[0]
+    N=Nodos('Tabique'); o=N.n('TexCoord').outputs['Object']; q=N.n('Mapping',{'Vector':o,'Rotation':(math.pi/2,0,0)}).outputs[0]; br=N.n('TexBrick',{'Vector':q,'Color1':(1,1,1,1),'Color2':(.52,.52,.52,1),'Mortar':(0,0,0,1),'Scale':1.0,'Mortar Size':.018,'Mortar Smooth':.35,'Brick Width':1.55,'Row Height':.52},offset=.5); gr=N.n('TexNoise',{'Vector':o,'Scale':7,'Detail':9,'Roughness':.72}).outputs[0]
     pared_(N.sale(N.n('BsdfPrincipled',{'Base Color':N.escala(N.mix((.30,.24,.18),(.60,.53,.43),br.outputs[0]),N.rampa(gr,.25,.8,.78,1.12)),'Roughness':.72,'Specular IOR Level':.3,'Normal':N.n('Bump',{'Height':N.mas(N.por(N.n('RGBToBW',{0:br.outputs[0]}).outputs[0],1.0),N.por(gr,.45)),'Strength':.9,'Distance':.06}).outputs[0]}).outputs[0]))
     ma=madera('Teca',(.17,.075,.030),(.38,.185,.085)); caja('Mueble',0,-2.3,-.15,13,5.4,.30,ma,.04)
+    # abajo, la colección
+    caja('Fondo',0,-1.6,-2.2,13,3.6,3.8,liso('Negro',(.004,.003,.003),.9,.1),.0); x=-3.4; k=0
+    while x<3.4: g=r_.uniform(.030,.055); a=r_.uniform(0,1); co=[(.42,.10,.05),(.62,.50,.30),(.05,.12,.15),(.60,.28,.06),(.10,.08,.08),(.55,.55,.48),(.12,.20,.10),(.28,.05,.10)][r_.integers(8)]; caja('Disco',x+g/2,-3.35+r_.uniform(-.10,.10),-1.98+r_.uniform(-.05,.05),g*.9,3.0,3.1,liso('Lomo%d'%k,co,.55,.35),.004); x+=g+(.0 if a>.06 else .22); k+=1
     # tornamesa
     ne=liso('Chasis',(.030,.028,.027),.32,.5); al=liso('Aluminio',(.62,.61,.59),.24,.5,Metallic=1.0); x0,y0=-1.42,-3.05; caja('Tornamesa',x0,y0,.16,2.55,2.25,.26,ne,.05); N=Nodos('Vinil'); o=N.n('TexCoord').outputs['Object']; d=N.vec('LENGTH',N.vec('MULTIPLY',o,(1,1,0))); su=N.mate('SINE',N.por(d,620)); pi=N.n('TexNoise',{'Vector':N.n('CombineXYZ',{0:N.por(d,30)}).outputs[0],'Scale':1,'Detail':3}).outputs[0]
     vin=N.sale(N.n('BsdfPrincipled',{'Base Color':(.010,.009,.009,1),'Roughness':N.rampa(pi,.3,.7,.20,.34),'Specular IOR Level':.6,'Anisotropic':.0,'Normal':N.n('Bump',{'Height':su,'Strength':.35,'Distance':.0022}).outputs[0]}).outputs[0]); v=objeto('Vinil',torno([(.001,.325),(.98,.325),(.985,.332),(.98,.338),(.36,.338),(.355,.335),(.001,.335)],160),vin); v.location=(x0-.16,y0,0); objeto('Plato',torno([(.001,.29),(1.02,.29),(1.03,.30),(1.02,.324),(.001,.324)],128),al).location=(x0-.16,y0,0)
@@ -62,7 +72,7 @@ def discos():
         def f(u,v,L_=L_): s=v; an=np.sin(np.clip(s,0,1)**.75*math.pi)*.42*L_*(1-.25*s)+.01; c=(u-.5)*2; cort=1-.38*(np.abs(np.sin(s*17))**8)*(np.abs(c)>.35); return c*an*cort,s*L_*1.15,-.20*s**2*L_-.10*c*c*L_
         Q,F,uv=reja(f,15,46); q=objeto('Hoja',malla('Hoja',Q,F,uv),ho); di=(p-me).normalized(); q.location=p; q.rotation_euler=(Vector((di.x,di.y,di.z*.35))).to_track_quat('Y','Z').to_euler()
     curva('Tallo',T,.018,liso('Tallo',(.10,.16,.05),.5),4)
-    return lampara('mod-05','naranja',luz=175,tono=(1,.82,.58),baño=(1,.60,.34),gira=.3,rayas=(.02,1.25),cuerpo=1.05)
+    return lampara('mod-05','naranja',luz=250,tono=(1,.90,.68),baño=(1,.90,.72),gira=.3,rayas=(.02,1.25),cuerpo=1.05)
 
 def bano():
     """El baño: azulejo blanco, y cada uno trae su propio reflejo de la lámpara."""
@@ -74,6 +84,8 @@ def bano():
     N=Nodos('Terrazo'); o=N.n('TexCoord').outputs['Object']; vo=N.n('TexVoronoi',{'Vector':o,'Scale':7.5,'Randomness':1.0}); co=vo.outputs['Color']; di=vo.outputs['Distance']; k=N.rampa(di,.30,.36,1,0); caja('Cubierta',0,-2.3,-.18,13,5.6,.36,N.sale(N.n('BsdfPrincipled',{'Base Color':N.mix((.60,.58,.54),N.mix((.16,.15,.15),(.50,.30,.24),N.n('RGBToBW',{0:co}).outputs[0]),k),'Roughness':.12,'Specular IOR Level':.5}).outputs[0]),.05)
     # el espejo redondo: se ve la lámpara por atrás
     es=objeto('Espejo',torno([(.001,0),(1.18,0)],128),liso('Azogue',(.90,.92,.92),.015,.5,Metallic=1.0)); es.location=(-1.18,YM-.10,3.05); es.rotation_euler=(math.radians(90),0,0); ar=objeto('Marco espejo',torno([(1.16,-.05),(1.24,-.05),(1.25,.03),(1.22,.05),(1.17,.03)],128),liso('Laton',(.62,.42,.17),.28,.5,Metallic=1.0)); ar.location=es.location; ar.rotation_euler=es.rotation_euler
+    N=Nodos('Pasillo'); q=N.n('SeparateXYZ',{0:N.n('TexCoord').outputs['Object']}); pu=N.por(N.rampa(q.outputs[0],-5.9,-4.9),N.rampa(q.outputs[0],-3.3,-2.3,1,0)); PASILLO=N.n('Emission',{'Color':N.mix(N.mix((.016,.022,.038),(.050,.056,.066),N.rampa(q.outputs[0],-9,6)),(.150,.105,.066),pu),'Strength':1.0}); globals()['PASILLO']=PASILLO; N.sale(PASILLO.outputs[0]); q=plano('Pasillo',[(-16,-26,-9),(14,-26,-9),(14,-26,14),(-16,-26,14)],N.m); q.visible_diffuse=q.visible_shadow=q.visible_transmission=False
+    caja('Gabinete',0,-2.3,-2.1,13,5.2,3.4,madera('Fresno',(.30,.22,.14),(.46,.35,.23)),.02); [caja('Rendija',x,-4.912,-2.1,.03,.02,3.0,liso('Negro%d'%i,(.004,.003,.003),.9,.1),.0) for i,x in enumerate((-2.1,1.5))]
     # el pato, el jabón, las toallas y el cepillo en su vaso
     am=liso('Hule',(.86,.56,.030),.30,.5,**{'Subsurface Weight':.3,'Subsurface Radius':(.2,.12,.02)}); T=[]; e=cuelga(bpy.data.objects.new('Pato',None))
     bm=bpy.data.metaballs.new('Pato'); bm.resolution=bm.render_resolution=.035; om=cuelga(bpy.data.objects.new('PatoM',bm)); om.data.materials.append(am)
@@ -120,27 +132,19 @@ def fonda():
         f=ImageFont.truetype(LETRAS+'sk-alegreya-sans-latin-700-normal.ttf',74); d.rectangle([0,0,800,420],fill=(196,120,60)); d.polygon([(0,420),(180,200),(330,330),(520,130),(800,420)],fill=(70,60,80)); d.ellipse([560,60,680,180],fill=(250,220,150)); d.text((400,480),'DICIEMBRE',font=f,fill=(170,30,30),anchor='mm'); g=ImageFont.truetype(LETRAS+'sk-alegreya-sans-latin-700-normal.ttf',48)
         for k in range(31): d.text((75+((k+1)%7)*108,570+((k+1)//7)*84),str(k+1),font=g,fill=(40,34,34) if (k+1)%7 else (190,40,40),anchor='mm')
     q=plano('Calendario',[(-.52,0,-.68),(.52,0,-.68),(.52,0,.68),(-.52,0,.68)],impreso('Calendario',foto_('calendario',800,1040,cal),.6)); q.location=(-1.75,YM-.03,2.45); q.rotation_euler=(math.radians(-2),math.radians(-2),0)
-    area((.4,.62,4.6),13,(7.5,1.2),(1,.80,.55),(.4,-1,4.4),'Atras envases'); return lampara('mod-04','blanco',luz=165,tono=(1,.84,.62),baño=(1,.80,.56),gira=.5,cuerpo=.85)
+    PARED.extend(o for o in O if o.name.startswith('Calendario')); area((.4,.62,4.6),13,(7.5,1.2),(1,.80,.55),(.4,-1,4.4),'Atras envases'); return lampara('mod-04','blanco',luz=165,tono=(1,.84,.62),baño=(1,.80,.56),gira=.5,cuerpo=.85)
 
-def lluvia():
-    """La ventana una noche que llueve. Afuera hay ciudad, adentro huele a café."""
-    N=Nodos('Marco'); ma=yeso('MuroV',(.40,.33,.30),(.48,.40,.36),.4); WX0,WX1,WZ0,WZ1=-3.6,3.3,1.05,7.5
+def ventana():
+    """La ventana que da al valle. El pueblo también se quedó a oscuras, y sus luces van aparte para que regresen de una por una."""
+    ma=yeso('MuroV',(.40,.33,.30),(.48,.40,.36),.4); WX0,WX1,WZ0,WZ1=-3.6,3.3,1.05,7.5
     for P in ([(-9,YM,-3),(9,YM,-3),(9,YM,WZ0),(-9,YM,WZ0)],[(-9,YM,WZ0),(WX0,YM,WZ0),(WX0,YM,12),(-9,YM,12)],[(WX1,YM,WZ0),(9,YM,WZ0),(9,YM,12),(WX1,YM,12)]): PARED.append(plano('Muro',P,ma))
     pi=liso('Pintura',(.56,.50,.42),.42,.45)
     for x in (WX0,-.15,WX1): caja('Montante',x,YM+.02,(WZ0+WZ1)/2,.16,.22,WZ1-WZ0,pi,.02)
     for z in (WZ0,4.55): caja('Travesano',(WX0+WX1)/2,YM+.02,z,WX1-WX0,.22,.16,pi,.02)
-    caja('Alfeizar',0,-2.2,-.12,13,5.2,.24,madera('Encino claro',(.24,.13,.06),(.44,.27,.14)),.05); caja('Repison',(WX0+WX1)/2,.30,WZ0-.09,WX1-WX0+.6,.9,.10,pi,.02)
-    # la ciudad desenfocada: manchas de luz, y las gotas en el vidrio
-    N=Nodos('Ciudad'); o=N.n('TexCoord').outputs['Object']; N2=[]
-    luc=[]
-    for k in range(150): x,z=r_.uniform(-7,7),r_.beta(1.1,3.4)*8.5+.1; c=[(1,.26,.025),(1,.40,.07),(1,.66,.32),(1,.022,.015),(.03,.26,1),(.04,.75,.30)][r_.choice(6,p=[.40,.26,.12,.12,.06,.04])]; R=min(.40,.10+r_.exponential(.085)); luc.append((x,z,R,c,r_.uniform(.20,.85)*(.55 if R>.27 else 1)))
-    im=np.zeros((900,1400,3),np.float32); Y,X=np.mgrid[0:900,0:1400]; X=X/100-7; Z=9-Y/100
-    for x,z,R,c,e in luc: d=np.sqrt((X-x)**2+(Z-z)**2); im+=(np.clip((R-d)/.03,0,1)*(.62+.50*(d/R)**5)*e)[...,None]*np.array(c,np.float32)*.62
-    im+=np.array((.003,.0045,.011),np.float32)*(1.4-Z/9)[...,None]; Image.fromarray((np.clip(im,0,1)**(1/2.2)*255).astype(np.uint8)).save(S+'tex/ciudad.png')
-    uv=N.n('UVMap',uv_map='uv').outputs[0]; N.sale(N.n('Emission',{'Color':N.img(S+'tex/ciudad.png',True,uv,extension='EXTEND').outputs[0],'Strength':1.7}).outputs[0]); q=plano('Ciudad',[(-9.5,4.2,-1.5),(9.5,4.2,-1.5),(9.5,4.2,11),(-9.5,4.2,11)],N.m); q.visible_diffuse=False
-    N=Nodos('VidrioM'); o=N.n('TexCoord').outputs['Object']; g1=N.n('TexVoronoi',{'Vector':N.n('Mapping',{'Vector':o,'Scale':(9,1,7)}).outputs[0],'Scale':1.0,'Randomness':1.0}); g2=N.n('TexVoronoi',{'Vector':N.n('Mapping',{'Vector':o,'Scale':(22,1,19)}).outputs[0],'Scale':1.0,'Randomness':1.0}); az=N.n('SeparateXYZ',{0:g1.outputs['Color']}).outputs[0]
-    al=N.mas(N.por(N.rampa(g1.outputs['Distance'],.0,.34,1,0),N.rampa(az,.45,.55)),N.por(N.rampa(g2.outputs['Distance'],.0,.30,1,0),.35)); no=N.n('Bump',{'Height':al,'Strength':1.0,'Distance':.09}).outputs[0]
-    N.sale(N.n('BsdfGlass',{'Color':(.97,.98,1,1),'Roughness':0.0,'IOR':1.33,'Normal':no}).outputs[0]); q=plano('Vidrio',[(WX0,YM,WZ0),(WX1,YM,WZ0),(WX1,YM,WZ1),(WX0,YM,WZ1)],N.m); q.visible_shadow=False
+    caja('Bajo',0,-2.2,-2.0,13,4.9,3.4,madera('Encino oscuro',(.12,.062,.030),(.24,.14,.070)),.02); caja('Alfeizar',0,-2.2,-.12,13,5.2,.24,madera('Encino claro',(.24,.13,.06),(.44,.27,.14)),.05); caja('Repison',(WX0+WX1)/2,.30,WZ0-.09,WX1-WX0+.6,.9,.10,pi,.02)
+    import pueblo_noche as pn; kn,kl=pn.pinta(S+'tex/pn_'); N=Nodos('Valle'); uv=N.n('UVMap',uv_map='uv').outputs[0]; e=[N.n('Emission',{'Color':N.img(S+'tex/pn_%s.png'%n,True,uv,extension='EXTEND').outputs[0],'Strength':k}) for n,k in (('noche',kn*1.9),('luces',0.0))]; globals().update(NOCHE=e[0].inputs['Strength'],LUCES=e[1].inputs['Strength'],KLUZ=kl)
+    N.sale(N.n('AddShader',{0:e[0],1:e[1]}).outputs[0]); q=plano('Valle',[(pn.X0,4.2,pn.Z0),(pn.X1,4.2,pn.Z0),(pn.X1,4.2,pn.Z1),(pn.X0,4.2,pn.Z1)],N.m); q.visible_diffuse=False
+    q=plano('Vidrio',[(WX0,YM,WZ0),(WX1,YM,WZ0),(WX1,YM,WZ1),(WX0,YM,WZ1)],vidrio('VidrioM',(.97,.98,1))); q.visible_shadow=False
     # la cortina
     def f(u,v): x=-4.5+2.55*u; z=-.1+7.7*v; return x+.05*np.sin(z*1.3),.42+.13*np.sin(u*2*math.pi*8.5+.5*np.sin(z*.8))+.05*np.sin(u*31+z),z
     P,F,uv=reja(f,260,40); tela('Cortina',(.66,.58,.50),P,F,uv,70,.42)
@@ -153,6 +157,6 @@ def lluvia():
 L=globals()[cual]()
 # el cable de siempre, que sale por enfrente
 cable_([(LX-.45,LY+.62,.034),(LX-1.15,LY+.45,.034),(LX-1.2,LY-.55,.034),(LX-.35,LY-1.12,.034),(LX+.60,LY-1.35,.034),(1.70,-5.05,.034),(1.66,-6.4,-.02),(1.35,-8.2,-.02)])
-VE=area((-8.5,-7,9.5),60,(1.6,1.6),(.36,.55,1.0),(0,-1.6,1.2),'Luna')
+VE=area((-8.5,-7,9.5),60,(1.6,1.6),(.36,.55,1.0),(0,-1.6,1.2),'Luna'); area((-3.5,-11.5,.2),RELLENO,(7,1.2),(.50,.62,1.0),(0,-4.9,-1.4),'Relleno').visible_glossy=False # lo de abajo de la mesa también existe
 if __name__=='__main__':
     t=time.time(); x=rinde(sc,SALE+cual+'.exr'); np.save(SALE+cual+'.npy',x.astype(np.float32)); print('cuarto',cual,round(time.time()-t,1),'s p50/p99',np.percentile(x,50).round(3),np.percentile(x,99).round(2),flush=True)

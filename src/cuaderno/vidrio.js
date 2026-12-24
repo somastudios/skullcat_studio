@@ -15,11 +15,11 @@ in vec2 aP; void main() { gl_Position = vec4(aP, 0., 1.); }`
 const FRAG = `#version 300 es
 precision highp float;
 out vec4 sale;
-uniform sampler2D uFoto0, uFoto1, uFondo0, uFondo1, uClaro, uRampa;
+uniform sampler2D uFoto0, uFoto1, uFondo0, uFondo1, uClaro, uRampa, uNiveles;
 uniform vec4 uEncaja, uFilas0, uFilas1, uSol, uRabo0, uRabo1;
 uniform vec3 uCola[${COLA}], uDia, uOro;
 uniform vec2 uPantalla, uPrende, uOnda, uAsoma;
-uniform float uMezcla, uLuna, uPulso, uHora, uFilo, uSombra;
+uniform float uMezcla, uLuna, uPulso, uHora, uFilo, uSombra, uLetrero;
 
 const float DT = 2. / 3.;
 float azar(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -72,14 +72,15 @@ void main() {
   vec2 px = vec2(gl_FragCoord.x, uPantalla.y - gl_FragCoord.y), p = (px - uEncaja.xy) / uEncaja.zw, d = max(abs(p - .5) - .5, 0.);
   p = clamp(p, .003, .997);
   bool mira = uAsoma.x != 0. || uAsoma.y != 0.;
-  vec3 c = vec3(0.); float papel = 0.;
-  if (uMezcla < 1.) {
+  vec3 c = vec3(0.); float papel = 0., m = uMezcla;
+  if (uLetrero > 0.) m = texture(uNiveles, p).r; // el letrero se prende letra por letra: cada pedazo de la foto trae cuánto lleva
+  if (m < 1.) {
     vec2 q = rabo(mira ? asoma(uFondo0, p) : p, uRabo0); vec3 e = foto(uFoto0, q, uFilo);
-    c = revela(e, uFilas0, uPrende.x, uOnda.x, uSol.xy, p) * (1. - uMezcla); papel = e.z * luzDe(e.x) * (1. - uMezcla);
+    c = revela(e, uFilas0, uPrende.x, uOnda.x, uSol.xy, p) * (1. - m); papel = e.z * luzDe(e.x) * (1. - m);
   }
-  if (uMezcla > 0.) {
+  if (m > 0.) {
     vec2 q = rabo(mira ? asoma(uFondo1, p) : p, uRabo1); vec3 e = foto(uFoto1, q, uFilo);
-    c += revela(e, uFilas1, uPrende.y, uOnda.y, uSol.zw, p) * uMezcla; papel += e.z * luzDe(e.x) * uMezcla;
+    c += revela(e, uFilas1, uPrende.y, uOnda.y, uSol.zw, p) * m; papel += e.z * luzDe(e.x) * m;
   }
   // la luz que va por el cable: un hilo al rojo blanco, y lo que le alcanza a dar al papel de junto
   if (uPulso > 0.) {
@@ -124,7 +125,7 @@ export function vidrio(canvas, { manual = false } = {}) {
     }
     return { p, u }
   }
-  const FIJAS = ['uFoto0', 'uFoto1', 'uFondo0', 'uFondo1', 'uClaro', 'uRampa']
+  const FIJAS = ['uFoto0', 'uFoto1', 'uFondo0', 'uFondo1', 'uClaro', 'uRampa', 'uNiveles']
   let G
   let M
   let marco
@@ -189,6 +190,13 @@ export function vidrio(canvas, { manual = false } = {}) {
       suaves()
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, FILAS, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixeles)
       return t
+    },
+    /** Una foto chiquita en un solo tono, que se vuelve a llenar cuando haga falta. */
+    chica: (w, h) => una(w, h),
+    llena(t, w, h, que) {
+      gl.activeTexture(gl.TEXTURE15)
+      gl.bindTexture(gl.TEXTURE_2D, t)
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RED, gl.UNSIGNED_BYTE, que)
     },
     fila(t, y, pixeles) {
       gl.activeTexture(gl.TEXTURE15)

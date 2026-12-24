@@ -1,6 +1,6 @@
 /* Qué tan fluida va la página en un celular malo. Uso: BASE=http://localhost:4173 node herramientas/fluidez.mjs [cuántas veces más lento, 4 de fábrica]
    Para ir a 60 cuadros por segundo, cada cuadro tiene 16.6 ms. Con el procesador frenado se mide cuánto de eso gasta la página en cada
-   uno mientras se voltean todas las hojas, y cada vez que se queda trabajando más de 50 ms sin atender al dedo.
+   uno mientras la luz recorre todas las hojas, y cada vez que se queda trabajando más de 50 ms sin atender al dedo.
    Lo que tarda la tarjeta de video no se puede medir aquí, porque esta computadora no tiene: con `sin-tarjeta` de segundo argumento las
    órdenes de pintar se tiran, y queda nomás lo que gasta nuestro código. */
 import { createRequire } from 'node:module'
@@ -37,23 +37,18 @@ async function mide(nombre, hace) {
   const largas = await p.evaluate(([a, z]) => window.__t.filter(([s]) => s >= a && s < z).map((x) => Math.round(x[1])), [a.t, z.t])
   R[nombre] = { 'cuadros': n, 'js por cuadro (ms)': +((1000 * (z.js - a.js)) / n).toFixed(2), 'estilos por cuadro (ms)': +((1000 * (z.estilo - a.estilo)) / n).toFixed(2), 'todo por cuadro (ms)': +((1000 * (z.todo - a.todo)) / n).toFixed(2), 'trabas de más de 50 ms': largas.length, 'la peor (ms)': Math.max(0, ...largas) }
 }
-// que acaben de llegar las cintas: lo que se mide es voltear hojas, no la descarga
-await p.waitForFunction(() => demo.app.cuaderno.cuentas.rollos.some((r) => /^portada-faro (\d+)\/\1$/.test(r)), null, { timeout: 60000 }).catch(() => {})
+// que acaben de llegar las fotos: lo que se mide es ir de hoja en hoja, no la descarga
+await p.waitForFunction(() => demo.HOJAS.every((h) => demo.app.cuaderno.cuentas.fotos.includes(h)), null, { timeout: 60000 }).catch(() => {})
 await p.waitForTimeout(3000)
 if (sinTarjeta) await p.evaluate(() => { for (const n of ['drawArrays', 'drawElements', 'texImage2D', 'texSubImage2D', 'clear']) WebGL2RenderingContext.prototype[n] = () => {} })
 await mide('la portada, quieta', () => p.waitForTimeout(3000))
-await mide('voltear todas las hojas', () => p.evaluate(() => new Promise((ya) => {
-  // como un dedo que no se detiene: una hoja por segundo
-  dispatchEvent(new Event('touchstart'))
-  const alto = document.querySelector('.paso').getBoundingClientRect().height * 7
-  const t0 = performance.now()
-  const f = (t) => { const k = Math.min(1, (t - t0) / 9000); scrollTo({ top: alto * k, behavior: 'instant' }); k < 1 ? requestAnimationFrame(f) : ya() }
-  requestAnimationFrame(f)
-})))
-await p.evaluate(() => { dispatchEvent(Object.assign(new Event('touchend'), { touches: [] })); demo.irA('mod-02', { ya: true }) })
+await mide('recorrer todas las hojas', () => p.evaluate(async () => { // como quien no se detiene: en cuanto llega a una, se va a la otra
+  for (const id of ['mod-01', 'mod-02', 'mod-03', 'mod-04', 'mod-05', 'tuya', 'caja']) (demo.irA(id), await new Promise((ya) => setTimeout(ya, 1400)))
+}))
+await p.evaluate(() => demo.irA('mod-02', { ya: true }))
 await p.waitForTimeout(2500)
 await mide('cambiar de color tres veces', async () => { for (const x of ['gris', 'azul', 'purpura']) { await p.evaluate((x) => document.querySelector(`#mod-02 [data-color=${x}]`).click(), x); await p.waitForTimeout(900) } })
-await p.waitForFunction(() => demo.app.cuaderno.cuentas.rollos.some((r) => /\.dia (\d+)\/\1$/.test(r)), null, { timeout: 30000 }).catch(() => console.log('el día no llegó'))
+await p.waitForFunction(() => demo.app.cuaderno.cuentas.fotos.includes('globos.dia'), null, { timeout: 30000 }).catch(() => console.log('el día no llegó'))
 await mide('apagarla y que amanezca', async () => { await p.evaluate(() => document.querySelector('#foco').click()); await p.waitForTimeout(2600) })
 await mide('prenderla otra vez', async () => { await p.evaluate(() => document.querySelector('#foco').click()); await p.waitForTimeout(900) })
 await b.close()

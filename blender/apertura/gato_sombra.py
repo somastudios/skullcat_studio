@@ -1,4 +1,5 @@
 """La sombra del gato que cruza los cuartos: el mismo cráneo de la mesa, ya con cuerpo. sombra(p, alto) da una máscara de la pared: 1 donde tapa."""
+import os
 import os, sys, math, numpy as np, cv2; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from PIL import Image
 import os, types

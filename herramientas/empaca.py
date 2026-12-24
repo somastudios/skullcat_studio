@@ -51,8 +51,9 @@ if A.que == 'fotos':
         if A.solo and n not in A.solo.split(','): continue
         if n.endswith('.fondo'): print(A.lado, n, webp(os.path.join(SALE, n + '.webp'), cv2.resize((np.clip(np.load(f).astype(np.float32), 0, 1) * 255).astype(np.uint8), None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), 60), 'KB'); continue
         if n.endswith('.dia'): print(A.lado, n, webp(os.path.join(SALE, n + '.webp'), ocho(tres(rv.de_dia(lee(n)), foco=False)), 80), 'KB'); continue
-        a = lee(n); print(A.lado, n, webp(os.path.join(SALE, n + '.webp'), ocho(tres(a)), 84), 'KB, y ya pintada', pinta(a, COLOR[n], os.path.join(SALE, n + '.jpg'), ancho=864 if A.lado == 'alta' else 1600), 'KB', flush=True)
-        if n == 'blanca': b = a.copy(); b[..., :2] = 0; pinta(b, 'blanco', os.path.join(SALE, 'blanca-noche.jpg'), .46, 864 if A.lado == 'alta' else 1600) # con el foco apagado: es la página que no existe
+        if n.endswith('.sin'): print(A.lado, n, webp(os.path.join(SALE, n + '.webp'), ocho(tres(lee(n))), 82), 'KB'); continue # la portada con el letrero apagado
+        a = lee(n); print(A.lado, n, webp(os.path.join(SALE, n + '.webp'), ocho(tres(a)), 84), 'KB, y ya pintada', pinta(a, COLOR[n], os.path.join(SALE, n + '.jpg'), ancho=980 if A.lado == 'alta' else 1600), 'KB', flush=True)
+        if n == 'blanca': b = a.copy(); b[..., :2] = 0; pinta(b, 'blanco', os.path.join(SALE, 'blanca-noche.jpg'), .46, 980 if A.lado == 'alta' else 1600) # con el foco apagado: es la página que no existe
 elif A.que == 'cables':
     D = {l: {os.path.basename(f)[:-5]: json.load(open(f)) for f in sorted(glob.glob(os.path.join(A.de, l, '*.json')))} for l in ('alta', 'ancha')}
     open(os.path.join(RAIZ, 'src', 'cuaderno', 'cables.js'), 'w').write('/* Por dónde pasa el cable en la foto de cada hoja, de la lámpara a donde se sale. Sale de Blender (herramientas/empaca.py cables): aquí no se\n   toca a mano. `boca`: en qué parte del cable está el hocico del gato. `foco` y `cola`: dónde quedaron en la foto. Todo de 0 a 1. */\nexport const CABLES = ' + json.dumps(D, separators=(',', ':')) + '\n'); print({l: list(d) for l, d in D.items()})

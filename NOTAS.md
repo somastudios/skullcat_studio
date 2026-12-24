@@ -1,5 +1,28 @@
 # Notas de la versión a otro nivel
 
+## La segunda vuelta: el circuito
+
+La primera versión se vio en un teléfono de verdad y pasaron tres cosas: la apertura parpadeó y cortó de golpe a la portada, el scroll se trabó, y las lámparas quedaban detrás del escenario. Lo que sigue después de esta sección es de esa primera versión. Esto es lo que cambió.
+
+- **Frase:** todas las lámparas están en el mismo circuito, y el gato trae el cable en el hocico.
+- **Gesto:** la luz. Se baja, corre por el cable, titubea y se queda. Reemplaza a levantar papel.
+- **Momento fuerte:** a un cráneo de luz se le cae el ojo, que es un foco. Rueda hasta una impresión que salió mal, y la sombra de esa basura es el gato. Muerde la sombra del cable y se va la luz de verdad.
+- **Mensaje:** «mira esta página, la sombra de la basura es un gato».
+- **Cierre:** la luz regresa por los cuartos, lámpara por lámpara, y la última prende el nombre letra por letra. Eso ya es la página.
+
+**Por qué no se siente hecho por una máquina.** El primer intento de apertura fue una ráfaga de 36 imágenes bonitas donde no pasaba nada, y así se sentía. Lo que funcionó fue lo contrario: una sola idea, una sola toma, y que se note la mano. La cámara tiembla como un celular, la nota dice «NO TIRAR», el enredo sí da esa sombra y desde otro lado no.
+
+| Qué estaba mal | Cómo quedó |
+|---|---|
+| La apertura cortaba a la portada si el video no llegaba a tiempo | Pase lo que pase termina a oscuras, y la página se prende sola desde una chispa |
+| Un teléfono que no deja que los videos corran solos se la perdía | La chispa se queda esperando a que la toquen |
+| Las hojas se volteaban leyendo video, y cada teléfono lee video como quiere | Cada hoja es una foto. Lo que se mueve es una cuenta |
+| Con el dedo, a veces la hoja se regresaba o se pasaba dos | Un jalón es una hoja, corto o larguísimo |
+| Las olas tapaban la MOD 01 y el cerro la MOD 04 | La lámpara va hasta enfrente y nada le queda encima |
+| La lámpara naranja se perdía contra el volcán naranja | Ella va del color de su plástico, y al papel le llega ya mezclado con el del foco |
+| El gato salía en cada hoja sin querer nada | Quiere el cable |
+
+
 ## La persona
 
 Llega desde Instagram, en su celular, de noche y acostada. Vio una foto naranja y le dio clic. La detiene la duda: ¿es plástico corriente?, ¿se va a ver así en mi cuarto?, ¿sí me llega? Se tiene que ir con una lámpara pedida y con ganas de enseñarle a alguien lo que acaba de ver. Lo único que tiene que hacer: escoger una y pedirla.

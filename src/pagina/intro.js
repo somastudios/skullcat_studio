@@ -1,14 +1,15 @@
 /* La apertura es un video que acaba a oscuras, y a oscuras empieza la página: la chispa que se ve después ya es la lámpara de la portada,
    en vivo. Por eso no se nota dónde acaba uno y empieza la otra.
-   Si la saltas, si la red no alcanza o si el teléfono no quiere correr el video, pasa lo mismo que en la historia: se va la luz. De ahí
-   siempre se sigue la chispa, así que nunca hay un corte. */
+   Si la saltas o si la red no alcanza, pasa lo mismo que en la historia: se va la luz. De ahí siempre se sigue la chispa, así que nunca hay
+   un corte. Y si el teléfono no deja que un video corra solo, la chispa se queda esperando a que la toquen. */
 import { app } from './app.js'
 import { repon } from './coreografia.js'
 import { suena } from './sonido.js'
 import { $, memoria, raiz } from './util.js'
 
-/** Desde qué segundo la lámpara ya cae donde va a estar en la página. Lo escribe blender/apertura.py en el video. */
-const CUARTOS = 8.95
+/** Desde qué segundo la lámpara ya cae donde va a estar en la página. Lo dice `python blender/apertura/apertura.py --tiempos`. */
+const CUARTOS = 9.45
+const PELI = './cuaderno/apertura.mp4'
 const espera = (ms) => new Promise((r) => setTimeout(r, ms))
 
 export async function intro() {
@@ -25,10 +26,12 @@ export async function intro() {
     if (como === 'se-va') suena.truena()
     await espera(como === 'se-va' ? 420 : 60)
     raiz.classList.add('naciendo')
+    setTimeout(() => raiz.classList.remove('naciendo'), 4000) // aunque la hoja no llegue nunca, las letras y los botones sí salen
     await Promise.race([c.nace(), espera(6000)])
     raiz.classList.remove('intro')
     caja.hidden = true
     v.pause()
+    if (v.src.startsWith('blob:')) URL.revokeObjectURL(v.src)
     v.removeAttribute('src')
     v.load()
     app.ocupada = false
@@ -49,7 +52,7 @@ export function otraVez() {
   v.removeAttribute('style')
   v.muted = suena.callado
   $('#con-sonido').textContent = v.muted ? 'Con sonido' : 'Sin sonido'
-  v.src = './cuaderno/apertura.mp4'
+  v.src = PELI
   raiz.classList.add('intro')
   return intro()
 }
@@ -60,25 +63,60 @@ function corre(v, caja, c) {
     let desde = performance.now()
     let vio = 0 // hasta qué segundo se ha visto
     let marco = 0
-    const que = ['keydown', 'wheel']
+    let espera_ = false // el teléfono no la deja correr sola: hace falta que alguien toque la chispa
+    let otro = false // ya se intentó por el otro camino
+    let y0 = null
     const acaba = (como) => {
       cancelAnimationFrame(marco)
-      for (const q of que) removeEventListener(q, salta)
+      for (const q in oye) removeEventListener(q, oye[q])
       caja.onclick = v.onended = v.onerror = null
       sale(como)
     }
     const salta = () => acaba('se-va')
-    for (const q of que) addEventListener(q, salta, { once: true, passive: true })
+    // con el dedo, querer bajar es querer entrar. Un toque nomás no la quita: se da sin querer
+    const oye = {
+      wheel: salta,
+      keydown: (e) => (['Escape', 'PageDown', 'ArrowDown', 'End'].includes(e.key) || (e.key === ' ' && !e.target.closest?.('button'))) && salta(),
+      touchstart: (e) => (y0 = e.touches[0].clientY),
+      touchmove: (e) => y0 !== null && Math.abs(y0 - e.touches[0].clientY) > 60 && salta(),
+    }
+    for (const q in oye) addEventListener(q, oye[q], { passive: true })
+    const arranca = () => v.play()?.catch((e) => {
+      if (e.name === 'NotAllowedError') caja.classList.add('a-mano'), (espera_ = true), (desde = performance.now())
+      else if (e.name !== 'AbortError') otraVia()
+    })
+    /** Hay servidores que no saben dar un video por pedazos y teléfonos que así no lo abren: se baja completo y se intenta de nuevo. */
+    const otraVia = async () => {
+      if (otro || vio) return salta()
+      otro = true
+      try {
+        const r = await fetch(PELI)
+        if (!r.ok) throw new Error(r.status)
+        v.src = URL.createObjectURL(await r.blob())
+        desde = performance.now()
+        arranca()
+      } catch {
+        salta()
+      }
+    }
     caja.onclick = (e) => {
-      const b = e.target.closest('#con-sonido')
-      if (!b) return salta()
-      v.muted = !v.muted
-      suena.despierta()
-      b.textContent = v.muted ? 'Con sonido' : 'Sin sonido'
+      const b = e.target.closest('button')
+      if (b?.id === 'saltar') return salta()
+      if (b?.id === 'con-sonido') {
+        v.muted = !v.muted
+        suena.despierta()
+        b.textContent = v.muted ? 'Con sonido' : 'Sin sonido'
+      }
+      if (!espera_) return
+      espera_ = false
+      desde = performance.now()
+      caja.classList.remove('a-mano')
+      arranca()
     }
     v.onended = () => acaba('acabo')
-    v.onerror = salta
-    v.play()?.catch(salta)
+    v.onerror = otraVia
+    if (v.error) otraVia()
+    else arranca()
     // si el video se detiene en serio, porque la red no alcanza o el aparato no puede, no se espera para siempre
     const cuida = () => {
       const ya = performance.now()
@@ -87,11 +125,11 @@ function corre(v, caja, c) {
         vio = v.currentTime
         desde = ya
       } else if (document.hidden) desde = ya
-      else if (ya - desde > (vio ? 2200 : 6000)) return salta()
-      if (v.currentTime >= CUARTOS && !caja.dataset.cuartos) empata(v, caja, c)
+      else if (ya - desde > (espera_ ? 15000 : vio ? 2200 : 6000)) return salta()
+      if (v.currentTime >= CUARTOS && !('cuartos' in caja.dataset)) empata(v, caja, c)
       marco = requestAnimationFrame(cuida)
     }
-    cuida()
+    marco = requestAnimationFrame(cuida)
   })
 }
 

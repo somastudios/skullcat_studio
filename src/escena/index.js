@@ -378,7 +378,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   }
 
   // El sol y la ventana de Dia, en blender/rinde_cuaderno.py: las mismas medidas
-  const SOL = { fin: [-0.74, -0.56, 0.6], ini: [-0.95, -0.26, 0.17], mira: [0, -1.7, 1.3], lejos: 9.5, lampara: 2.28, acostado: 0.75, alta: { ancho: 2.75, alto: 3.4, palo: 0.1, de: 0, hoja: 2.43 }, ancha: { ancho: 5, alto: 3.6, palo: 0.11, de: 1.7, hoja: 5.88 } }
+  const SOL = { fin: [-0.74, -0.56, 0.6], ini: [-0.95, -0.26, 0.17], mira: [0, -1.7, 1.3], lejos: 9.5, lampara: 3.1, acostado: 0.75, alta: { ancho: 2.75, alto: 3.4, palo: 0.1, de: 0, hoja: 2.43 }, ancha: { ancho: 5, alto: 3.6, palo: 0.11, de: 1.7, hoja: 5.88 } }
   const calor = new Color('#ffd9a8')
   const PELON = new Color(0.62, 0.36, 0.135) // lo que alumbra el foco solo, por cada quinta parte. Medido contra el último cuadro de la película
   const tmpC = new Color()
@@ -638,6 +638,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
   let yaCompilo = manual
   let piso = 0 // sobre el cuaderno, 0: atrás se ve la hoja. 1: la noche del gato
   let punto = 0 // para una foto, las líneas van más gruesas que un pixel
+  let regulador = 1 // la luz de la hoja donde está parada
   function pinta(e = 1) {
     const k = dpr * e
     U.uPantalla.value.set(Math.round(W * k), Math.round(H * k))
@@ -646,7 +647,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     const cambia = an.paso < 1 && an.dur > 1 ? 1 - 0.24 * Math.sin(an.paso * Math.PI) : 1 + 0.2 * golpe * golpe
     const va = onda ? onda.adentro : an
     U.uDia.value = va.dia
-    U.uLuz.value = va.luz * parpadeo * fuerza * cambia
+    U.uLuz.value = va.luz * parpadeo * fuerza * cambia * regulador
     if (onda) U.uAfuera.value.set(onda.afuera.dia, onda.afuera.luz * fuerza)
     RU.uRotVa.value.set(letras.paso, letras.fuerza)
     U.uExpo.value = 1 + 0.75 * adapta * adapta
@@ -739,6 +740,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       const [c, x, y] = U.uVentana.value
       c.copy(enEscena(...SOL.mira)).addScaledVector(fin, SOL.lejos)
       c.z -= SOL.lampara
+      if (sitio) c.x += CAMARA[sitio.lado].de[0] // la lámpara no está en medio de la hoja
       c.divideScalar(e)
       x.set(0, 1, 0).cross(fin).normalize()
       y.copy(fin).cross(x).normalize()
@@ -778,6 +780,13 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
         Object.assign(an, { dia: meta.dia, luz: meta.luz })
       }
       ultimoToque = performance.now()
+      pide()
+    },
+    /** La misma luz que la hoja donde está parada: se baja con el dedo y se prende junto con ella. */
+    regula(v) {
+      if (v === regulador) return
+      regulador = v
+      toco = 2
       pide()
     },
     /** Solo la luz, sin cambiar de día a noche: para apagar la lámpara y quedarse a oscuras. */

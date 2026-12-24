@@ -7,6 +7,7 @@ let ruido
 let salida
 let lapiz
 let motor
+let rodando
 let callado = memoria.lee('callado', false)
 
 function abre() {
@@ -96,6 +97,35 @@ export const suena = {
     soplo({ hz: 380 * x, sube: 5.5, q: 5, g: 0.06, dura: 0.44, ataque: 0.2, t: 0.4 })
     golpe({ hz: 2100, g: 0.07, t: 0.84 })
     golpe({ hz: 120, g: 0.05, dura: 0.2, tipo: 'sawtooth', baja: 0.98, t: 0.85 })
+  },
+  /** El foco que rueda en la mesa, según qué tan rápido va. */
+  rueda(v) {
+    if (!v && !rodando) return
+    if (!rodando) {
+      if (ctx?.state !== 'running') return
+      const f = ctx.createBufferSource()
+      const b = ctx.createBiquadFilter()
+      const a = ctx.createGain()
+      f.buffer = ruido
+      f.loop = true
+      b.type = 'bandpass'
+      b.Q.value = 0.6
+      a.gain.value = 0
+      f.connect(b).connect(a).connect(salida)
+      f.start()
+      rodando = { a, b }
+    }
+    const k = tope(Math.abs(v) / 7, 0, 1)
+    rodando.a.gain.setTargetAtTime(k * 0.5, ctx.currentTime, 0.04)
+    rodando.b.frequency.setTargetAtTime(320 + 520 * k, ctx.currentTime, 0.05)
+  },
+  /** Una letra del letrero que agarra: el golpecito del vidrio y su zumbido. */
+  letra(n) {
+    if (ctx?.state !== 'running') return
+    const x = 1 + ((n * 7) % 5) * 0.045
+    golpe({ hz: 2700 * x, g: 0.05, dura: 0.03, tipo: 'triangle' })
+    golpe({ hz: 5200 * x, g: 0.02, dura: 0.014, t: 0.004 })
+    golpe({ hz: 120, g: 0.022, dura: 0.12, tipo: 'sawtooth', t: 0.01 })
   },
   /** Se va la luz: truena y se apaga. */
   truena() {

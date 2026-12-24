@@ -1,5 +1,6 @@
 """El arranque: se prende el ojo, la luz corre por las líneas del gato, la cámara se acerca, y el ojo es un foco. Se afloja y se le cae.
 python ojo.py cuadros ancho alto muestras [carpeta]      cuadros: 3,9,20 o 0-75"""
+import os
 import sys, time, os, math, re; sys.path[:0]=[os.path.dirname(os.path.abspath(__file__)),os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
 from papel import *
 from shapely.geometry import Polygon

@@ -254,7 +254,7 @@ export function luz(si, { ya = false } = {}) {
     HOJAS.forEach((_, i) => app.cuaderno.prende(i, si || i !== h, { ya: i !== h }))
     if (h !== undefined) app.cuaderno.amanece(h, !si, { ya })
   }
-  if (enVivo(app.aqui)) app.escena?.foquito(si, { ya })
+  if (enVivo(app.aqui)) app.escena?.foquito(si, { ya: ya || Boolean(app.cuaderno) }) // ella sigue a la luz de su hoja
   const b = $('#foco')
   b.setAttribute('aria-pressed', si)
   b.firstElementChild.textContent = si ? 'Apagar la lámpara' : 'Prender la lámpara'

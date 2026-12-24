@@ -2,7 +2,7 @@
    y la lámpara en vivo sobre su base. Todo contado desde el pie de la lámpara, en decímetros: x a la derecha, y hacia arriba, z hacia ti.
    `escala`: cuánto más grande va la lámpara que el papel. `sube`: qué tanto se recorrió la foto. `foto`: su ancho entre su alto. */
 export const CAMARA = {
-  alta: { de: [-0.46, 5.3, 12.1], a: [-0.46, 1.62, -1.15], lente: 59, sube: 0, foto: 0.5, escala: 1.28 },
+  alta: { de: [-0.46, 5.3, 12.1], a: [-0.46, 1.62, -1.15], lente: 59, sube: 0, foto: 1176 / 1728, escala: 1.28 },
   ancha: { de: [-1.35, 5.3, 12.1], a: [-1.35, 1.62, -1.15], lente: 38, sube: 0.0225, foto: 16 / 9, escala: 1.28 },
 }
 

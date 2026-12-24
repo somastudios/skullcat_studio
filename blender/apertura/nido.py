@@ -1,5 +1,6 @@
 """El nido de filamento: vueltas y vueltas de plástico que nunca se salen de la silueta, vistas desde el foco. Desde cualquier otro lado es basura.
 También sus pedazos macizos, que solo dan sombra, para que en el punto exacto no se cuele luz."""
+import os
 import os, sys, numpy as np, cv2, math, json; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from rutas import S, LETRAS; q=np.random.default_rng(21)
 P0=np.array((-.20,-3.05,.33)); MURO=3.60; ESC=3.6; CX,CZ=-.42,2.16 # el cráneo en la pared: ancho y centro, en decímetros
