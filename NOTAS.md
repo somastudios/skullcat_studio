@@ -64,7 +64,7 @@ Se rinde una sola vez con tres luces de colores puros: la lámpara que se va en 
 
 ## Rondas de pulido
 
-Ocho rondas, una por tema. De cada una, los cinco defectos más graves y cómo quedaron.
+Ocho rondas, una por tema. De cada una, los defectos más graves y cómo quedaron.
 
 **1. Composición**
 
@@ -81,7 +81,9 @@ Ocho rondas, una por tema. De cada una, los cinco defectos más graves y cómo q
 | Qué estaba mal | Cómo quedó |
 |---|---|
 | Con treinta cuadros por vuelta se notaban los escalones | Sesenta, todos rendidos |
-| Alrededor del doblez se colaban rayas negras | Era la pared de la lámpara que todavía no se imprime, transparente y de canto. Se esconde, y se rindieron otra vez 90 cuadros |
+| Alrededor del doblez se colaban rayas negras | Era la pared de la lámpara que todavía no se imprime, transparente y de canto. Se esconde |
+| Doblado, un globo y el tubo del buzo se salían de la hoja y quedaban sobre la mesa | Todo cabe en su hoja y crece conforme se abre: los globos suben a su lugar |
+| Al irse la lámpara, el hilo del foco se quedaba flotando como una vela | Se apaga antes de quedar al aire, y la base se dobla con el papel |
 | En la apertura las tomas eran fotos fijas con un acercamiento | La cámara entra con prisa y se detiene, el gato jala la caña y los globos se mecen |
 | Si el celular se trababa a medio viaje, la hoja se regresaba | Mientras vas a una hoja, nadie más mueve el cuaderno |
 | La película se podía quedar trabada en un aparato lento | Si se atrasa más de dos segundos y medio, entra directo a la página |
