@@ -64,21 +64,81 @@ Se rinde una sola vez con tres luces de colores puros: la lámpara que se va en 
 
 ## Rondas de pulido
 
-**Composición.** Lo peor: en celulares con la barra del navegador el nombre pisaba la base de la lámpara; acostado, todo se encimaba; en compu las lámparas se veían chicas; el nombre brincaba de altura entre una hoja y otra; la caja se perdía en lo oscuro. El encuadre ahora se calcula con lo que ocupan los textos, y en compu las lámparas van 22 % más grandes que el papel.
+Ocho rondas, una por tema. De cada una, los cinco defectos más graves y cómo quedaron.
 
-**Movimiento.** Lo peor: con treinta cuadros por vuelta se notaban los escalones; la nota a lápiz y la línea roja flotaban mientras la hoja volteaba; al salir de la última hoja sus letras pasaban encima de la lámpara; la película se podía quedar trabada en un aparato lento; el pueblo no regresaba después de girar el celular.
+**1. Composición**
 
-**Luz y material.** Lo peor: el foco de la MOD 02 salía cuadrado; la lava parecía dos brazos; la ropa tendida parecía estar adentro de la lámpara; el mango del sello se veía poligonal; la lámpara apagada de un regalo era una mancha negra. Ahora la luna le saca filo.
+| Qué estaba mal | Cómo quedó |
+|---|---|
+| Con la barra del navegador puesta, el nombre pisaba la base de la lámpara | El encuadre se calcula con lo que de verdad ocupan los textos |
+| Acostado, todo se encimaba | El celular acostado tiene su propio acomodo: todo en un renglón |
+| En compu las lámparas se veían chicas | Van 22 % más grandes que el papel, y la caja también |
+| El nombre brincaba de altura entre una hoja y otra | Todas las fichas miden lo mismo, tenga lo que tenga la descripción |
+| La caja se perdía en lo oscuro | Su lámpara la alumbra desde adentro y el sello va calado |
 
-**Decoración.** Las pestañas llevan la silueta de cada lámpara, el gato de luz tiene su sello apenas impreso debajo, y el recado de quien te manda una va de su puño y letra.
+**2. Movimiento**
 
-**Interfaz.** La foto de verdad cambia con el color y se abre en grande hasta tapar la hoja. Desde ahí se compra, en el color de la foto.
+| Qué estaba mal | Cómo quedó |
+|---|---|
+| Con treinta cuadros por vuelta se notaban los escalones | Sesenta, todos rendidos |
+| Alrededor del doblez se colaban rayas negras | Era la pared de la lámpara que todavía no se imprime, transparente y de canto. Se esconde, y se rindieron otra vez 90 cuadros |
+| En la apertura las tomas eran fotos fijas con un acercamiento | La cámara entra con prisa y se detiene, el gato jala la caña y los globos se mecen |
+| Si el celular se trababa a medio viaje, la hoja se regresaba | Mientras vas a una hoja, nadie más mueve el cuaderno |
+| La película se podía quedar trabada en un aparato lento | Si se atrasa más de dos segundos y medio, entra directo a la página |
 
-**Celular.** Todo lo que se toca responde en 40 px o más, también acostado.
+**3. Luz y material**
 
-**Velocidad.** El cambio de tono recalculaba la página entera en cada cuadro. Puesto nada más donde se ve, voltear hojas pasó de 12.5 a 6.3 ms por cuadro con el procesador cuatro veces más lento.
+| Qué estaba mal | Cómo quedó |
+|---|---|
+| El foco de la MOD 02 salía cuadrado | La luz se difumina antes de guardarse, como a través del plástico |
+| La lava parecía dos brazos | Baja en ríos por la falda, desde el cráter |
+| La ropa tendida parecía estar adentro de la lámpara | El tendedero se fue a la azotea de enfrente |
+| El mango del sello se veía de plástico, hecho de caras planas | Torneado, con su pie, su cuello y su bola |
+| La lámpara apagada de un regalo era una mancha negra | La luna de la ventana le saca filo |
 
-**Ojos frescos.** Dos revisiones sin explicarles nada. Quien solo vio capturas le puso 7 y dijo por qué no compraba: no sabía de qué material era ni si traía foco, la foto real medía 50 px y el papel beige parecía otro sitio. Quien solo leyó código encontró 16 fallas; la peor, que una impresión cancelada mientras se laminaba arrancaba de todos modos. Todas tienen su prueba.
+**4. Decoración**
+
+| Qué faltaba | Qué hay |
+|---|---|
+| Las pestañas eran números | Cada una lleva la silueta de su lámpara |
+| El gato de luz, casi apagado, no se entendía | Tiene su sello apenas impreso debajo |
+| El recado de un regalo parecía un aviso | Va de puño y letra |
+| Las hojas de abajo eran un beige liso | Son del mismo cuaderno, punteadas y alumbradas por la lámpara que estabas viendo |
+| El pedido hecho acababa en texto | Sale el dibujo de tu lámpara y le cae el sello |
+
+**5. Interfaz**
+
+| Qué estorbaba para comprar | Cómo quedó |
+|---|---|
+| La foto real medía 50 px y no siempre era del color escogido | Cambia con el color y se abre hasta tapar la hoja |
+| No decía de qué es ni qué trae | Sale en la descripción en cuanto el estudio lo escriba, y el panel se lo recuerda |
+| En el taller, el botón de pedirla quedaba debajo del doblez | Siempre a la vista, en una tira del mismo papel |
+| A quien le mandaban una lámpara lo recibía el precio | Primero la prende, y el precio nada más va en el botón |
+| Dibujada la tuya, había que buscar cuánto cuesta | Lleva su etiqueta, como las demás |
+
+**6. Celular**
+
+| Qué estaba mal | Cómo quedó |
+|---|---|
+| Las pestañas medían menos que un dedo | Responden en 40 px aunque se vean más chicas |
+| En 320 px la medida chocaba con la ✕ y «Cerrar» se bajaba de renglón | Caben |
+| Al girarlo se perdían el pueblo y las pestañas | Se quedan |
+| En el seguimiento, el texto le pasaba encima a la lámpara | La lámpara va entre el texto y la hoja, del tamaño que quepa |
+| Los pasos del pedido se partían con guiones | «Se imprime», «Se arma», «Tuya» |
+
+**7. Velocidad**
+
+| Qué costaba | Antes | Después |
+|---|---|---|
+| Voltear hojas, con el procesador cuatro veces más lento | 12.5 ms por cuadro | 6.3 ms |
+| Cambiar de color | 15.8 ms | 6.9 ms |
+| Estar quieta | No se había medido | 1.3 ms |
+| El motor de la lámpara en vivo, que se cargaba en plena vuelta | Un tirón de 182 ms | Espera a que la hoja descanse |
+| La apertura, con red lenta | Tenía que bajar completa | Empieza en cuanto llega su principio |
+
+**8. Ojos frescos**
+
+Dos revisiones sin explicarles nada. Quien solo vio capturas le puso 7 y dijo por qué no compraba. Quien solo leyó código encontró 16 fallas; la peor, que una impresión cancelada mientras se laminaba arrancaba de todos modos. Todas quedaron, cada una con su prueba.
 
 ## Lo que se probó y no
 
