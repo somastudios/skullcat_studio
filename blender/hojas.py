@@ -418,14 +418,14 @@ def volcan(ancha=False):
 
 
 # ── La tuya: una hoja en blanco, un foco pelón y el gato esperando ──────────────────────────
-def blanca(ancha=False):
-    """Aquí la gente dibuja. Cuando la suya se prende, alrededor se para un pueblo entero (ver `pueblo`)."""
+def blanca(ancha=False, eje=0.0):
+    """`eje`: dónde va la raya punteada en la pared, para que desde la cámara quede arriba del foco. Aquí la gente dibuja. Cuando la suya se prende, alrededor se para un pueblo entero (ver `pueblo`)."""
     W = ANCHO2 / 2 if ancha else ANCHO / 2
     def cielo(t):
         # la hoja de trabajo del estudio: cuadrícula de puntos, el eje y sus medidas
         for i in range(int(2 * W / .245) + 1):
             for j in range(20): x, y = -W + .12 + i * .245, .42 + j * .245; t.raya([(x - .012, y), (x + .012, y)], .020, .62, fin=False)
-        for j in range(26): t.raya([(0, .95 + j * .15), (0, 1.03 + j * .15)], .013, .8, fin=False)
+        for j in range(26): t.raya([(eje, .95 + j * .15), (eje, 1.03 + j * .15)], .013, .8, fin=False)
     I = arma('blanca', cielo, None, ancha)
     x = -2.18 if not ancha else -3.4; de_pie(gato('Gato blanca', .60, pose='sentado', cola=.15), x, -3.0, 0)
     # las hojas que ya no quisieron ser

@@ -6,7 +6,7 @@ import { aMundo, proyecta } from './encuadres.js'
 import { trazaDibujo } from './lamina.js'
 import { corre, pluma, trazador } from './pluma.js'
 import { suena } from './sonido.js'
-import { $, anima, calma, cm, duracion, espera, manual, raiz, tope, vibra } from './util.js'
+import { $, ancha, anima, calma, cm, duracion, espera, manual, raiz, tope, vibra } from './util.js'
 import { muestra, quita, traeMotor } from './vivo.js'
 
 const zona = $('#zona')
@@ -26,7 +26,7 @@ export function acomodaZona() {
   const [x1, y1] = P(122, 20)
   const [, yA] = P(0, 296)
   const [, py] = P(66, L.ALTO_BASE.cilindro + 14)
-  const [libre] = P(103, 90) // más allá de por donde pasa el lápiz que enseña
+  const [libre] = P(40, 90) // a un lado del foco
   const caja = { left: x0 + 'px', width: x1 - x0 + 'px', top: yA + 'px', height: y1 - yA + 'px' }
   Object.assign(zona.style, caja)
   const k = Math.min(2, devicePixelRatio || 1)
@@ -35,7 +35,8 @@ export function acomodaZona() {
   cx.setTransform(k, 0, 0, k, -x0 * k, -yA * k) // se dibuja en coordenadas de la ventana
   const p = $('#pista')
   p.style.bottom = y1 - py + 2 + 'px'
-  p.style.left = Math.min(libre, innerWidth - 96) - x0 + 'px'
+  p.style.left = libre - x0 + 'px'
+  p.style.fontSize = Math.min(ancha() ? 38 : 34, (Math.min(innerWidth - 6, x1 - 8) - libre) / 2.5) + 'px' // que quepa en el papel: afuera es de noche y no se lee
 }
 /** La lámpara dibujada sobre su base, para cuando el motor no llega. */
 export function aTinta(d) {
@@ -256,6 +257,8 @@ async function ensaya() {
       const [x, y] = proyecta(linea(v, k), 56 + v * 196)
       return { x, y, g: 2.2 + Math.sin(v * 9) * 0.7 }
     })
+    $('#pista').classList.add('mira') // la nota se quita mientras el lápiz enseña: van en el mismo lugar
+    await espera(220)
     await anima(1400, (p) => {
       if (!sigue()) return
       borra()
@@ -268,7 +271,9 @@ async function ensaya() {
       borra()
       pluma(cx, pts, { color: '#8f1820', alfa: 1 - p })
     })
+    $('#pista').classList.remove('mira')
   }
+  $('#pista').classList.remove('mira')
   if (!app.trazando && !app.dibujada && !app.ocupada) borra()
   ensaya.va = false
 }
