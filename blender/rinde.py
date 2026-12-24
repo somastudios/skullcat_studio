@@ -1,6 +1,5 @@
 """Las hojas con la lámpara hasta enfrente. Tres luces: rojo, lo que alumbra al papel; verde, la lámpara misma; azul, la luna.
-python hojas2.py cual ancho alto muestras [carpeta]"""
-import os
+python rinde.py cual ancho alto muestras [carpeta]"""
 import sys, os, time; sys.path[:0]=[os.path.dirname(os.path.abspath(__file__)),os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
 from cuaderno import *
 import hojas as H1, revelado as rv, cv2

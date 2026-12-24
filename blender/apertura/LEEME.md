@@ -20,5 +20,5 @@ Para ver algo suelto: `python apertura.py --cuadros 60,140,230` y `python apertu
 Todo lo que se va haciendo cae en `blender/datos/apertura/`, que no se sube. Con `APERTURA` se cambia de carpeta.
 
 - `mueve.py` tiene el movimiento de la mesa: por dónde rueda el foco, la mano que tiembla, y la sombra que voltea y muerde.
-- `utileria.py` tiene la cámara. Es la misma de `blender/hojas2.py`: si una se mueve, se mueven las dos, o el video deja de empatar con la página.
+- `utileria.py` tiene la cámara. Es la misma de `blender/rinde.py`: si una se mueve, se mueven las dos, o el video deja de empatar con la página.
 - `cuartos.py cual ancho alto muestras` rinde un cuarto en chico.

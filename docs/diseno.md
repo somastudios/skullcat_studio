@@ -110,7 +110,7 @@ A la lámpara en vivo le pega el mismo sol. `src/escena/glsl.js` repite la venta
 | La apertura | Un video H.264, parado, como los que se graban con un celular. En compu queda en medio |
 | Sin tarjeta de video | Cada hoja es una foto y se baja como cualquier página. Se diseña y se compra igual |
 
-El camino es `blender/hojas2.py`, `herramientas/empaca.py`, `public/cuaderno/` y `src/cuaderno/`. El de la apertura está en `blender/apertura/LEEME.md`.
+El camino es `blender/rinde.py`, `herramientas/empaca.py`, `public/cuaderno/` y `src/cuaderno/`. El de la apertura está en `blender/apertura/LEEME.md`.
 
 ## Textos
 

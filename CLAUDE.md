@@ -14,7 +14,7 @@ Sitio, panel y motor de lámparas de Skullcat Studio. Si vas a seguir el trabajo
 | `src/comun/` | Lo que comparten: datos, ligas y reglas. `datos/local.js` es el negocio de ejemplo, `nube*.js` el de verdad |
 | `supabase/` | Migraciones y funciones del servidor |
 | `puente/` | El programa que habla con la impresora |
-| `blender/` | Las hojas del cuaderno (`hojas2.py`) y la apertura (`apertura/`). De ahí sale `public/cuaderno/` |
+| `blender/` | Las hojas del cuaderno (`rinde.py`) y la apertura (`apertura/`). De ahí sale `public/cuaderno/` |
 | `pruebas/`, `herramientas/` | Cómo se comprueba |
 
 ## Siempre

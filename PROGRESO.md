@@ -5,7 +5,8 @@ La memoria del proyecto. Si una sesión se corta, la siguiente empieza aquí.
 ## Hecho
 
 - [x] Motor: línea libre, planta desde arriba, cuatro colores, piezas, SK2, STL y 3MF. 330 formas por el laminador
-- [x] La apertura: el ojo que se cae, la sombra que muerde el cable, los cinco cuartos y el paso a la página sin corte
+- [x] La apertura: el ojo que se cae, la sombra que muerde el cable, los cinco cuartos, el pueblo que se prende y el paso a la página sin corte
+- [x] Después de los créditos: la mesa del taller, donde mueves el foco hasta encontrar al gato
 - [x] El cuaderno: ocho hojas de papel en Blender con la lámpara al frente, de pie y acostadas, de noche y de día
 - [x] El circuito: la luz corre por el cable de hoja en hoja. Color en vivo, apagar la lámpara y que amanezca
 - [x] La lámpara en vivo sobre la hoja: la que dibujas y las que suba el estudio
@@ -48,8 +49,8 @@ El detalle y quién hace cada cosa: `ENTREGA.md`.
 | `node herramientas/recorre-panel.mjs capturas 1440x900` | Lo mismo para el panel |
 | `node herramientas/fluidez.mjs` | Trabas y cuadros por segundo en el peor aparato que se puede imitar |
 | `node blender/exporta.mjs` | Lo que Blender necesita del motor. Va antes de rendir |
-| `python blender/hojas2.py faro 288 576 16` | Una hoja en chico, para ver antes de rendir: `portada`, `faro`, `globos`, `fondo`, `volcan`, `azotea`, `blanca`, `pueblo` o `caja`. Si es más ancha que alta sale la de compu |
-| `python blender/hojas2.py faro 864 1728 26 hojas/alta todo` | La misma en grande, con su día, qué tan lejos está cada cosa y por dónde va el cable |
+| `python blender/rinde.py faro 294 432 16` | Una hoja en chico, para ver antes de rendir: `portada`, `faro`, `globos`, `fondo`, `volcan`, `azotea`, `blanca`, `pueblo` o `caja`. Si es más ancha que alta sale la de compu |
+| `python blender/rinde.py faro 1176 1728 26 hojas/alta todo` | La misma en grande, con su día, qué tan lejos está cada cosa y por dónde va el cable |
 | `python herramientas/empaca.py fotos --lado alta` | De ahí a `public/cuaderno`. Con `cables` se escribe `src/cuaderno/cables.js` |
 | `blender/apertura/LEEME.md` | Cómo se rinde la apertura, en orden |
 | `?a-mano` en la dirección | La escena no se mueve sola: `demo.app.escena.cuadroManual(1/60, 10)` avanza diez cuadros |

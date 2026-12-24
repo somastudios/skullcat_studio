@@ -377,7 +377,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     return { alto: r.alto, k: r.k, cx: r.cx - (ancho * s - W) / 2, cy: r.cy - (alto * s - H) / 2 }
   }
 
-  // El sol y la ventana de Dia, en blender/rinde_cuaderno.py: las mismas medidas
+  // El sol y la ventana de de_dia, en blender/rinde.py: las mismas medidas
   const SOL = { fin: [-0.74, -0.56, 0.6], ini: [-0.95, -0.26, 0.17], mira: [0, -1.7, 1.3], lejos: 9.5, lampara: 3.1, acostado: 0.75, alta: { ancho: 2.75, alto: 3.4, palo: 0.1, de: 0, hoja: 2.43 }, ancha: { ancho: 5, alto: 3.6, palo: 0.11, de: 1.7, hoja: 5.88 } }
   const calor = new Color('#ffd9a8')
   const PELON = new Color(0.62, 0.36, 0.135) // lo que alumbra el foco solo, por cada quinta parte. Medido contra el último cuadro de la película

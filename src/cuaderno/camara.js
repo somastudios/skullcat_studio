@@ -1,4 +1,4 @@
-/* La cámara con que se rindieron las hojas (blender/hojas2.py). Con ella, lo que se dibuja encima cae justo en su lugar: la línea en el papel
+/* La cámara con que se rindieron las hojas (blender/rinde.py). Con ella, lo que se dibuja encima cae justo en su lugar: la línea en el papel
    y la lámpara en vivo sobre su base. Todo contado desde el pie de la lámpara, en decímetros: x a la derecha, y hacia arriba, z hacia ti.
    `escala`: cuánto más grande va la lámpara que el papel. `sube`: qué tanto se recorrió la foto. `foto`: su ancho entre su alto. */
 export const CAMARA = {

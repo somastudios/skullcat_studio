@@ -1,4 +1,4 @@
-"""Empaca las hojas del cuaderno para la web: de lo que rinde blender/hojas2.py a public/cuaderno.
+"""Empaca las hojas del cuaderno para la web: de lo que rinde blender/rinde.py a public/cuaderno.
 
   python herramientas/empaca.py fotos --de blender/datos/hojas --lado alta     cada hoja, su foto de arranque y qué tan lejos está cada cosa
   python herramientas/empaca.py cables --de blender/datos/hojas                 por dónde pasa el cable en cada una, a src/cuaderno/cables.js

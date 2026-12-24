@@ -46,7 +46,7 @@ export const COMUN = /* glsl */ `
   const vec3 TINTA = vec3(.026, .011, .007);
   float tinta(float d, float grueso, float aa) { return grueso <= .001 ? 0. : 1. - smoothstep(grueso - aa * .6, grueso + aa * .6, d); }`
 
-// Sobre el cuaderno, de día: el sol entra por la misma ventana con que se rindieron las hojas (Dia, en blender/rinde_cuaderno.py),
+// Sobre el cuaderno, de día: el sol entra por la misma ventana con que se rindieron las hojas (de_dia, en blender/rinde.py),
 // así que a la lámpara le caen encima las mismas sombras que al papel de junto.
 export const VENTANA = /* glsl */ `
   uniform vec4 uAstro; // hacia dónde está el sol, y cuánto alumbra
