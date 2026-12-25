@@ -339,7 +339,7 @@ dd { margin: 0; }
 .ya-tienes { margin: 10px 0 0; padding: 9px 13px 10px; border: 2px dashed rgb(60 30 8 / 0.45); border-radius: 13px 16px 12px 17px / 16px 12px 17px 13px; font-size: 16px; line-height: 1.4; }
 
 /* ── La repisa: lo que ha hecho la gente ── */
-#repisa { position: relative; z-index: 1; padding: clamp(56px, 11vh, 110px) 0 clamp(60px, 10vh, 110px); background: linear-gradient(#000, #07060a 160px); color: var(--crema); --letra: var(--crema); overflow: hidden; }
+#repisa { position: relative; z-index: 1; padding: clamp(70px, 14vh, 140px) 0 clamp(60px, 10vh, 110px); background: linear-gradient(rgb(7 6 10 / 0.08), #07060a clamp(60px, 12vh, 120px)); color: var(--crema); --letra: var(--crema); overflow: hidden; }
 #repisa h2 { font-size: clamp(38px, 10vw, 84px); line-height: 0.98; }
 #repisa-dice { margin: 12px 0 0; font-size: 20px; line-height: 1.35; max-width: 24em; }
 #repisa .ancho { padding-bottom: 0; }

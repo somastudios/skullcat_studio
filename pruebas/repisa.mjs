@@ -165,6 +165,27 @@ const CASOS = {
     }, foto)
     bien(claro > 0.2, `tocando su pestaña sin haber bajado nunca, el gato de luces se ve (${Math.round(claro * 100)} % del cuadro)`)
     bien((await p.textContent('#gato-van')).includes('de 729'), 'y dice cuántas luces van')
+    // con la repisa ya asomada, el cráneo sigue completo: empieza en el mismo renglón que antes
+    const empieza = async () => {
+      const f = (await p.screenshot()).toString('base64')
+      return p.evaluate(async (f) => {
+        const im = await createImageBitmap(new Blob([Uint8Array.from(atob(f), (c) => c.charCodeAt(0))], { type: 'image/png' }))
+        const c = new OffscreenCanvas(im.width, im.height).getContext('2d')
+        c.drawImage(im, 0, 0)
+        const d = c.getImageData(Math.round(im.width * 0.6), 0, 1, im.height).data
+        for (let y = 40; y < im.height; y++) if (d[y * 4] > 30) return y
+        return -1
+      }, f)
+    }
+    const baja = (f) => p.evaluate((f) => scrollTo({ top: document.querySelector('#repisa').getBoundingClientRect().top + scrollY - innerHeight * f, behavior: 'instant' }), f)
+    await baja(0.95)
+    await p.waitForFunction(() => document.querySelector('#repisa.lista'), null, { timeout: 15000 })
+    await p.waitForTimeout(900)
+    const entero = await empieza()
+    await baja(0.4)
+    await p.waitForTimeout(900)
+    const asomada = await empieza()
+    bien(entero > 40 && Math.abs(asomada - entero) < 3, `la repisa sube sin borrarle la punta al cráneo (${entero} y ${asomada})`)
     return p
   },
   async pestanas(bien) {

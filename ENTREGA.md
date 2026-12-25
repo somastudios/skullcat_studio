@@ -75,7 +75,7 @@ Y lo que Shopify sí hacía, resuelto: clientes, pedidos, existencias, etiquetas
 | Que lo que se lee no tape la lámpara, en ocho pantallas | `pruebas/escenario.mjs` | 70 bien |
 | Lo que pasa en la calle: la apertura completa, saltarla o que el teléfono no la deje correr, sin tarjeta de video, con poca memoria, si giras el celular, si no llega un archivo, y con el dedo. Que amanezca del color correcto y que el gato se deje acariciar | `pruebas/calle.mjs` | 71 bien |
 | Escoger, dibujar, pedir y regalar | `pruebas/pagina.mjs` | 30 bien |
-| La repisa, pública o privada, volver a tu pedido y el precio de las dibujadas | `pruebas/repisa.mjs` | 31 bien |
+| La repisa, pública o privada, volver a tu pedido y el precio de las dibujadas | `pruebas/repisa.mjs` | 32 bien |
 | Teclado y lector de pantalla | `pruebas/accesible.mjs` | 14 bien |
 | Sin internet, después de la primera visita | `pruebas/sin-red.mjs` | 16 bien |
 | Las historias para Instagram | `pruebas/historia.mjs` | 3 bien |

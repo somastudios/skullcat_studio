@@ -40,7 +40,8 @@ function ponLugar(t, q) {
   if (!l && !q.libre) li.setAttribute('aria-hidden', 'true')
   // donde va la tuya ya está su luz, nomás falta la lámpara
   Object.assign(q, { li, c: $('canvas', li), ve: false, luz: l ? suLuz(l) : q.libre ? (t.hay ? 0.4 : 0.85) : 0, color: 'naranja' })
-  q.x = q.c.getContext('2d', { alpha: false })
+  // no se dice que es opaca (`alpha: false`): el navegador deja de pintar lo de atrás, y con el lienzo 3D del gato hace esa cuenta de cabeza y le borra la punta
+  q.x = q.c.getContext('2d')
   if (l) {
     const d = L.descifra(l.c)
     if (d) q.color = suColor(d)
