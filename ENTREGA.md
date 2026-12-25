@@ -39,7 +39,7 @@ Con `?ejemplo` nada sale del navegador ni se cobra nada. Con `?intro` se vuelve 
 - **Apágala y amanece.** Tocas la lámpara, entra el sol por la ventana y la ves del color de su plástico. La que dibujaste tú también: su sombra se calcula ahí mismo y se dobla del piso a la pared.
 - **Un gato de cartulina** anda en todas las hojas. Su cabeza es el sello del estudio. Menea la cola, voltea, y jala el cable cuando le llega la luz. Si lo acaricias ronronea, y en Android el celular ronronea en la mano.
 - **La sombra de la apertura sigue ahí.** De rato en rato cruza la pared de cada hoja, detrás de la lámpara, y el gato de cartulina la ve pasar.
-- **Sin música.** Cada cosa que se prende truena como switch viejo, los tubos del letrero zumban, y ese zumbido acaba en ronroneo.
+- **Con sonido de entrada, y sin música.** La chispa espera el dedo, porque ningún navegador deja sonar una página que nadie ha tocado, y con ese toque todo suena. Quien no quiera lo quita ahí mismo o hasta abajo. Cada cosa que se prende truena como switch viejo, los tubos del letrero zumban, y ese zumbido acaba en ronroneo.
 - **Después de los créditos** se vuelve a la mesa del taller, y ahí tú mueves el foco hasta encontrar al gato en la sombra.
 - **La tuya.** Dibujas una línea sobre la hoja en blanco, da la vuelta, se imprime, y un pueblo de papel se prende a su alrededor.
 

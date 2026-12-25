@@ -60,18 +60,26 @@ const claro = (p) => p.evaluate(() => {
   return s / ((w / 4) * 8 * 255)
 })
 const enLaPagina = (p, ms = 9000) => p.waitForFunction(() => document.querySelector('#intro').hidden && !document.documentElement.classList.contains('intro') && demo.app.cuaderno.lista && !demo.app.cuaderno.naciendo, null, { timeout: ms }).then(() => true, () => false)
-// el video de mentiras dura lo mismo que el de verdad y está en un formato que este navegador sí lee
+// el video de mentiras dura lo mismo que el de verdad, también trae sonido y está en un formato que este navegador sí lee
 const body = readFileSync(new URL('./apertura-de-mentiras.webm', import.meta.url))
+const sirve = (r) => { // por pedazos, como cualquier servidor: si no, no se puede adelantar
+  const [, de, a] = /bytes=(\d+)-(\d*)/.exec(r.request().headers().range || 'bytes=0-')
+  const fin = a ? +a : body.length - 1
+  return r.fulfill({ status: 206, contentType: 'video/webm', headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${de}-${fin}/${body.length}` }, body: body.subarray(+de, fin + 1) })
+}
+const conPeli = (antes) => abre('/?ejemplo&intro', undefined, { conApertura: true, listo: false, antes: async (c) => (await antes?.(c), await c.route(/apertura\.mp4/, sirve)) })
+const corre = (p, ms = 8000) => p.waitForFunction(() => document.querySelector('#intro').classList.contains('corre'), null, { timeout: ms }).then(() => true, () => false)
+const pideDedo = (p) => p.waitForSelector('#prendela', { state: 'visible', timeout: 15000 }).then(() => true, () => false)
+const suena = (p) => p.evaluate(() => { const v = document.querySelector('#peli'); return { si: !v.muted && !v.paused, t: v.currentTime, dice: document.querySelector('#con-sonido').textContent, guardo: localStorage.getItem('sk-callado') } })
 async function apertura() {
-  const sirve = (r) => { // por pedazos, como cualquier servidor: si no, no se puede adelantar
-    const [, de, a] = /bytes=(\d+)-(\d*)/.exec(r.request().headers().range || 'bytes=0-')
-    const fin = a ? +a : body.length - 1
-    return r.fulfill({ status: 206, contentType: 'video/webm', headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${de}-${fin}/${body.length}` }, body: body.subarray(+de, fin + 1) })
-  }
-  const p = await abre('/?ejemplo&intro', undefined, { conApertura: true, listo: false, antes: (c) => c.route(/apertura\.mp4/, sirve) })
-  bien(await p.waitForFunction(() => document.querySelector('#intro').classList.contains('corre'), null, { timeout: 8000 }).then(() => true, () => false), 'la apertura corre sola')
+  const p = await conPeli()
+  bien(await pideDedo(p), 'la apertura trae sonido, así que la chispa espera el dedo')
   const [negro, encima] = [await claro(p), await p.waitForFunction(() => getComputedStyle(document.querySelector('header')).opacity === '0', null, { timeout: 3000 }).then(() => true, () => false)] // en desarrollo los estilos llegan tarde
-  bien(negro < 0.03 && encima, `y mientras corre, atrás todo está negro (${negro.toFixed(2)})`)
+  bien(negro < 0.03 && encima, `y mientras, atrás todo está negro (${negro.toFixed(2)})`)
+  await p.locator('#prendela').click()
+  const corrio = await corre(p)
+  const s = await suena(p)
+  bien(corrio && s.si && s.t < 1.5 && s.dice === 'Quitarle el sonido', `al tocarla corre con su sonido, desde el principio (${s.t.toFixed(2)} s)`)
   await p.evaluate(() => (document.querySelector('#peli').currentTime = 9.9))
   await espera(700)
   const e = await p.evaluate(() => { const v = document.querySelector('#peli').getBoundingClientRect(); const b = demo.app.cuaderno.base; const foco = (cx, k) => cx + 0.1025 * k; return { video: foco(v.x + v.width / 2, v.width), foto: b.x + b.w / 2 + 0.0577 * b.h, alto: v.height - b.h, y: v.y - b.y } })
@@ -83,6 +91,29 @@ async function apertura() {
   bien((await enLaPagina(p)) && (await claro(p)) > 0.12, 'y queda en la portada, prendida')
   await cierra(p)
 }
+/** Nadie toca la chispa, o alguien no quiere sonido. */
+async function aperturaCallada() {
+  const p = await conPeli()
+  bien((await corre(p, 20000)) && !(await suena(p)).si, 'si nadie toca la chispa, corre sola y callada')
+  await p.mouse.click(195, 300)
+  const s = await suena(p)
+  bien(s.si && s.dice === 'Quitarle el sonido', 'y al primer toque, donde sea, suena')
+  await p.locator('#con-sonido').click()
+  const q = await suena(p)
+  bien(!q.si && q.guardo === 'true' && q.dice === 'Ponerle sonido', 'quien se lo quita, se lo quita a toda la página')
+  await p.locator('#saltar').click()
+  await enLaPagina(p)
+  bien((await p.textContent('#sonido')) === 'Ponerle sonido', 'y hasta abajo dice cómo regresarlo')
+  await cierra(p)
+  const r = await conPeli((c) => c.addInitScript(() => localStorage.setItem('sk-callado', 'true')))
+  bien((await corre(r)) && !(await suena(r)).si && !(await r.locator('#prendela').isVisible()), 'a quien ya la había callado le corre luego luego, sin pedir nada')
+  await cierra(r)
+  const u = await conPeli()
+  await pideDedo(u)
+  await u.locator('#con-sonido').click()
+  bien((await corre(u)) && !(await suena(u)).si, 'si se lo quitan antes de empezar, corre callada')
+  await cierra(u)
+}
 /** El teléfono que no deja correr un video solo, y el que no sabe pedirlo por pedazos. */
 async function aperturaTerca() {
   const da = (r) => r.fulfill({ contentType: 'video/webm', body })
@@ -91,13 +122,16 @@ async function aperturaTerca() {
     HTMLMediaElement.prototype.play = function () { return navigator.userActivation.isActive ? play.call(this) : Promise.reject(new DOMException('no', 'NotAllowedError')) }
   }
   const p = await abre('/?ejemplo&intro', undefined, { conApertura: true, listo: false, antes: (c) => (c.addInitScript(seNiega), c.route(/apertura\.mp4/, da)) })
-  bien(await p.waitForSelector('#prendela', { state: 'visible', timeout: 15000 }).then(() => true, () => false), 'si el teléfono no deja que corra sola, la chispa pide que la toquen')
+  bien(await pideDedo(p), 'si el teléfono no la deja correr ni callada, la chispa pide que la toquen')
   bien((await claro(p)) < 0.05, 'y mientras, todo sigue a oscuras')
   await p.locator('#prendela').click({ timeout: 4000 }).catch(() => {})
   bien(await p.waitForFunction(() => document.querySelector('#intro').classList.contains('corre'), null, { timeout: 8000 }).then(() => true, () => false), 'al tocarla, corre')
   await cierra(p)
   const q = await abre('/?ejemplo&intro', undefined, { conApertura: true, listo: false, antes: (c) => c.route(/apertura\.mp4/, (r) => (r.request().resourceType() === 'media' ? r.fulfill({ status: 500, body: '' }) : da(r))) })
-  bien(await q.waitForFunction(() => document.querySelector('#intro').classList.contains('corre') && document.querySelector('#peli').src.startsWith('blob:'), null, { timeout: 15000 }).then(() => true, () => false), 'si el video no se abre directo, se baja completo y corre igual')
+  await pideDedo(q)
+  await q.waitForFunction(() => document.querySelector('#peli').src.startsWith('blob:'), null, { timeout: 15000 }).catch(() => {})
+  await q.locator('#prendela').click({ timeout: 4000 }).catch(() => {})
+  bien((await corre(q, 15000)) && (await q.evaluate(() => document.querySelector('#peli').src.startsWith('blob:'))), 'si el video no se abre directo, se baja completo y corre igual')
   await cierra(q)
 }
 
@@ -108,7 +142,7 @@ async function saltarColgada() {
   bien(await enLaPagina(p, 5000), '«Saltar» responde aunque el video no llegue nunca')
   await cierra(p)
   const q = await abre('/?ejemplo&intro', undefined, { conApertura: true, listo: false, antes: (c) => c.route(/apertura\.mp4/, () => {}) })
-  bien(await enLaPagina(q, 12000), 'y si nadie toca nada, entra solo a la página')
+  bien(await enLaPagina(q, 20000), 'y si nadie toca nada, entra solo a la página')
   await cierra(q)
   const r = await abre('/?ejemplo&intro', undefined, { conApertura: true, listo: false, antes: (c) => c.route(/apertura\.mp4/, (x) => x.abort()) })
   bien(await enLaPagina(r, 6000), 'un teléfono que no puede con el video entra directo')
@@ -528,7 +562,7 @@ async function cambiaDeIdea() {
 }
 
 const solo = process.argv[2]
-const casos = { apertura, amanecer, sinAmanecer, amanecerQuieto, cambiaDeIdea, regaloSinMotor, girarAMedias, apagadas, soloFotos, sinPortada, sinTarjeta, saltarColgada, aperturaTerca, buscaAlGato, gatito, dedo, gira, regresa, teclado, sinFotos, pierdeTarjeta }
+const casos = { apertura, aperturaCallada, amanecer, sinAmanecer, amanecerQuieto, cambiaDeIdea, regaloSinMotor, girarAMedias, apagadas, soloFotos, sinPortada, sinTarjeta, saltarColgada, aperturaTerca, buscaAlGato, gatito, dedo, gira, regresa, teclado, sinFotos, pierdeTarjeta }
 for (const [n, f] of Object.entries(casos)) if (!solo || solo === n) await f().catch((e) => bien(false, `${n}: ${e.message.split('\n')[0]}`))
 bien(!fallas.length, 'sin errores' + (fallas.length ? ': ' + fallas[0] : ''))
 await b.close()

@@ -4,6 +4,8 @@ Lo difícil de cambiar o lo que sorprendería sin contexto. La más nueva, arrib
 
 | Fecha | Decisión | Por qué | Qué perdió |
 |---|---|---|---|
+| 25 dic 2026 | La apertura lleva sonido de entrada, y por eso la chispa espera el dedo. Si nadie la toca en siete segundos corre sola, callada, y al primer toque suena | El sonido es la mitad de la apertura, y ningún navegador deja sonar una página que nadie ha tocado. Con ese toque suena desde el primer cuadro, y también lo de después | Arrancar sola y muda, con un botón para ponerle sonido que nadie veía |
+| 25 dic 2026 | Quitar el sonido es una sola decisión: vale para la apertura y para la página, y se recuerda | Quien lo quita no quiere que luego truene un switch | Un botón para cada cosa |
 | 25 dic 2026 | Lo que pase por encima del gato de luces no se declara opaco (`alpha: false`) | El navegador deja de pintar lo que queda detrás de algo opaco, y con un lienzo 3D atrás hace esa cuenta de cabeza: al subir la repisa le borraba la punta al cráneo. Se vio en Chromium sin tarjeta de video | Ahorrarse la mezcla de esos lienzos |
 | 25 dic 2026 | El primer Skullcat empieza con cinco luces, una por cada lámpara que de verdad ha sacado el estudio | Decir «soy la 6» solo vale si las cinco de antes existen | Las que había inventado el taller para que no se viera vacío |
 | 25 dic 2026 | Quien dibuja una lámpara decide si es pública o privada. En el taller nace privada; al pedirla se propone pública y se ve claro qué cambia | La pública sale en la repisa y, pagada, prende su luz. Lo que alguien dibujó para otra persona no tiene por qué verlo nadie | Que todo lo comprado saliera solo |

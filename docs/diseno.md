@@ -16,6 +16,7 @@ Dura 15 segundos y es un video. Acaba a oscuras, y a oscuras empieza la página:
 | 9.5 | La luz regresa a tirones. En cada prendida es otra lámpara en otro cuarto: la fonda, el baño, los discos y la recámara, y una sombra enorme del gato los va cruzando por atrás. La última es una ventana que da al valle: se prende la lámpara, se prende el pueblo cuadra por cuadra, y el gato ya está ahí sentado |
 | 15 | Se va la luz, sale una chispa, se prende la portada y dice SKULLCAT STUDIO letra por letra. Eso ya es la página |
 
+- **Suena desde el primer cuadro.** Ningún navegador deja sonar una página que nadie ha tocado, así que la chispa espera el dedo: «Toca la chispa, trae sonido». Si nadie la toca en siete segundos corre sola, callada, y al primer toque suena. Mientras espera, el video ya se va bajando.
 - **La luz nunca se mueve de lugar.** En los cuartos y en las hojas la lámpara cae en el mismo punto de la pantalla, porque es la misma cámara. `src/pagina/intro.js` pone esa parte del video justo encima de donde va la foto de la portada, en la pantalla de quien sea.
 - **Si algo falla, se va la luz.** Saltarla, que la red no alcance o que el teléfono no quiera correr el video terminan igual que la historia. No hay un camino que acabe en un corte.
 - **No hay música.** Todo lo que suena existe: el foco en la madera, un switch viejo por cada letra, los tubos que zumban. Al final el zumbido se vuelve ronroneo. Tuvo unos acordes y sonaban a comercial.

@@ -253,6 +253,9 @@ export const suena = {
     callado = si
     memoria.pon('callado', si)
     if (salida) salida.gain.setTargetAtTime(si ? 0 : 1, ctx.currentTime, 0.03)
+    dispatchEvent(new Event('sonido'))
   },
 }
 addEventListener('pointerdown', abre, { once: true, passive: true })
+// con el dedo, el permiso para sonar llega al levantarlo
+addEventListener('pointerup', () => ctx?.state === 'suspended' && ctx.resume(), { passive: true })
