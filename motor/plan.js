@@ -6,7 +6,7 @@
      4. soporte por dentro, donde no se nota
      5. contrapeso en la base si se ladea
    Nada de eso le quita un milímetro al dibujo. */
-import { ALTO_BASE, TOPES, alcance, cambiosDeColor, cuelloDe, elMayor, franjas, hoyoDe, loParada, radioBase, sanea, superficie, tope } from './lampara.js'
+import { ALTO_BASE, TAU, TOPES, alcance, cambiosDeColor, cuelloDe, elMayor, franjas, hoyoDe, loParada, radioBase, sanea, superficie, tope } from './lampara.js'
 
 /** Focos con los que se puede armar, del preferido al que cabe en cualquier lado. Editables en Ajustes. */
 export const FOCOS = [
@@ -188,21 +188,22 @@ function acomodaFoco(A, d, T, focos, uniones = []) {
   return { ...f, sube: mejorTira.y, centro: mejorTira.y + mide * 0.6, largo: mide, escala: (f.radio + f.holgura) / Math.max(3, mejorTira.r) }
 }
 
-/** En florero, por textura: cuánto plástico gasta y cuánto tarda contra una lisa ideal. Se midió laminando las cinco del estudio y cuatro
-    más con el perfil oficial de la Centauri 2 y PETG translúcido (OrcaSlicer 2.3.2, que es el mismo motor de ElegooSlicer). Las que más
-    tardan son las de muchas vueltecitas: la boquilla no alcanza a agarrar velocidad. */
-const GASTO = { lisa: [0.89, 1.13], gajo: [0.96, 1.22], costilla: [1.07, 1.54], tejida: [1.01, 1.75], olas: [0.96, 1.31], panal: [0.91, 1.14], rombo: [0.92, 1.14] }
+/** Cuánto alarga el camino cada textura: entre más hondos y más juntos los dientes, más. Se midió con los archivos que escribe gcode.js,
+    que gastan y tardan lo mismo que los del laminador de Elegoo. `m` es qué tan empinada va la onda en ese radio. */
+const ALARGA = { lisa: 0, costilla: 0.42, gajo: 0.42, olas: 0.4, tejida: 0.2, rombo: 0.11, panal: 0.05 }
+const camino = (d, r) => Math.sqrt(1 + (ALARGA[d.textura] ?? 0.4) * ((d.relieve * d.densidad) / 2 / Math.max(12, r)) ** 2)
 
-/** Lo que pesa la base ya impresa: su volumen por lo macizo que la deja el laminador (medido con las cinco, a dos paredes y 12 %). */
-function pesaBase(tipo, R, H, hoyo) {
-  const plato = (r, alto) => Math.PI * Math.max(0, r * r - hoyo * hoyo) * alto
-  const vaso = (r) => 2 * Math.PI * r * 2.4 * H + plato(r, 3)
-  const mm3 = { disco: plato(R, 5) * 0.41, patas: (plato(R * 0.9, 5) + 4500) * 0.53, cilindro: vaso(R * 0.95) * 0.7, bloque: vaso(R * 0.95) * 0.59, cono: vaso(R * 0.605) * 0.78 }[tipo]
-  return (mm3 / 1000) * 1.27
+/** Lo que pesa y tarda la base: su techo (seis capas macizas y lo demás al 15 %) y su pared de cinco líneas. Las patas son macizas y tan
+    delgadas que cada capa tiene que esperar a enfriarse. */
+function midaBase(tipo, R, H, hoyo) {
+  const gramos = (mm3) => (mm3 / 1000) * 1.19
+  const plato = (r, alto, macizo) => gramos(Math.PI * Math.max(0, r * r - hoyo * hoyo) * alto * macizo)
+  if (tipo === 'disco') return { gramos: plato(R, 5, 0.367), segundos: plato(R, 5, 0.367) * 103 }
+  if (tipo === 'patas') return { gramos: plato(R * 0.91, 5, 0.367) + 17, segundos: plato(R * 0.91, 5, 0.367) * 103 + 4200 }
+  const [r, techo] = tipo === 'cono' ? [R * 0.605, R * 0.56] : [R * 0.95, R * 0.95]
+  const g = (plato(techo, 3, 0.57) + gramos(TAU * (r - 1.2) * 2.4 * (H - 3))) * (tipo === 'bloque' ? 1.055 : 1)
+  return { gramos: g, segundos: Math.max(g * 91, (H / 0.2) * 12) }
 }
-
-/** Segundos por gramo de cada base, medidos con el perfil oficial de la Centauri 2. Las patas son puras vueltas chiquitas. */
-const TARDA_BASE = { disco: 102, patas: 192, cilindro: 95, bloque: 103, cono: 119 }
 
 /** El piso de la pantalla, seis capas: de ahí se agarra de la base.
     Si la pieza de abajo se imprime de cabeza, el piso quedaría en el aire: va aparte y se pega. */
@@ -215,7 +216,7 @@ function pisoDe(d, A, volteada) {
     area += Math.abs(A.pos[a] * A.pos[b + 2] - A.pos[b] * A.pos[a + 2]) / 2
   }
   const alto = 1.2
-  const gramos = Math.max(0, (area * alto) / 1000) * 1.27
+  const gramos = Math.max(0, (area * alto) / 1000) * 1.19
   return { hoyo, alto, aparte: volteada, gramos, segundos: gramos * 96 }
 }
 
@@ -230,14 +231,15 @@ export function planea(d, T = TOPES, focos = FOCOS) {
   const rayas = franjas(d)
   const alto = c.y1 - c.y0
   const una = partes.length === 1
-  const florero = una && !cambios && partes[0].m.o === 1 && partes[0].m.adentro <= 8 && partes[0].m.afuera <= 4 && !partes[0].m.islas && c.r[NV] > 12 && cuelloDe(d) === 0
+  // de varios colores también: el archivo lo escribimos nosotros (gcode.js), y cambiar de rollo a media vuelta no estorba
+  const florero = una && partes[0].m.o === 1 && partes[0].m.adentro <= 8 && partes[0].m.afuera <= 4 && !partes[0].m.islas && c.r[NV] > 7 && cuelloDe(d) === 0
   const pared = florero ? 0.8 : T.pared
   // en florero la línea mide siempre lo mismo de ancho: lo que gasta es el camino, no qué tan acostada va la pared
   const linea = florero ? pared : T.linea
   const rapidez = florero ? T.velocidadFlorero || 55 : T.velocidad || 75
   const pasadas = florero ? 1 : Math.round(T.pared / T.linea)
-  const textura = GASTO[d.textura]?.[0] || 1
-  const tarda = (GASTO[d.textura]?.[1] || 1.3) / textura
+  // de la línea que se pide a la que sale: es redonda de las orillas y la impresora tira un poco menos
+  const lleno = florero ? 0.885 : 0.95
   const avisos = []
 
   const piezas = partes.map(({ a, b, m }) => {
@@ -260,7 +262,8 @@ export function planea(d, T = TOPES, focos = FOCOS) {
       const ds = Math.hypot(c.r[j + 1] - c.r[j], c.y[j + 1] - c.y[j])
       const par = florero ? 1 : loParada(c.nr[j])
       const area = vuelta[j] * (par * (zb - za) + (1 - par) * ds)
-      volumen += area * pared * textura
+      const textura = camino(d, c.r[j])
+      volumen += area * pared * textura * lleno
       if (!dificil[j]) peor = Math.max(peor, vuelo[j])
       const pide = dificil[j] ? 0.12 : (T.linea * T.encima) / Math.max(0.01, vuelo[j])
       const h = T.capas.find((q) => q <= pide + 1e-9) || T.capas[T.capas.length - 1]
@@ -281,7 +284,7 @@ export function planea(d, T = TOPES, focos = FOCOS) {
       const n = 1 / h
       const v = Math.min(rapidez, (T.caudal || 9) / (linea * h))
       capas += n
-      segundos += Math.max((recorrido[q] * n * tarda) / v, n * (T.segundosPorCapa || 6)) + n * 0.7
+      segundos += Math.max((recorrido[q] * n * 1.17) / v, n * (T.segundosPorCapa || 12)) // el PETG pide doce segundos por capa para enfriarse
     }
     const soporte = m.adentro > 8 || m.afuera > 4 || m.islas > 0
     if (soporte) volumen *= 1.18
@@ -289,7 +292,7 @@ export function planea(d, T = TOPES, focos = FOCOS) {
     const entran = rayas.slice(1).map((f) => f.desde * alto - (y0 - c.y0)).filter((y) => y > 0.5 && y < y1 - y0 - 0.5)
     const dentro = entran.length
     // al lado sube una torrecita donde se limpia la boquilla, hasta el último cambio: 0.11 g y 11 s por milímetro
-    const torre = dentro ? (m.o === 1 ? Math.max(...entran) : y1 - y0 - Math.min(...entran)) : 0
+    const torre = dentro && !florero ? (m.o === 1 ? Math.max(...entran) : y1 - y0 - Math.min(...entran)) : 0
     segundos += dentro * (T.cambioColor || 95) + torre * 11
     const colores = [...new Set(rayas.filter((f) => f.hasta * alto > y0 - c.y0 + 0.5 && f.desde * alto < y1 - c.y0 - 0.5).map((f) => f.color))]
     return {
@@ -303,7 +306,7 @@ export function planea(d, T = TOPES, focos = FOCOS) {
       capa,
       capas: Math.round(capas),
       grados: (Math.atan(peor) * 180) / Math.PI,
-      gramos: (volumen / 1000) * (T.densidad || 1.27) + dentro * (T.purga || 1.4) + torre * 0.11,
+      gramos: (volumen / 1000) * (T.densidad || 1.25) + dentro * (T.purga || 0.5) + torre * 0.11,
       segundos: segundos * (soporte ? 1.2 : 1),
       colores,
     }
@@ -327,7 +330,8 @@ export function planea(d, T = TOPES, focos = FOCOS) {
   }
   const gPantalla = piezas.reduce((s, p) => s + p.gramos, 0) + 70 // con foco y socket
   const hPantalla = altoBase + mAltura / (mPantalla || 1)
-  const gBase = pesaBase(d.base, base, altoBase, hoyoDe(d))
+  const mBase = midaBase(d.base, base, altoBase, hoyoDe(d))
+  const gBase = mBase.gramos
   const apoyo = d.base === 'cono' ? base * 0.65 : base * 0.95
   const quiere = Math.tan((13 * Math.PI) / 180)
   const h = apoyo / quiere // el centro de peso puede estar hasta esta altura
@@ -349,7 +353,7 @@ export function planea(d, T = TOPES, focos = FOCOS) {
     piso: suelo,
     foco,
     cuello: cuelloDe(d),
-    base: { tipo: d.base, radio: base, alto: altoBase, contrapeso, gramos: gBase, segundos: gBase * TARDA_BASE[d.base] },
+    base: { tipo: d.base, radio: base, alto: altoBase, contrapeso, gramos: gBase, segundos: mBase.segundos },
     cambios,
     capas: piezas.reduce((s, p) => s + p.capas, 0),
     gramos: piezas.reduce((s, p) => s + p.gramos, 0) + uniones.length * 6 + (suelo?.aparte ? suelo.gramos : 0),

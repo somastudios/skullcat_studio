@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "pruebas": "node pruebas/motor.mjs && node pruebas/compas.mjs && node pruebas/panel.mjs && node --no-warnings pruebas/puente-facil.mjs && node herramientas/sql_lab.mjs supabase/migrations --pruebas pruebas/base.sql && node pruebas/respaldo.mjs && node --no-warnings pruebas/servidor.mjs",
+    "pruebas": "node herramientas/pruebas.mjs",
     "pruebas:navegador": "node pruebas/escenario.mjs && node pruebas/calle.mjs && node pruebas/sin-red.mjs && node pruebas/pagina.mjs && node pruebas/accesible.mjs && node pruebas/historia.mjs && node --no-warnings pruebas/nube.mjs && node pruebas/unmotor.mjs && node pruebas/shopify.mjs && node pruebas/repisa.mjs",
     "pruebas:completa": "node pruebas/completa.mjs",
     "pruebas:impresora": "node --no-warnings pruebas/puente.mjs",

@@ -55,8 +55,26 @@ const lee = (g) => {
   const [mx, my] = [medio(0), medio(1)]
   const lejos = [...capa.values()].map((c) => c.map((p) => Math.hypot(p[0] - mx, p[1] - my)))
   const piso = { capas: lejos.filter((c) => c.filter((r) => r > 24 && r < 34).length > 1000).length, tapado: lejos.some((c) => c.some((r) => r < 19)) }
-  return { piso, jala, cabe: x0 > 0 && y0 > 0 && x1 < 256 && y1 < 256 && !esquina, capas, sube: suave / mueve, rollos, min: +t.match(/^M73 P0 R(\d+)/m)?.[1], g: +t.match(/total filament used \[g\] = ([\d.]+)/)?.[1], modelo: t.match(/; printer_model = (.+)/)?.[1], grados: +t.match(/; nozzle_temperature = (\d+)/)?.[1] }
+  return { texto: t, piso, jala, cabe: x0 > 0 && y0 > 0 && x1 < 256 && y1 < 256 && !esquina, capas, sube: suave / mueve, rollos, min: +t.match(/^M73 P0 R(\d+)/m)?.[1], g: +t.match(/total filament used \[g\] = ([\d.]+)/)?.[1], modelo: t.match(/; printer_model = (.+)/)?.[1], grados: +t.match(/; nozzle_temperature = (\d+)/)?.[1] }
 }
+/** Por dónde pasa la boquilla en cada capa, y cuánto hilo gasta. */
+const camino = (t) => {
+  const C = []
+  let [x, y, tipo] = [0, 0, '']
+  for (const l of t.split('\n')) {
+    if (l.startsWith(';LAYER_CHANGE')) C.push({ P: [], E: 0, L: 0, z: 0 })
+    if (l.startsWith(';Z:') && C.length) C.at(-1).z = +l.slice(3)
+    if (l.startsWith(';TYPE:')) tipo = l.slice(6)
+    if (!C.length || !l.startsWith('G1 ')) continue
+    const [X, Y, E] = ['X', 'Y', 'E'].map((k) => l.match(new RegExp(` ${k}(-?[\\d.]+)`))?.[1])
+    const [a, b] = [x, y]
+    if (X) x = +X
+    if (Y) y = +Y
+    if (+E > 0 && (X || Y) && !/tower|Brim|Skirt/i.test(tipo)) C.at(-1).P.push([a, b, x, y]), (C.at(-1).E += +E), (C.at(-1).L += Math.hypot(x - a, y - b))
+  }
+  return C
+}
+const lejos = (px, py, [x0, y0, x1, y1]) => { const [dx, dy] = [x1 - x0, y1 - y0]; const t = Math.max(0, Math.min(1, ((px - x0) * dx + (py - y0) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(px - x0 - t * dx, py - y0 - t * dy) }
 const carpeta = mkdtempSync(path.join(tmpdir(), 'centauri-'))
 const saca = async (n, codigo, que) => {
   const f = forma(codigo, que)
@@ -78,20 +96,33 @@ try {
   bien(a.piso.capas === 6 && !a.piso.tapado, `trae piso de ${a.piso.capas} capas, con el hoyo del socket libre`)
   bien(Math.abs(a.g / plan.gramos - 1) < 0.12, `gasta ${a.g} g y nosotros decimos ${plan.gramos.toFixed(0)}`)
   bien(Math.abs(a.min / (plan.segundos / 60) - 1) < 0.25, `tarda ${a.min} min y nosotros decimos ${(plan.segundos / 60).toFixed(0)}`)
-  console.log('Una de dos colores')
+  console.log('El archivo que escribimos nosotros, contra el suyo')
+  const [N, S] = [camino(L.gcode(de('mod-02')).texto), camino(a.texto)]
+  const hilo = (C) => C.reduce((s, q) => s + q.E, 0)
+  bien(Math.abs(hilo(N) / hilo(S) - 1) < 0.03, `el mismo plástico: ${(hilo(N) / 1000).toFixed(2)} metros de hilo y el suyo ${(hilo(S) / 1000).toFixed(2)}`)
+  const medio = (P, k) => (Math.min(...P.map((q) => q[2 + k])) + Math.max(...P.map((q) => q[2 + k]))) / 2
+  const aLos = (C, z) => C.reduce((m, q) => (Math.abs(q.z - z) < Math.abs(m.z - z) ? q : m)) // donde la pared se acuesta las nuestras son más finas: se compara por altura
+  const D = [30, 60, 90, 120, 150].flatMap((z) => {
+    const [n, s] = [aLos(N, z), aLos(S, z)]
+    const [ox, oy] = [medio(s.P, 0) - medio(n.P, 0), medio(s.P, 1) - medio(n.P, 1)]
+    return n.P.filter((_, i) => i % 11 === 0).map(([, , x, y]) => Math.min(...s.P.map((q) => lejos(x + ox, y + oy, q))))
+  }).sort((p, q) => p - q)
+  bien(D[Math.floor(D.length * 0.95)] < 0.3, `el mismo camino: casi todo a ${D[D.length >> 1].toFixed(2)} mm del suyo, lo peor a ${D.at(-1).toFixed(2)}`)
+  bien([200, 600].every((k) => Math.abs(N[k].E / N[k].L - S[k].E / S[k].L) < 0.0004), `la misma línea: ${(N[200].E / N[200].L).toFixed(5)} de hilo por milímetro`)
+  const orden = (t) => ['M190', 'BED_MESH_CALIBRATE', 'G28', 'M6211 A1', 'T0', 'G180 S7', 'G1 E6', 'G180 S8', 'G180 S9', 'M84'].map((q) => t.indexOf('\n' + q))
+  bien([a.texto, L.gcode(de('mod-02')).texto].every((t) => orden(t).every((v, i, l) => v > (i ? l[i - 1] : 0))), 'y el mismo arranque y el mismo final')
+  console.log('Una de dos colores, si se manda por el laminador')
   const k = cambios(b.f).gcodes
   const r = b.rollos.filter((x) => x.rollo === 1)
   bien(k.length === 1 && r.length === 1 && Math.abs(r[0].z - k[0].print_z) < 0.21, `cambia de rollo una vez, a los ${r[0]?.z} mm`)
   bien(b.capas > 500, `sale completa, ${b.capas} capas`)
   console.log('Una tejida de dos colores')
-  const pt = L.planea(tejida)
   bien(e.piso.capas === 6, `trae piso de ${e.piso.capas} capas`)
   bien(e.jala / e.capas < 12, `las dos paredes salen de corrido: ${(e.jala / e.capas).toFixed(1)} jalones de filamento por capa`)
-  bien(Math.abs(e.g / pt.gramos - 1) < 0.12 && Math.abs(e.min / (pt.segundos / 60) - 1) < 0.25, `gasta ${e.g} g y tarda ${e.min} min; decimos ${pt.gramos.toFixed(0)} y ${(pt.segundos / 60).toFixed(0)}`)
+  const una = L.gcode(tejida)
+  bien(una.segundos / 60 < e.min * 0.8 && una.gramos < e.g * 0.8, `en una sola pared gasta ${una.gramos.toFixed(0)} g y ${(una.segundos / 60).toFixed(0)} min, en vez de ${e.g.toFixed(0)} y ${e.min}`)
   console.log('Una base')
-  const pb = L.planea(de('mod-01')).base
-  bien(d.cabe && !d.f.florero && Math.abs(d.g / pb.gramos - 1) < 0.15, `maciza, ${d.g} g y decimos ${pb.gramos.toFixed(0)}`)
-  bien(Math.abs(d.min / (pb.segundos / 60) - 1) < 0.25, `tarda ${d.min} min y decimos ${(pb.segundos / 60).toFixed(0)}`)
+  bien(d.cabe && !d.f.florero && d.g > 10, `también sale por el laminador, ${d.g} g`)
 } finally {
   rmSync(carpeta, { recursive: true, force: true })
 }

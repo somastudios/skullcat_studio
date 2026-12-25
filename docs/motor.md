@@ -27,6 +27,7 @@
 | `plan.js` | Cómo se imprime: `planea`, `resuelve`, `precio`, `cuesta` |
 | `partida.js` | Lo que le importa al negocio: gramos, minutos, costo y piezas |
 | `hoy.js` | `laDe(fecha)`: la lámpara de cada día. Sale de la fecha, no se guarda |
+| `gcode.js` | El archivo de la impresora, escrito directo: `directo` dice si se puede y `gcode` lo escribe |
 | `archivos.js` | STL, 3MF, zip y hoja de taller |
 | `prueba.js` | La pieza que calibra la impresora |
 
@@ -42,7 +43,9 @@
 
 ## Cuánto pesa y cuánto tarda
 
-Las pantallas van en florero: una sola pared de 0.8 mm que sube sin levantar la boquilla, a 55 mm por segundo, sobre un piso de seis capas. Las de dos colores llevan dos líneas de 0.6, una por afuera y otra por adentro, siempre a la misma distancia: si una se separa de la otra, el laminador rellena cada rendija y tarda el doble. `GASTO`, en `plan.js`, dice cuánto más plástico se lleva cada textura que una pared lisa. Se midió laminando de verdad, no con la fórmula del volumen: antes de eso la MOD 05 decía 196 g y pesa 97.
+Las pantallas van en florero: una sola pared de 0.8 mm que sube sin levantar la boquilla, a 55 mm por segundo, sobre un piso de seis capas. Las de varios colores también: el cambio de rollo cae a media vuelta, atrás. Se midió con los archivos de `gcode.js`, que gastan lo mismo que los del laminador de Elegoo y pasan a 0.04 mm de los suyos.
+
+Un laminador no sabe hacer en florero una de varios colores. Para él los STL llevan dos líneas, una por afuera y otra por adentro, siempre a la misma distancia: si una se separa de la otra, rellena cada rendija y tarda el doble. `ALARGA`, en `plan.js`, dice cuánto alarga el camino cada textura. Se midió con los archivos de verdad, no con la fórmula del volumen: antes de eso la MOD 05 decía 196 g y pesa 118.
 
 ## Cómo se agarra de la base
 
@@ -67,6 +70,7 @@ Desde el panel, en Filamento. El código guarda el número del color, no su nomb
 | Comando | Qué revisa |
 |---|---|
 | `node pruebas/motor.mjs` | 330 trazos raros y 18 como los que hace un dedo: que se parezcan a lo dibujado, que el foco quepa y se pueda meter, códigos, piezas cerradas, precios y la de hoy. 5 segundos |
+| `node pruebas/gcode.mjs` | El archivo de la impresora: que no se salga, que no tire de más, que el hoyo quede libre y que arranque como dice Elegoo |
 | `node pruebas/laminar.mjs 30 0 96` | 30 lámparas por PrusaSlicer. Cambia el 0 para seguir con otras |
 | `node pruebas/centauri.mjs` | Lo que se le manda a la Centauri 2, con los perfiles oficiales de Elegoo: gramos, minutos y cambios de rollo |
 | `node herramientas/muestrario.mjs dias.png 1 32 dias` | Las lámparas de los próximos 32 días |

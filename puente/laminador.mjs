@@ -36,7 +36,7 @@ export function forma(codigo, nombre) {
   if (!p) throw new Error(`Esta lámpara no tiene «${nombre}».`)
   // de abajo hacia arriba como se imprime, no como queda parada: una pieza volteada empieza por su franja de arriba
   const partes = [...p.partes].sort((a, b) => piso(a.malla) - piso(b.malla))
-  return { mallas: partes.map((q) => q.malla), colores: [...new Set(partes.map((q) => q.color))], partes, florero: plan.modo === 'florero', soporte: p.plan.soporte, relleno: 0, capas: 0 }
+  return { mallas: partes.map((q) => q.malla), colores: [...new Set(partes.map((q) => q.color))], partes, florero: plan.modo === 'florero' && partes.length === 1, soporte: p.plan.soporte, relleno: 0, capas: 0 }
 }
 
 /** Lamina y regresa el gcode. */

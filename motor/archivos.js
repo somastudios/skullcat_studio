@@ -101,8 +101,9 @@ function cuerpo(d, plan, k, { fina = true, corte = null } = {}) {
     return cose(A, nu, false)
   }
   // la pared de adentro lleva la misma textura: así miden parejo dos líneas y no quedan huequitos que rellenar, que tardan el doble
-  const dentro = superficie(d, { nu, nv, relieve: true, hunde: plan.pared })
-  const orilla = superficie(d, { nu, nv, relieve: true, hunde: plan.pared, plano: true })
+  const grueso = Math.max(plan.pared, 1.2) // un laminador no sabe hacer de varios colores una sola línea: para él siempre van dos
+  const dentro = superficie(d, { nu, nv, relieve: true, hunde: grueso })
+  const orilla = superficie(d, { nu, nv, relieve: true, hunde: grueso, plano: true })
   const c = fuera.silueta
   const A = []
   for (let j = j0; j <= j1; j++) A.push(anillo(fuera, j, nu))
