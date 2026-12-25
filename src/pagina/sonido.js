@@ -9,6 +9,7 @@ let lapiz
 let motor
 let rodando
 let tubos
+let ronroneo
 let callado = memoria.lee('callado', false)
 
 function abre() {
@@ -40,6 +41,7 @@ function abre() {
   lapiz.gain.value = 0
   f.connect(filtro).connect(lapiz).connect(salida)
   f.start()
+  setTimeout(traeRonroneo, 1200)
   return ctx
 }
 
@@ -73,6 +75,8 @@ function soplo({ hz = 1200, q = 0.6, g = 0.08, dura = 0.25, t = 0, sube = 1, ata
   f.start(t0, Math.random())
   f.stop(t0 + dura + 0.02)
 }
+
+const traeRonroneo = () => (ronroneo ??= fetch('./sonido/ronroneo.mp3').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((b) => ctx.decodeAudioData(b)).catch(() => (ronroneo = null)))
 
 /** Un golpe de fierro contra fierro, como switch viejo. */
 function fierro(t, g, x) {
@@ -147,7 +151,7 @@ export const suena = {
     }
     tubos.a.gain.setTargetAtTime(0.0022 * n, ctx.currentTime, 0.03)
   },
-  /** El zumbido se apaga y lo que queda es el gato: pulsos cortos, unos 26 por segundo, más graves cuando saca el aire. */
+  /** El zumbido se apaga y lo que queda es el gato. El ronroneo es un archivo (blender/apertura/suena.py): hecho aquí con tonos sonaba a robot. */
   ronronea(seg = 2.4) {
     if (tubos) {
       tubos.a.gain.setTargetAtTime(0, ctx.currentTime, 0.3)
@@ -155,35 +159,20 @@ export const suena = {
       tubos = null
     }
     if (ctx?.state !== 'running') return
-    const t0 = ctx.currentTime + 0.05
-    const f = ctx.createBiquadFilter()
-    const a = ctx.createGain()
-    f.type = 'lowpass'
-    f.frequency.value = 900
-    a.gain.value = 0
-    f.connect(a).connect(salida)
-    const fuentes = [88, 176, 292, 455].map((hz, i) => {
-      const o = ctx.createOscillator()
-      const g = ctx.createGain()
-      o.frequency.value = hz
-      g.gain.value = [1, 0.95, 0.8, 0.5][i]
-      o.connect(g).connect(f)
-      return o
+    traeRonroneo().then((b) => {
+      if (!b) return
+      const f = ctx.createBufferSource()
+      const a = ctx.createGain()
+      const t = ctx.currentTime + 0.02
+      f.buffer = b
+      f.playbackRate.value = 0.95 + Math.random() * 0.1 // cada vez un pedazo distinto
+      a.gain.setValueAtTime(0, t)
+      a.gain.linearRampToValueAtTime(0.62, t + 0.22)
+      a.gain.setValueAtTime(0.62, t + seg - 0.5)
+      a.gain.linearRampToValueAtTime(0, t + seg)
+      f.connect(a).connect(salida)
+      f.start(t, Math.random() * Math.max(0, b.duration - seg - 0.4), seg + 0.1)
     })
-    const aire = ctx.createBufferSource()
-    aire.buffer = ruido
-    aire.loop = true
-    aire.connect(f)
-    for (let t = 0; t < seg;) {
-      const c = (t + 0.05) % 1.52
-      const saca = c < 0.86
-      const k = saca ? Math.sin((Math.PI * c) / 0.86) ** 0.45 : c > 0.93 ? 0.55 * Math.sin((Math.PI * (c - 0.93)) / 0.59) ** 0.45 : 0
-      a.gain.setValueAtTime(0.0001, t0 + t)
-      a.gain.linearRampToValueAtTime(0.0001 + 0.12 * k * (0.85 + Math.random() * 0.3) * tope(t / 0.4, 0, 1) * tope((seg - t) / 0.5, 0, 1), t0 + t + 0.003)
-      a.gain.exponentialRampToValueAtTime(0.0002, t0 + t + 0.032)
-      t += (saca ? 0.0382 : 0.0411) * (0.97 + Math.random() * 0.06)
-    }
-    for (const x of [aire, ...fuentes]) (x.start(t0), x.stop(t0 + seg + 0.1))
   },
   /** Se va la luz: truena y se apaga. */
   truena() {

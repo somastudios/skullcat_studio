@@ -6,6 +6,7 @@
    De una hoja a otra se va por el cable: la luz sale de la lámpara, pasa por el hocico del gato, se va por enfrente y entra por ese mismo lugar
    a la hoja que sigue. Mientras jalas con el dedo la luz se va bajando; pasando de cierto punto ya se va sola. Nada de esto es video: son fotos
    quietas y una cuenta, así que corre igual en cualquier teléfono. */
+import { GATOS } from './gatos.js'
 import { CABLES } from './cables.js'
 import { CAMARA, enFoto } from './camara.js'
 import { DIA, RAMPAS, SOMBRA, papelDe, plastico, renglon } from './tinte.js'
@@ -74,6 +75,8 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
   let salio = false // ya fue a otra hoja: ya sabe cómo
   let mimo = 0 // cuánto falta para que se le pase el gusto
   let vaiven = 0
+  // El gato se mueve a doce por segundo, como la sombra de la apertura. Está, menea la cola, y de rato en rato jala el cable
+  const gato = { k: 0, t: 0, jala: 0, falta: 5 }
 
   // ── Colores: de cada hoja, el de su lámpara y el que le deja al papel. Y de paso los que se están yendo ──
   const pixeles = new Uint8Array(256 * 4 * FILAS)
@@ -160,6 +163,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     if (orden.some((k) => fotos.has(HOJAS[k]) && !tiene(HOJAS[k]))) return // de a una: la que sigue no compite con las demás
     const falta = orden.find((k) => !tiene(HOJAS[k]) && yaToca(HOJAS[k]))
     if (falta !== undefined) return void trae(HOJAS[falta], Math.abs(falta - i) < 2 ? 'auto' : 'low')
+    if (!quieto && !poca) for (const k of orden.slice(0, 3)) if (GATOS[lado][HOJAS[k]] && !fotos.has(HOJAS[k] + '.gato') && yaToca(HOJAS[k] + '.gato')) return void trae(HOJAS[k] + '.gato', 'low')
     if (!quieto && !poca) for (const k of orden) if (!fotos.has(HOJAS[k] + '.fondo') && yaToca(HOJAS[k] + '.fondo')) return void trae(HOJAS[k] + '.fondo', 'low')
     if (CON_DIA[i] && !fotos.has(CON_DIA[i] + '.dia') && yaToca(CON_DIA[i] + '.dia')) trae(CON_DIA[i] + '.dia', 'low')
   }
@@ -210,6 +214,8 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
   let onda = null
   const vivo = () => cambio || quiere !== aqui || mimo > 0 || Math.abs(dedo - jalon) > 1e-3 || lupa.p !== lupa.meta || luces.some((l) => l.v !== l.meta) || onda || nacer >= 0 && nacer !== null || (pueblo && pueblo.p !== pueblo.meta) || (dia && (dia.imprime || dia.cielo !== dia.meta)) || Math.abs(mira.mx - mira.x) + Math.abs(mira.my - mira.y) > 1e-4
 
+  const jalaCable = () => Object.assign(gato, { k: GATOS[lado].portada?.quieto || 0, t: 0, jala: 1, falta: 5 + Math.random() * 5 })
+
   function avanza(dt) {
     hora += dt
     const s = 1 - Math.exp(-dt * 16)
@@ -219,6 +225,16 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     salio ||= Boolean(cambio)
     mimo = Math.max(0, mimo - dt)
     vaiven += dt * (1.9 + 5.5 * Math.min(1, mimo))
+    gato.t += dt * (mimo > 0 ? 15 : 12)
+    gato.falta -= dt
+    for (; gato.t >= 1; gato.t--) {
+      const G = GATOS[lado][HOJAS[cambio && cambio.t > CRUZA[0] ? cambio.a : aqui]] || { quieto: 20, n: 32 }
+      gato.k++
+      if (gato.jala ? gato.k >= G.n : gato.k >= G.quieto) {
+        gato.k = !gato.jala && gato.falta < 0 ? ((gato.jala = 1), G.quieto) : ((gato.jala = 0), 0)
+        if (gato.jala) gato.falta = 5 + Math.random() * 5
+      }
+    }
     if (!cambio && quiere !== aqui) {
       if (quieto) {
         if (tiene(HOJAS[quiere])) aqui = quiere
@@ -231,6 +247,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
       const prisa = quiere !== c.a ? 1.8 : 1
       let t = c.t + dt * prisa
       if (!listo) t = Math.min(t, CRUZA[0]) // sin su foto, la luz espera a oscuras en la orilla
+      if (c.t < ENTRA[0] && t >= ENTRA[0]) jalaCable() // da el tirón cuando le pasa la luz por el hocico
       if (c.t < ENTRA[1] && t >= ENTRA[1]) {
         aqui = c.a
         luces[aqui].v = 0
@@ -308,7 +325,14 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     const camino = (i) => CABLES[lado][HOJAS[i]] || CABLES[lado].portada
     // el foco respira tantito
     const late = quieto ? 1 : 1 + 0.012 * Math.sin(hora * 7.3) * Math.sin(hora * 2.1) + 0.006 * Math.sin(hora * 23)
-    const rabo = (i) => (quieto || !camino(i).cola ? [0, 0, 1, 0] : [...camino(i).cola, 0.055, 0.0085 * (1 + 0.5 * Math.min(1, mimo)) * Math.sin(vaiven + i) * (0.6 + 0.4 * Math.sin(hora * 0.7))])
+    const suGato = (i) => (!quieto && GATOS[lado][HOJAS[i]] && !(i === 6 && pueblo?.p > 0) ? tiene(HOJAS[i] + '.gato') : null)
+    const pose = (i) => {
+      const G = GATOS[lado][HOJAS[i]]
+      const k = Math.min(gato.k, G ? G.n - 1 : 0)
+      return suGato(i) ? [k % G.cols, Math.floor(k / G.cols), G.cols, G.filas] : [0, 0, 0, 0]
+    }
+    const caja = (i) => GATOS[lado][HOJAS[i]]?.caja || [0, 0, 1, 1]
+    const rabo = (i) => (quieto || suGato(i) || !camino(i).cola ? [0, 0, 1, 0] : [...camino(i).cola, 0.055, 0.0085 * (1 + 0.5 * Math.min(1, mimo)) * Math.sin(vaiven + i) * (0.6 + 0.4 * Math.sin(hora * 0.7))])
     let va = luces[de].v
     let luz = luces[a].v
     if (c) {
@@ -322,15 +346,15 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     }
     const u = {
       uPantalla: [canvas.width, canvas.height], uEncaja: [sitio.x * dpr, sitio.y * dpr, sitio.w * dpr, sitio.h * dpr], uHora: hora % 97, uSombra: sombra, uFilo: 0.05,
-      uFilas0: fila(de), uFilas1: fila(a), uPrende: [va * late, luz * late], uLuna: noche, uMezcla: mezcla, uOnda: [0, 0], uHondo: [HONDO[de], HONDO[a]], uTalla: talla(lado), uSol: [...camino(de).foco, ...camino(a).foco], uRabo0: rabo(de), uRabo1: rabo(a),
+      uFilas0: fila(de), uFilas1: fila(a), uPrende: [va * late, luz * late], uLuna: noche, uMezcla: mezcla, uOnda: [0, 0], uHondo: [HONDO[de], HONDO[a]], uTalla: talla(lado), uSol: [...camino(de).foco, ...camino(a).foco], uRabo0: rabo(de), uRabo1: rabo(a), uCaja0: caja(de), uCaja1: caja(a), uPose0: pose(de), uPose1: pose(a),
       uCola: cola, uPulso: 0, uAsoma: [0, 0], uDia: [0, 0, 0], uOro: [1, 1, 0], uLetrero: 0,
     }
-    const tex = { uRampa: rampas, uFoto0: tiene(nombre(de)), uFoto1: c ? tiene(nombre(a)) : null }
+    const tex = { uRampa: rampas, uFoto0: tiene(nombre(de)), uFoto1: c ? tiene(nombre(a)) : null, uGato0: suGato(de), uGato1: suGato(a) }
     let letras = 0
     if (nacer >= 0 && nacer !== null && !c && tiene('portada.sin')) {
       letras = letrero(nacer)
       Object.assign(tex, { uFoto0: tiene('portada.sin'), uFoto1: tiene('portada'), uNiveles: niveles })
-      Object.assign(u, { uLetrero: 1, uFilas1: u.uFilas0, uPrende: [va * late, va * late], uRabo1: u.uRabo0 })
+      Object.assign(u, { uLetrero: 1, uFilas1: u.uFilas0, uPrende: [va * late, va * late], uRabo1: u.uRabo0, uCaja1: u.uCaja0, uPose1: u.uPose0 }), (tex.uGato1 = tex.uGato0)
     }
     if (!tex.uFoto0) u.uMezcla = 1
     if (c && !tex.uFoto1) u.uMezcla = 0
@@ -568,6 +592,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     /** Lo acariciaron: mueve la cola con más ganas un rato. */
     mima(seg = 2) {
       mimo = seg
+      jalaCable()
       toca()
     },
     /** Para saber cómo va. */

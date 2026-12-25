@@ -14,7 +14,7 @@ import cv2, numpy as np
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0] = [os.path.join(RAIZ, 'blender')]
 import revelado as rv
 
-ap = argparse.ArgumentParser(); ap.add_argument('que', choices=['fotos', 'cables', 'compartir']); ap.add_argument('--lado', default='alta'); ap.add_argument('--solo'); ap.add_argument('--de', default=os.path.join(RAIZ, 'blender', 'datos', 'hojas'))
+ap = argparse.ArgumentParser(); ap.add_argument('que', choices=['fotos', 'cables', 'compartir', 'gatos']); ap.add_argument('--lado', default='alta'); ap.add_argument('--solo'); ap.add_argument('--de', default=os.path.join(RAIZ, 'blender', 'datos', 'hojas'))
 A = ap.parse_args(); SALE = os.path.join(RAIZ, 'public', 'cuaderno', A.lado); os.makedirs(SALE, exist_ok=True)
 COLOR = dict(portada='naranja', faro='rosa', globos='purpura', fondo='azul', volcan='naranja', azotea='blanco', blanca='blanco', pueblo='blanco', caja='naranja')
 HONDO = dict(faro=.6, globos=.95, fondo=.35, volcan=.3, azotea=.12) # qué tan transparente es cada una. Los mismos números de HONDO en src/cuaderno/index.js
@@ -65,6 +65,19 @@ if A.que == 'fotos':
 elif A.que == 'cables':
     D = {l: {os.path.basename(f)[:-5]: json.load(open(f)) for f in sorted(glob.glob(os.path.join(A.de, l, '*.json')))} for l in ('alta', 'ancha')}
     open(os.path.join(RAIZ, 'src', 'cuaderno', 'cables.js'), 'w').write('/* Por dónde pasa el cable en la foto de cada hoja, de la lámpara a donde se sale. Sale de Blender (herramientas/empaca.py cables): aquí no se\n   toca a mano. `boca`: en qué parte del cable está el hocico del gato. `foco` y `cola`: dónde quedaron en la foto. Todo de 0 a 1. */\nexport const CABLES = ' + json.dumps(D, separators=(',', ':')) + '\n'); print({l: list(d) for l, d in D.items()})
+elif A.que == 'gatos':
+    # Las posturas del gato (blender/anima.py) en una sola foto por hoja, en cuadrícula. De cada una solo se toma lo que se mueve: lo demás es la foto de siempre, y así no tiembla
+    F = os.path.join(RAIZ, 'src', 'cuaderno', 'gatos.js'); D = json.loads(open(F).read().split('export const GATOS = ')[1]) if os.path.exists(F) else {'alta': {}, 'ancha': {}}; ESCALA, COLS = .85, 8
+    for f in sorted(glob.glob(os.path.join(A.de, 'gatos-' + A.lado, '*.gato.json'))):
+        n = os.path.basename(f)[:-10]; J = json.load(open(f)); x, y, w, h = J['caja']; K = [os.path.join(os.path.dirname(f), f'{n}.g{k:02d}.npy') for k in range(J['n'])]
+        if (A.solo and n not in A.solo.split(',')) or not all(map(os.path.exists, K)): continue
+        todo = lee(n); base = todo[y:y+h, x:x+w]; brilla = florece(todo)[y:y+h, x:x+w] - base; G = np.stack([np.load(k).astype(np.float32) for k in K]); vista = lambda a: rv.t_de((a * [1, 1, rv.LUNA_G]).sum(-1).astype(np.float32))
+        dif = np.max([cv2.GaussianBlur(np.abs(vista(g) - vista(base)), (0, 0), 1.6) for g in G], 0); m = cv2.GaussianBlur(cv2.dilate((dif > .045).astype(np.float32), np.ones((15, 15), np.uint8)), (0, 0), 4)
+        r = 12; orilla = np.minimum(np.minimum(np.arange(w), np.arange(w)[::-1])[None] / r, np.minimum(np.arange(h), np.arange(h)[::-1])[:, None] / r).clip(0, 1); m = (m * orilla)[..., None]
+        W, H = int(w * ESCALA) // 2 * 2, int(h * ESCALA) // 2 * 2; C = [cv2.resize(base + (g - base) * m + brilla, (W, H), interpolation=cv2.INTER_AREA) for g in G]; filas = -(-len(C) // COLS); C += [C[0]] * (COLS * filas - len(C))
+        a = np.concatenate([np.concatenate(C[i * COLS:(i + 1) * COLS], 1) for i in range(filas)], 0); D[A.lado][n] = dict(caja=[round(x / J['de'][0], 5), round(y / J['de'][1], 5), round(w / J['de'][0], 5), round(h / J['de'][1], 5)], cols=COLS, filas=filas, n=J['n'], quieto=J['quieto'])
+        print(A.lado, n, a.shape[1], a.shape[0], webp(os.path.join(SALE, n + '.gato.webp'), ocho(tres(a, foco=False)), 74), 'KB', flush=True)
+    open(F, 'w').write('/* Dónde va el gato en la foto de cada hoja y cuántas posturas trae. Sale de herramientas/empaca.py gatos: aquí no se toca a mano. */\nexport const GATOS = ' + json.dumps(D, separators=(',', ':')) + '\n')
 elif A.que == 'compartir':
     A.lado = 'ancha'
     def corta(a, color, sale, luna=.12):

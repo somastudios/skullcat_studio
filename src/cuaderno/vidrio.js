@@ -15,8 +15,8 @@ in vec2 aP; void main() { gl_Position = vec4(aP, 0., 1.); }`
 const FRAG = `#version 300 es
 precision highp float;
 out vec4 sale;
-uniform sampler2D uFoto0, uFoto1, uFondo0, uFondo1, uClaro, uRampa, uNiveles;
-uniform vec4 uEncaja, uFilas0, uFilas1, uSol, uRabo0, uRabo1;
+uniform sampler2D uFoto0, uFoto1, uFondo0, uFondo1, uClaro, uRampa, uNiveles, uGato0, uGato1;
+uniform vec4 uCaja0, uCaja1, uPose0, uPose1, uEncaja, uFilas0, uFilas1, uSol, uRabo0, uRabo1;
 uniform vec3 uCola[${COLA}], uDia, uOro;
 uniform vec2 uPantalla, uPrende, uOnda, uAsoma, uHondo;
 uniform float uTalla, uMezcla, uLuna, uPulso, uHora, uFilo, uSombra, uLetrero;
@@ -30,6 +30,12 @@ vec3 foto(sampler2D s, vec2 p, float filo) {
   if (filo > 0.) T = clamp(T + (T * 4. - texture(s, vec2(p.x + t.x, y)).r - texture(s, vec2(p.x - t.x, y)).r - texture(s, vec2(p.x, min(y + t.y, DT - t.y))).r - texture(s, vec2(p.x, y - t.y)).r) * filo, 0., 1.);
   float q = clamp(DT + p.y * .5 * DT, DT + t.y, 1. - t.y), x = clamp(p.x * .5, t.x, .5 - t.x);
   return vec3(T, texture(s, vec2(x, q)).r, texture(s, vec2(x + .5, q)).r);
+}
+// el gato va en otra foto, con todas sus posturas en cuadrícula: aquí se pone la que toca en su lugar
+vec3 conGato(vec3 e, sampler2D g, vec2 p, vec4 caja, vec4 pose) {
+  vec2 q = (p - caja.xy) / caja.zw, o = min(q, 1. - q);
+  if (pose.z < 1. || o.x < 0. || o.y < 0.) return e;
+  return mix(e, foto(g, (pose.xy + clamp(q, .006, .994)) / pose.zw, uFilo), smoothstep(0., .02, min(o.x, o.y)));
 }
 float luzDe(float T) { float q = pow(min(T, .9995), ${(1 / P).toFixed(5)}); return ${S.toFixed(4)} * q / (1. - q); }
 float vista(float l) { return pow(l / (l + ${S.toFixed(4)}), ${P.toFixed(4)}); }
@@ -81,11 +87,11 @@ void main() {
   vec3 c = vec3(0.); float papel = 0., m = uMezcla;
   if (uLetrero > 0.) m = texture(uNiveles, p).r; // el letrero se prende letra por letra: cada pedazo de la foto trae cuánto lleva
   if (m < 1.) {
-    vec2 q = rabo(mira ? asoma(uFondo0, p) : p, uRabo0); vec3 e = foto(uFoto0, q, uFilo);
+    vec2 q = rabo(mira ? asoma(uFondo0, p) : p, uRabo0); vec3 e = conGato(foto(uFoto0, q, uFilo), uGato0, q, uCaja0, uPose0);
     c = revela(e, uFilas0, uPrende.x, uOnda.x, uSol.xy, p, uHondo.x) * (1. - m); papel = e.z * luzDe(e.x) * (1. - m);
   }
   if (m > 0.) {
-    vec2 q = rabo(mira ? asoma(uFondo1, p) : p, uRabo1); vec3 e = foto(uFoto1, q, uFilo);
+    vec2 q = rabo(mira ? asoma(uFondo1, p) : p, uRabo1); vec3 e = conGato(foto(uFoto1, q, uFilo), uGato1, q, uCaja1, uPose1);
     c += revela(e, uFilas1, uPrende.y, uOnda.y, uSol.zw, p, uHondo.y) * m; papel += e.z * luzDe(e.x) * m;
   }
   // la luz que va por el cable: un hilo al rojo blanco, y lo que le alcanza a dar al papel de junto
@@ -131,7 +137,7 @@ export function vidrio(canvas, { manual = false } = {}) {
     }
     return { p, u }
   }
-  const FIJAS = ['uFoto0', 'uFoto1', 'uFondo0', 'uFondo1', 'uClaro', 'uRampa', 'uNiveles']
+  const FIJAS = ['uFoto0', 'uFoto1', 'uFondo0', 'uFondo1', 'uClaro', 'uRampa', 'uNiveles', 'uGato0', 'uGato1']
   let G
   let M
   let marco
