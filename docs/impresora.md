@@ -37,9 +37,11 @@ Una lámpara pasa horas prendida. El PLA se ablanda cerca de los 60 °C; el PETG
 
 ## Cómo se le manda un trabajo
 
-El protocolo está documentado para la **Centauri Carbon 2**. Hay proyectos que ya lo usan con la Centauri 2, pero no está confirmado por Elegoo. El adaptador lo comprueba al conectarse y, si no responde así, cae al plan B.
+Es el protocolo del programa oficial de Elegoo, [`elegoo-link`](https://github.com/ELEGOO-3D/elegoo-link) (versión 1.3.6, licencia Apache 2.0), leído el 25 de diciembre de 2026. Ahí la Centauri 2 es del mismo tipo que la Carbon 2 (`ELEGOO_FDM_CC2`). Con la máquina enfrente todavía no se ha probado: el puente lo comprueba al conectarse y, si no responde así, cae al plan B.
 
 - **Conexión:** la impresora trae su propio servidor MQTT 3.1.1 en el puerto 1883. Usuario `elegoo`, contraseña el código de acceso que sale en su pantalla de red. Hay que activar el modo de red local.
+- **Encontrarla:** se avisa por UDP a toda la red, puerto 52700, con `{"id":0,"method":7000}`. Contesta con su nombre, su modelo, su serie, si pide código y si está en «Solo LAN».
+- **Desde el navegador no se puede:** no abre WebSocket. Por eso existe el puente, que sí puede correr en la computadora del estudio.
 - **Temas:** registrarse en `elegoo/<serie>/api_register`; escuchar `elegoo/<serie>/<id>/register_response`, `elegoo/<serie>/api_status` y `elegoo/<serie>/<cliente>/api_response`; pedir en `elegoo/<serie>/<cliente>/api_request`. El cliente es `1_PC_` más cuatro dígitos.
 - **Latido:** `{"type":"PING"}` cada 10 s. Si se cae la conexión hay que registrarse de nuevo. Acepta pocos clientes a la vez: usa uno solo.
 - **Subir el archivo:** `PUT http://<ip>/upload` en pedazos de 1 MB, con `Content-Range: bytes <desde>-<hasta>/<total>`, `X-File-Name`, `X-File-MD5` y `X-Token`.
@@ -47,9 +49,11 @@ El protocolo está documentado para la **Centauri Carbon 2**. Hay proyectos que 
 - **Otros métodos:** `1001` datos del equipo, `1002` estado, `1021` pausa, `1022` detener (no tiene regreso), `2005` qué rollos trae el CANVAS. Reanudar no funciona por la red: se hace en la pantalla.
 - **El CANVAS dice** marca, tipo y color de cada rollo, pero **no cuánto queda**. El inventario se lleva restando gramos y con un botón para corregirlo.
 
-**Plan B:** el CRM entrega el archivo ya laminado para USB, y el 3MF para abrirlo en ElegooSlicer.
+**Plan B:** el panel entrega el archivo listo para la USB, y también el STL y el 3MF para abrirlos en ElegooSlicer.
 
-**Laminar:** ElegooSlicer acepta `--load-settings`, `--load-filaments`, `--slice` y `--export-3mf`, igual que OrcaSlicer. `puente/perfiles.mjs` toma estos tres de su carpeta de instalación y los junta en un archivo cada uno:
+**Escribir el archivo:** lo hacemos nosotros, en `motor/gcode.js`, sin laminador. El arranque, el final y el cambio de rollo son los oficiales de Elegoo (perfil de la Centauri 2 del 16 de enero de 2026). Contra su laminador, la MOD 02 da 35.23 m de filamento y el suyo 35.31, por el mismo camino. La de dos colores va en una sola pared y cambia de rollo a media vuelta, por atrás: tarda 3 h 44 min en lugar de casi 8.
+
+**Laminar**, solo las que van en varias piezas: ElegooSlicer acepta `--load-settings`, `--load-filaments`, `--slice` y `--export-3mf`, igual que OrcaSlicer. `puente/perfiles.mjs` toma estos tres de su carpeta de instalación y los junta en un archivo cada uno:
 
 | Qué | Perfil oficial | Lo que se le cambia |
 |---|---|---|

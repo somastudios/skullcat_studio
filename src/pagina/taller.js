@@ -11,7 +11,7 @@ import { botonTinta, laMia, nombreColor, parteDe } from './modelos.js'
 import { abreManda, empiezaDuo } from './manda.js'
 import { abrePedido, alaCaja } from './pedido.js'
 import { suena } from './sonido.js'
-import { $, $$, avisa, calma, cm, duracion, memoria, pesos, raiz, vibra } from './util.js'
+import { $, $$, avisa, calma, cm, cmFino, duracion, memoria, pesos, raiz, vibra } from './util.js'
 import { ENCUADRE, aMundo } from './encuadres.js'
 import { aSolas, muestra, pintaPueblo, traeMotor } from './vivo.js'
 
@@ -59,7 +59,7 @@ export function refleja() {
   $('#o-marca').textContent = `${Math.round(d.marca * 100)} %`
   $('#o-giro').textContent = Math.round(d.giro) + '°'
   const lisa = d.textura === 'lisa'
-  $('#o-baila').textContent = d.baila ? `${cm(Math.abs(d.baila))} cm a la ${d.baila > 0 ? 'derecha' : 'izquierda'}` : 'quieta'
+  $('#o-baila').textContent = d.baila ? `${cmFino(Math.abs(d.baila))} cm a la ${d.baila > 0 ? 'derecha' : 'izquierda'}` : 'quieta'
   const cuadros = ['escama', 'bolita', 'espiga'].includes(d.textura)
   $('#que-densidad').textContent = cuadros ? 'Cuántas alrededor' : 'Líneas'
   $('#o-densidad').textContent = lisa ? 'ninguna' : cuadros ? L.cuantas(d) : d.densidad
@@ -307,7 +307,7 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('[data-dado]') || app.ocupada) return
   toca()
   app.padre = null
-  const hoy = !yaSalio
+  const hoy = !yaSalio && !(app.dibujada && app.mio?.grabado)
   yaSalio = true
   // lo que ya le habías grabado se queda: eso es tuyo
   const d = hoy ? laDeHoy(app.tienda) : alAzar()

@@ -3,7 +3,7 @@ import * as L from '../../motor/index.js'
 import { app, oye } from './app.js'
 import { pluma, trazador } from './pluma.js'
 import { suena } from './sonido.js'
-import { $, $$, anima, calma, cm, vibra } from './util.js'
+import { $, $$, anima, calma, cmFino, vibra } from './util.js'
 
 const como = { alto: 30, donde: null, veces: 1, filas: 1 } // cómo lo quiere: se le queda aunque cambie de palabra
 let modo = 'nada'
@@ -35,13 +35,14 @@ function deFrente() {
   if (calma) return e.ponGiro(g + falta)
   anima(620, (t) => e.ponGiro(g + falta * (1 - (1 - t) ** 3)))
 }
-function escoge(m) {
+/** `conDedo`: lo tocó. Con las flechas del teclado el foco se queda donde iba. */
+function escoge(m, conDedo) {
   modo = m
   ensena()
   pon(false)
   if (m === 'nada') return
   deFrente()
-  if (m === 'palabra' && !dice) $('#grabado').focus({ preventScroll: true })
+  if (m === 'palabra' && !dice && conDedo) $('#grabado').focus({ preventScroll: true })
 }
 
 function ensena() {
@@ -68,7 +69,7 @@ function refleja() {
   const G = g && L.grabadoDe(app.mio)
   const v = { 'g-alto': como.alto, 'g-donde': Math.round((como.donde ?? 0.5) * 100), 'g-veces': como.veces, 'g-filas': como.filas }
   for (const k in v) if (document.activeElement !== $('#' + k)) $('#' + k).value = v[k]
-  $('#o-g-alto').textContent = cm(G?.alto ?? como.alto) + ' cm'
+  $('#o-g-alto').textContent = cmFino(G?.alto ?? como.alto) + ' cm'
   $('#o-g-donde').textContent = como.donde === null ? '' : como.donde < 0.34 ? 'abajo' : como.donde > 0.66 ? 'arriba' : 'en medio'
   $('#o-g-veces').textContent = G?.veces ?? como.veces
   $('#o-g-filas').textContent = G?.filas ?? como.filas
@@ -77,7 +78,7 @@ function refleja() {
     : !G ? 'Ahí ya no cabe. Hazlo más corto o ponlo donde la lámpara esté más ancha.'
       : G.veces < como.veces ? `De ese tamaño caben ${G.veces} alrededor.`
         : G.filas < como.filas ? `De ese tamaño caben ${G.filas} renglones.`
-          : G.alto < como.alto ? `Quedó de ${cm(G.alto)} cm, más grande ya no cabía.`
+          : G.alto < como.alto ? `Quedó de ${cmFino(G.alto)} cm, más grande ya no cabía.`
             : `Sobresale ${G.sale.toLocaleString('es-MX', { maximumFractionDigits: 1 })} mm${extra ? ` y son ${(extra / 100).toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 })} más` : ''}.`
 }
 
@@ -106,7 +107,7 @@ export function armaGrabado(alCambiar) {
     if (!m || m === modo) return
     suena.tope()
     vibra(5)
-    escoge(m)
+    escoge(m, e.detail > 0)
   }
   const campo = $('#grabado')
   const escribe = () => {

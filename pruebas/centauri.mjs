@@ -87,7 +87,8 @@ const de = (id) => L.MODELOS.find((x) => x.id === id).diseno
 const dos = L.resuelve(L.sanea({ linea: [[52, 0], [66, 40], [46, 80], [54, 110]], textura: 'lisa', colores: ['naranja', 'blanco'] }))
 try {
   const tejida = L.sanea({ linea: [[52, 0], [66, 40], [50, 80]], textura: 'tejida', densidad: 90, relieve: 1.3, colores: ['naranja', 'blanco'], cortes: [0.5] })
-  const [a, b, d, e] = await Promise.all([saca('mod-02', L.codifica(de('mod-02')), 'Pantalla'), saca('dos', L.codifica(dos), 'Pieza A'), saca('base', L.codifica(de('mod-01')), 'Base'), saca('tejida', L.codifica(tejida), 'Pantalla')])
+  const grabada = L.resuelve({ ...L.PRIMERA, textura: 'escama', densidad: 60, relieve: 1.8, zona: 'abajo', grabado: { dice: 'TE QUIERO ♥', alto: 26, donde: 0.62 } })
+  const [a, b, d, e, h] = await Promise.all([saca('mod-02', L.codifica(de('mod-02')), 'Pantalla'), saca('dos', L.codifica(dos), 'Pieza A'), saca('base', L.codifica(de('mod-01')), 'Base'), saca('tejida', L.codifica(tejida), 'Pantalla'), saca('grabada', L.codifica(grabada), 'Pantalla')])
   console.log('La MOD 02')
   const plan = L.planea(de('mod-02')).piezas[0]
   bien(a.modelo === 'Elegoo Centauri 2' && a.grados === 255, `sale para la Centauri 2, a ${a.grados} grados`)
@@ -111,6 +112,30 @@ try {
   bien([200, 600].every((k) => Math.abs(N[k].E / N[k].L - S[k].E / S[k].L) < 0.0004), `la misma línea: ${(N[200].E / N[200].L).toFixed(5)} de hilo por milímetro`)
   const orden = (t) => ['M190', 'BED_MESH_CALIBRATE', 'G28', 'M6211 A1', 'T0', 'G180 S7', 'G1 E6', 'G180 S8', 'G180 S9', 'M84'].map((q) => t.indexOf('\n' + q))
   bien([a.texto, L.gcode(de('mod-02')).texto].every((t) => orden(t).every((v, i, l) => v > (i ? l[i - 1] : 0))), 'y el mismo arranque y el mismo final')
+  console.log('Una grabada, con escamas')
+  const [G, gn, gs] = [L.grabadoDe(grabada), L.gcode(grabada), camino(h.texto)]
+  const y = L.silueta(grabada, 200)
+  const centro = y.y[Math.round((G.centro / y.largo) * 200)] - y.y0
+  // el laminador la gira al acomodarla en la cama: se busca cuánto, y se compara qué tan lejos del centro va la línea en cada rumbo
+  const [Cn, Cs] = [camino(gn.texto), gs]
+  const eje = (C) => { const P = aLos(C, 160).P; return [medio(P, 0), medio(P, 1)] } // arriba, donde es lisa
+  const rumbos = (C, [ox, oy], z) => {
+    const [R, k] = [new Float64Array(720), new Float64Array(720)]
+    for (const [x0, y0, x1, y1] of aLos(C, z).P) for (let i = 0, m = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.3)); i <= m; i++) {
+      const [x, y] = [x0 + ((x1 - x0) * i) / m - ox, y0 + ((y1 - y0) * i) / m - oy]
+      const a = (Math.round((Math.atan2(y, x) / Math.PI) * 360) + 720) % 720
+      R[a] += Math.hypot(x, y)
+      k[a]++
+    }
+    return R.map((r, i) => r / k[i])
+  }
+  const [en, es] = [eje(Cn), eje(Cs)]
+  const pares = [-10, -5, 0, 5, 10].map((q) => [rumbos(Cn, en, centro + q), rumbos(Cs, es, centro + q)])
+  const lejosCon = (g) => { let [t, n] = [0, 0]; for (const [a, b] of pares) for (let i = 0; i < 720; i += 3) { const v = Math.abs(a[i] - b[(i + g) % 720]); if (v >= 0) (t += v), n++ } return t / n }
+  const DG = Math.min(...Array.from({ length: 720 }, (_, g) => lejosCon(g)))
+  bien(h.f.florero && h.cabe && h.piso.capas === 6, 'el laminador de Elegoo también la saca en una sola pared, con su piso')
+  bien(DG < 0.15, `y a la altura de las letras va por el mismo camino, a ${DG.toFixed(2)} mm del suyo`)
+  bien(Math.abs(gn.gramos / h.g - 1) < 0.06, `gasta ${gn.gramos.toFixed(0)} g y el suyo ${h.g}`)
   console.log('Una de dos colores, si se manda por el laminador')
   const k = cambios(b.f).gcodes
   const r = b.rollos.filter((x) => x.rollo === 1)

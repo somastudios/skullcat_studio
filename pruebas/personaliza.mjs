@@ -54,6 +54,27 @@ const sale = (d, x, y) => {
 const G = L.grabadoDe(ele)
 const [izq, der, arriba, abajo] = [-10.4, 10.4, 75 + 15, 75 - 20]
 bien(sale(ele, izq, arriba) > G.sale * 0.9 && sale(ele, izq, abajo) > G.sale * 0.9 && sale(ele, der - 1, abajo) > G.sale * 0.9 && sale(ele, der - 1, arriba) < 0.3, 'una L se ve como L y no al revés, aunque la lámpara gire')
+// y en lo que se imprime: la panza de la P va a la derecha de su palo, vista desde afuera
+const pe = L.resuelve({ linea: [[62, 0], [62, 60], [62, 150]], textura: 'lisa', lados: 0, giro: 0, grabado: { dice: 'P', alto: 50, donde: 0.5 } })
+const derecha = (P) => {
+  const rumbos = (a, b) => P.filter(([x, y, z]) => z > a && z < b && Math.hypot(x, y) > 62 + L.grabadoDe(pe).sale * 0.8).map(([x, y]) => Math.atan2(y, x))
+  const palo = rumbos(55, 60).reduce((s, a, _, l) => s + a / l.length, 0)
+  return rumbos(88, 92).map((a) => Math.atan2(Math.sin(a - palo), Math.cos(a - palo))).reduce((m, a) => (Math.abs(a) > Math.abs(m) ? a : m), 0) > 0.3
+}
+const puntos3 = []
+{
+  let [x, y, z] = [0, 0, 0]
+  for (const l of L.gcode(pe).texto.split('\n')) {
+    if (!l.startsWith('G1')) continue
+    const f = (k) => l.match(new RegExp(` ${k}(-?[\\d.]+)`))?.[1]
+    if (f('X')) x = +f('X') - 128
+    if (f('Y')) y = +f('Y') - 128
+    if (f('Z')) z = +f('Z')
+    if (+f('E') > 0) puntos3.push([x * (1 + 0.4 / Math.hypot(x, y)), y * (1 + 0.4 / Math.hypot(x, y)), z])
+  }
+}
+const stl = L.piezas(pe)[0].partes[0].malla.puntos
+bien(derecha(puntos3) && derecha(Array.from({ length: stl.length / 3 }, (_, i) => [stl[i * 3], stl[i * 3 + 1], stl[i * 3 + 2]])), 'en el archivo de la impresora y en el STL también, nunca en espejo')
 bien(sale(ele, 0, 75) < 0.25, 'alrededor de las letras la textura se alisa')
 const LG = D.filter((d) => d.grabado).map((d) => [d, L.grabadoDe(d)])
 bien(LG.filter(([, g]) => g).length > LG.length * 0.8 && LG.every(([, g]) => !g || (g.alto >= 10 && (g.ancho + 4) * g.veces <= g.vuelta && g.medio >= 1.05)), `si no cabe se encoge, y ningún trazo queda más delgado que dos milímetros (${LG.filter(([, g]) => g).length} de ${LG.length} cupieron)`)
