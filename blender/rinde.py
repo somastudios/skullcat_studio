@@ -51,23 +51,23 @@ def portada():
         bpy.context.view_layer.update(); re=bpy.data.collections.new('Farol '+t)
         for n_ in [o.name for o in O if o.name not in antes and o.name.startswith('HojaLetra')]: re.objects.link(O[n_])
         l=bpy.data.lights.new('Farol','AREA'); l.shape='RECTANGLE'; l.size=4.6 if not AN else 6.4; l.size_y=al*1.5; l.color=(1,0,0); l.energy=FAROL*al*(1 if not AN else 1.9); o=cuelga(bpy.data.objects.new('Farol',l)); o.location=(0 if not AN else -2.50,-.25,z+al*.42); o.rotation_euler=(math.radians(-90),0,0); o.visible_camera=False; o.light_linking.receiver_collection=re; FAROLES.append(o)
-    return dict(lampara='mod-05',color='naranja',gira=.16,rayas=(.02,1.5))
+    return dict(lampara='mod-05',color='naranja',gira=.16,rayas=(.02,1.5),watts=460,ella=.59)
 def mueve(dx,dy=0,dz=0,*pre):
     for o in [o for o in O if o.parent is None and any(o.name.startswith(p) for p in pre)]: o.matrix_world=Matrix.Translation((dx,dy,dz))@o.matrix_world
 def faro():
     """El gato va en su barquito y pescó el cable."""
-    H1.faro(AN); quita('Ola4','Ola5','Piedra','Barco3','Vela3','Caña','Sedal','Gato faro','Barco7','Vela7'); mueve(.42+(.72 if AN else 0),.02,-.10,'Barco9','Vela9'); return dict(lampara='mod-01',color='rosa',gira=.5,rayas=(.02,2.9),watts=185,ella=1.25,gato=dict(escala=.56,x=-1.72,y=-3.28,z=.16,pose='sentado',cola=.1,cabeza=-3),cola=(-1.94+DX,-3.28,.36))
+    H1.faro(AN); quita('Ola4','Ola5','Piedra','Barco3','Vela3','Caña','Sedal','Gato faro','Barco7','Vela7'); mueve(.42+(.72 if AN else 0),.02,-.10,'Barco9','Vela9'); return dict(lampara='mod-01',color='rosa',gira=.5,rayas=(.02,2.9),watts=350,ella=.66,gato=dict(escala=.56,x=-1.72,y=-3.28,z=.16,pose='sentado',cola=.1,cabeza=-3),cola=(-1.94+DX,-3.28,.36))
 def globos():
     """El gato se iba en un globo y no quiso soltar el cable."""
     H1.globos(AN); quita('Gato globos','Globo30','Hilo30','Arbol3','Tronco3','Arbol4','Tronco4','Arbol2','Tronco2',*(('Globo5','Globo6') if not AN else ('Arbol8','Tronco8','Arbol10','Tronco10','Globo14'))); k=.52; x,y,z=-1.74,-3.05,1.30; lu=dict(luces=[]); H1.globo(x+DX+.50,y+.02,z+1.02,.98,30,2.0,lu)
     return dict(lampara='mod-02',color='purpura',gira=.12,rayas=(.02,2.6),luces=[o for o in O if o.name.startswith('Foquito')],gato=dict(escala=k,x=x,y=y,z=z,pose='colgado',cola=.2),cola=(-1.52+DX,-3.05,1.0))
 def fondo():
     """De buzo, con todo y manguera."""
-    H1.fondo(AN); quita('Gato fondo','Coral3','Coral4','Alga6',*(('Coral7','Coral8','Coral9','Alga17') if AN else ())); mueve(.40+(.57 if AN else 0),0 if not AN else .05,0,'Casco','Perno','Manguera'); return dict(lampara='mod-03',color='azul',gira=.25,rayas=(.02,2.4),gato=dict(escala=.60,x=-1.82,y=-3.35,paso=.62,cola=.22,cabeza=0))
+    H1.fondo(AN); quita('Gato fondo','Coral3','Coral4','Alga6',*(('Coral7','Coral8','Coral9','Alga17') if AN else ())); mueve(.40+(.57 if AN else 0),0 if not AN else .05,0,'Casco','Perno','Manguera'); return dict(lampara='mod-03',color='azul',gira=.25,rayas=(.02,2.4),watts=460,ella=.59,gato=dict(escala=.60,x=-1.82,y=-3.35,paso=.62,cola=.22,cabeza=0))
 def volcan():
-    H1.volcan(AN); quita('VolcanC','CasaV','Pino9','Pino10','Palito','Bombon','Gato volcan','Pino6',*(('Pino17','Pino24') if AN else ())); return dict(lampara='mod-04',color='naranja',gira=.95,rayas=(.02,2.4),luces=[o for o in O if o.name.startswith('Foquito')],gato=dict(escala=.60,x=-1.62,y=-3.22,pose='sentado',cola=.4,cabeza=-3),cola=(-1.86+DX,-3.22,.22))
+    H1.volcan(AN); quita('VolcanC','CasaV','Pino9','Pino10','Palito','Bombon','Gato volcan','Pino6',*(('Pino17','Pino24') if AN else ())); return dict(lampara='mod-04',color='naranja',gira=.95,rayas=(.02,2.4),watts=350,ella=.77,luces=[o for o in O if o.name.startswith('Foquito')],gato=dict(escala=.60,x=-1.62,y=-3.22,pose='sentado',cola=.4,cabeza=-3),cola=(-1.86+DX,-3.22,.22))
 def azotea():
-    H1.azotea(AN); quita('Gato azotea','CasaC1','Prenda7','Palo'); mueve(DX,0,0,'CasaC0'); quita(*[o.name for o in O if o.name.startswith(('Tendedero','Pinza')) and min((o.matrix_world@Vector(v)).y for v in o.bound_box)<-3.0 and max((o.matrix_world@Vector(v)).x for v in o.bound_box)>.5]); return dict(lampara='mod-05',color='blanco',gira=.16,rayas=(.02,1.5),gato=dict(escala=.56,x=-1.94,y=-3.33,z=.60,paso=.18,cola=.1))
+    H1.azotea(AN); quita('Gato azotea','CasaC1','Prenda7','Palo'); mueve(DX,0,0,'CasaC0'); quita(*[o.name for o in O if o.name.startswith(('Tendedero','Pinza')) and min((o.matrix_world@Vector(v)).y for v in o.bound_box)<-3.0 and max((o.matrix_world@Vector(v)).x for v in o.bound_box)>.5]); return dict(lampara='mod-05',color='blanco',gira=.16,rayas=(.02,1.5),watts=460,ella=.59,gato=dict(escala=.56,x=-1.94,y=-3.33,z=.60,paso=.18,cola=.1))
 def blanca():
     H1.blanca(AN,LX*15.2/(15.2+LY)); quita('Gato blanca','Bolita'); return dict(lampara=None,color='blanco',gato=dict(escala=.60,x=-1.66,y=-3.10,pose='sentado',cola=.15,cabeza=-3),cola=(-1.90+DX,-3.10,.22))
 def pueblo():
@@ -76,7 +76,7 @@ def caja():
     """La caja en que llega es un farol: trae el sello calado y la lámpara la prende desde adentro. El gato ya se metió, obvio."""
     I=H1.caja(AN); quita('Gato caja','Arbol71','Tronco71'); K_=KL/(1.22 if AN else 1); bpy.context.view_layer.update(); M=Matrix.Translation((LX,LY,0))@Matrix.Scale(K_,4)@Matrix.Translation((-I['x'],I['f'],0))
     for o in [o for o in O if o.parent is None and o.name.startswith(('Frente','Costado','Atras','Tapa','Foquito'))]: o.matrix_world=M@o.matrix_world
-    return dict(lampara='mod-05',color='naranja',gira=.0,rayas=(.02,1.5),luces=[o for o in O if o.name.startswith('Foquito')],gato=dict(escala=1.02,x=-2.36,y=-3.62,z=1.92,pose='asoma',cabeza=2),cola=None,cae=-4.52)
+    return dict(lampara='mod-05',color='naranja',gira=.0,rayas=(.02,1.5),watts=430,ella=.63,luces=[o for o in O if o.name.startswith('Foquito')],gato=dict(escala=1.02,x=-2.36,y=-3.62,z=1.92,pose='asoma',cabeza=2),cola=None,cae=-4.52)
 I=globals()[cual](); espiral(ANCHO2 if AN else ANCHO); [canal(l.data,2 if l.get('luna') else 0) for l in I.get('luces',[])]
 class Pelon:
     """El foco pelón de la hoja en blanco. Encima va la lámpara de cada quien, en vivo."""

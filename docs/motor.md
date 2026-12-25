@@ -57,7 +57,7 @@ Siguen siendo una medida de la foto, no el archivo del estudio. «Imprimir» en 
 Si cambia una o sale otra:
 
 1. Su forma en `modelos.js`, y `python herramientas/parecido.py carpeta` para verla encima de su foto.
-2. `node blender/exporta.mjs`, y se vuelven a rendir la hoja y el cuarto donde sale (`docs/diseno.md`, `blender/apertura/LEEME.md`).
+2. `node blender/exporta.mjs`, y se vuelve a rendir la hoja donde sale (`docs/diseno.md`).
 3. Una migración con su código nuevo. La página toma la forma de la base, no de aquí.
 
 ## Cuando algo no se puede imprimir

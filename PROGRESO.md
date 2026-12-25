@@ -22,7 +22,7 @@ La memoria del proyecto. Si una sesión se corta, la siguiente empieza aquí.
 - [x] Imprimir cualquier lámpara en dos clics: de un pedido, del catálogo, de la repisa o pegando la liga que mandaron. Y bajarla lista para la USB, en STL o en 3MF
 - [x] El archivo de la impresora, escrito por el motor y comparado contra el laminador de Elegoo
 - [x] Hacerla más tuya: grabarle una palabra o un dibujo, escamas, bolitas y espiga, textura por zonas, giro que va y viene y que baile
-- [x] Las cinco del estudio, medidas sobre sus fotos: la MOD 05 es triangular y la MOD 04 cuadrada. También como planta en «Dibuja la tuya»
+- [x] Las cinco del estudio, medidas sobre sus fotos: la MOD 05 es triangular y la MOD 04 cuadrada. La apertura se quedó como estaba, a propósito
 - [x] «De los dos lados», para enseñarlo
 - [x] El sitio, público en GitHub Pages. El panel abre en `/studio`
 - [x] El gato en 32 posturas por hoja y la sombra que pasa por la pared
