@@ -272,10 +272,25 @@ do $$ begin perform public.puente_cuenta((select v from public.apuntes where k =
 select (select estado from public.pedidos where id = 2) || '|' || (select estado from public.ordenes where id = 1);
 
 -- ═══ El gato ═══
--- prueba: publicar prende la siguiente luz
+-- prueba: lo que se publica desde la página es para mandarlo, no prende nada
+-- espera: apagada|42
+select coalesce(r ->> 'puesto', 'apagada') || '|' || jsonb_array_length(public.gato()) from public.publica('{"codigo":"SK2-X","diseno":{"a":1},"nombre":"Mía","autor":"Yo"}') r;
+-- prueba: pedir la que dibujaste, sin pagar, tampoco
+-- espera: 42
+select public.crea_pedido(jsonb_set(soma.pedido(40), '{partidas}', '[{"tipo":"medida","precio":55000,"codigo":"SK2-LUZ","nombre":"La de mi buró","colores":["rosa"],"diseno":{"a":1}}]') || '{"apodo":"  Nube  "}');
+select jsonb_array_length(public.gato());
+-- como: admin
+-- prueba: en cuanto se paga prende la siguiente, con el apodo de quien la compró
+-- espera: 43|Nube|La de mi buró
+update public.pedidos set estado = 'pagado' where id = (select pedido_id from public.partidas where codigo = 'SK2-LUZ');
+insert into public.apuntes select 'luz', luz_id::text from public.partidas where codigo = 'SK2-LUZ';
+select d.puesto || '|' || d.autor || '|' || d.nombre from public.partidas x join public.disenos d on d.id = x.luz_id where x.codigo = 'SK2-LUZ';
+-- prueba: y quien sigue su pedido sabe cuál le tocó
 -- espera: 43
-select r ->> 'puesto' from public.publica('{"codigo":"SK2-X","diseno":{"a":1},"nombre":"Mía","autor":"Yo"}') r;
-insert into public.apuntes select 'luz', id::text from public.disenos where puesto = 43;
+select public.seguir(p.token) #>> '{partidas,0,luz}' from public.pedidos p join public.partidas x on x.pedido_id = p.id where x.codigo = 'SK2-LUZ';
+-- prueba: una lámpara de catálogo no prende luces
+-- espera: 0
+select count(*) from public.partidas where tipo = 'modelo' and luz_id is not null;
 -- como: anonimo
 -- prueba: un me gusta por persona, y se puede quitar
 -- espera: 1|0|1
@@ -289,6 +304,19 @@ select jsonb_array_length(public.gato());
 -- espera: 43
 update public.disenos set visible = true, revisado = true where puesto = 43;
 select jsonb_array_length(public.gato());
+-- como: admin
+-- prueba: si el pedido se cancela suelta su luz, y la toma quien sigue
+-- espera: 42|43
+update public.pedidos set estado = 'cancelado' where id = (select pedido_id from public.partidas where codigo = 'SK2-LUZ');
+select jsonb_array_length(public.gato()) || '|' || privado.siguiente_luz();
+-- prueba: lleno el primer Skullcat, la que sigue es la 730
+-- espera: 730
+insert into public.disenos (codigo, diseno, puesto) select 'SK2-LLENO', '{}', n from generate_series(43, 729) n;
+select privado.siguiente_luz();
+-- prueba: y al vaciarlo todo queda como estaba
+-- espera: 43
+delete from public.disenos where codigo = 'SK2-LLENO';
+select privado.siguiente_luz();
 
 -- ═══ Quién entra ═══
 -- como: admin

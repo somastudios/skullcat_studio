@@ -1,19 +1,20 @@
 /* El gato de luz: poner la tuya, acercarte a la de alguien, dar una vuelta */
 import * as L from '../../motor/index.js'
 import { datos } from '../comun/datos/index.js'
-import { TOTAL, ZONAS, lugar } from '../escena/puestos.js'
+import { TOTAL, ZONAS, cualGato, enSuGato, lugar, nombreGato } from '../escena/puestos.js'
 import { app, di, oye } from './app.js'
-import { repon } from './coreografia.js'
+import { irA, repon } from './coreografia.js'
 import { abreManda } from './manda.js'
 import { parteDe } from './modelos.js'
 import { abrePedido, alaCaja } from './pedido.js'
 import { suena } from './sonido.js'
-import { $, avisa, calma, escapa, espera, memoria, raiz, vibra, visitante } from './util.js'
+import { $, avisa, calma, escapa, espera, memoria, pide, raiz, vibra, visitante } from './util.js'
 
 const seccion = $('#gato')
 const etiqueta = $('#etiqueta-gato')
 const ficha = $('#ficha-gato')
 let luces = []
+let cual = 1 // qué gato se está viendo
 let viendo = null // la lámpara que se está viendo de cerca
 let paseo = false
 let vuelo = 0
@@ -27,7 +28,12 @@ export async function cargaGato() {
     $('#gato-van').textContent = 'No se pudo traer al gato, inténtalo más tarde.'
     return
   }
-  luces = g.map((x) => ({ id: x.id, puesto: x.p, nombre: x.n, autor: x.a, codigo: x.c, gustos: x.g, estudio: x.e }))
+  // se ve el que se está llenando. Los que ya se llenaron se quedan como están: `?gato=1` es el primero
+  const van = Math.max(1, ...g.map((x) => x.p))
+  const ultimo = cualGato(van)
+  cual = Math.min(ultimo, Math.max(1, Math.floor(+pide.get('gato')) || ultimo))
+  luces = g.filter((x) => cualGato(x.p) === cual).map((x) => ({ id: x.id, puesto: enSuGato(x.p), nombre: x.n, autor: x.a, codigo: x.c, gustos: x.g, estudio: x.e }))
+  $('#otro-gato').innerHTML = ultimo > 1 ? Array.from({ length: ultimo }, (_, i) => i + 1).filter((n) => n !== cual).map((n) => `<a class="liga" href="?gato=${n}#gato">Ver el ${nombreGato(n)}${n < ultimo ? ', ya completo' : ''}</a>`).join(' ') : ''
   cuenta()
   // se leen de a poco, para no trabar el scroll
   const c = app.ciudad
@@ -42,7 +48,7 @@ export async function cargaGato() {
 const siguiente = () => Math.max(0, ...luces.map((l) => l.puesto)) + 1
 function cuenta() {
   const n = luces.length
-  $('#gato-van').textContent = n >= TOTAL ? `El gato ya está completo, van ${n.toLocaleString('es-MX')}.` : `Van ${n} de ${TOTAL}, las primeras son nuestras. Dibuja la tuya y prende la que sigue, no tienes que comprarla.`
+  $('#gato-van').textContent = n >= TOTAL ? `El ${nombreGato(cual)} ya está completo: ${TOTAL} lámparas, ninguna igual.` : `Van ${n} de ${TOTAL} en el ${nombreGato(cual)}. ${cual === 1 ? 'Las primeras son nuestras. ' : ''}Cada lámpara dibujada que alguien se lleva prende la que sigue.`
 }
 
 oye('vuelo', (p) => {
@@ -54,67 +60,11 @@ oye('llega', (id) => {
   if (id !== 'gato' && (viendo || paseo)) regresa()
 })
 
-// ── Poner la mía ──
+// ── Prender la mía: cada luz es una lámpara que alguien se llevó ──
 $('#poner-mia').onclick = () => {
-  const d = $('#manda')
-  d.innerHTML = `<button class="cierra" type="button" aria-label="Cerrar" data-cierra>×</button>
-  <h2 id="t-manda" tabindex="-1" autofocus>Tu lámpara va a prender una luz.</h2>
-  <p>Cualquiera va a poder verla, darle me gusta y partir de ella para hacer otra.</p>
-  <form class="campos" novalidate>
-    <label class="campo" for="g-nombre"><span>¿Cómo se llama?</span><input id="g-nombre" maxlength="24" autocomplete="off" value="${escapa(app.nombre)}" placeholder="La de mi buró"></label>
-    <label class="campo" for="g-autor"><span>Tu apodo</span><input id="g-autor" maxlength="20" autocomplete="nickname" value="${escapa(memoria.lee('apodo', ''))}"><small>Es lo único tuyo que se ve.</small></label>
-    <label class="campo entero" for="g-dedica"><span>Una dedicatoria, si quieres</span><input id="g-dedica" maxlength="140" autocomplete="off"></label>
-    <p class="error entero" id="g-error" role="alert"></p>
-    <div class="fila entero"><button class="sello" type="submit">Prenderla</button></div>
-  </form>`
-  $('form', d).onsubmit = async (e) => {
-    e.preventDefault()
-    const b = $('button[type=submit]', d)
-    b.disabled = true
-    b.textContent = 'Subiéndola…'
-    const x = { codigo: L.codifica(app.mio), nombre: $('#g-nombre').value.trim(), autor: $('#g-autor').value.trim(), dedicatoria: $('#g-dedica').value.trim(), padre: app.padre }
-    memoria.pon('apodo', x.autor)
-    try {
-      const r = await datos.publica(x)
-      d.close()
-      await prende({ id: r.id, puesto: r.puesto, nombre: x.nombre, autor: x.autor, codigo: x.codigo, gustos: 0, diseno: app.mio })
-    } catch (q) {
-      b.disabled = false
-      b.textContent = 'Prenderla'
-      $('#g-error').textContent = q.message
-    }
-  }
-  d.showModal()
-}
-
-/** Tu luz se prende en su lugar, de cerca, y la cámara se aleja hasta que se ve de qué es parte. */
-async function prende(l) {
-  luces.push(l)
-  cuenta()
-  const c = app.ciudad
-  const { zona } = lugar(l.puesto)
-  if (!c) return avisa(`Te tocó ${ZONAS[zona]}.`)
-  app.modo = 'gato'
-  seccion.classList.add('de-cerca')
-  c.vuela(0.0, { seg: 1.2 })
-  c.parate(l.puesto)
-  app.escena.pon(l.diseno, { ms: 0 })
-  await espera(1300)
-  app.escena.foquito(false)
-  await espera(360)
-  app.escena.foquito(true)
-  suena.clic()
-  suena.luz(l.puesto)
-  vibra([10, 30, 20])
-  c.pon([l])
-  c.parate(l.puesto)
-  await espera(1100)
-  c.vuela(1, { seg: 3.4 })
-  await espera(3000)
-  rotulo(l, `Te tocó ${ZONAS[zona]}.`)
-  seccion.classList.remove('de-cerca')
-  app.modo = 'normal'
-  di('publicada', l)
+  if (!app.dibujada) return irA('tuya')
+  alaCaja({ tipo: 'medida', codigo: L.codifica(app.mio), nombre: app.nombre, diseno_id: app.padre || null })
+  abrePedido()
 }
 
 function rotulo(l, texto) {

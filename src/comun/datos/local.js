@@ -90,7 +90,7 @@ function creaPedido(x, { cuando = ahora() } = {}) {
   const descuento = x.origen && x.origen !== 'pagina' ? Math.min(sub, x.descuento || 0) : 0
   const p = {
     id: num, folio: 'SK-' + String(num).padStart(4, '0'), llave: x.llave || uuid(), token: uuid(), cliente_id: c.id, estado: 'nuevo', origen: x.origen || 'pagina', llego: x.origen && x.origen !== 'pagina' ? null : puerta(x.llego), entrega: x.entrega, direccion: x.direccion || null, forma: x.forma,
-    subtotal_centavos: sub, envio_centavos: envio, descuento_centavos: descuento, total_centavos: sub + envio - descuento, regalo: x.regalo || null, nota: x.nota || '', nota_taller: '', prometido: new Date(new Date(cuando).getTime() + 14 * 864e5).toISOString().slice(0, 10),
+    subtotal_centavos: sub, envio_centavos: envio, descuento_centavos: descuento, total_centavos: sub + envio - descuento, regalo: x.regalo || null, apodo: (x.apodo || '').trim().slice(0, 20), nota: x.nota || '', nota_taller: '', prometido: new Date(new Date(cuando).getTime() + 14 * 864e5).toISOString().slice(0, 10),
     paqueteria: null, guia: null, motivo_cancelacion: null, creado_en: cuando, cambiado_en: cuando, pagado_en: null, listo_en: null, entregado_en: null, cancelado_en: null,
     partidas, pagos: [], historial: [{ id: id(), que: 'nuevo', detalle: '', creado_en: cuando }], mensajes: [], ejemplo: x.ejemplo,
   }
@@ -111,6 +111,24 @@ function cambia(p, estado, detalle = '') {
   if (estado === 'entregado') p.entregado_en = ahora()
   if (estado === 'cancelado') p.cancelado_en = ahora()
   p.historial.push({ id: id(), que: estado, detalle, creado_en: ahora() })
+  luces(p)
+}
+const siguienteLuz = () => {
+  const hay = new Set(B.disenos.map((d) => d.puesto))
+  let n = 1
+  while (hay.has(n)) n++
+  return n
+}
+/** La lámpara que alguien dibujó prende su luz en el gato cuando ya se pagó, y si se cancela la suelta. Lo mismo que hace la base. */
+function luces(p) {
+  if (p.estado === 'cancelado') return p.partidas.forEach((q) => { const d = B.disenos.find((x) => x.id === q.luz_id); if (d) Object.assign(d, { puesto: null, visible: false }) })
+  if (!p.pagado_en && p.estado !== 'entregado') return
+  for (const q of p.partidas) {
+    if (q.tipo !== 'medida' || q.luz_id) continue
+    const d = { id: uuid(), codigo: q.codigo, nombre: q.nombre.slice(0, 24), autor: p.apodo || '', dedicatoria: '', padre: q.diseno_id || null, puesto: siguienteLuz(), del_estudio: false, visible: true, revisado: false, gustos: 0, reportes: 0, creado_en: ahora() }
+    B.disenos.push(d)
+    q.luz_id = d.id
+  }
 }
 function revisaPagado(p) {
   if (p.estado === 'nuevo' && pagado(p) >= Math.ceil((p.total_centavos * (B.ajustes.cobro.anticipo_pct ?? 100)) / 100)) cambia(p, 'pagado')
@@ -166,7 +184,7 @@ export const pagina = {
     for (const t of [x.nombre, x.autor, x.dedicatoria]) if (reparo(t)) no(reparo(t))
     abre()
     if (!L.descifra(x.codigo)) no('Esa lámpara no se pudo leer')
-    const d = { id: uuid(), codigo: x.codigo, nombre: (x.nombre || '').slice(0, 24), autor: (x.autor || '').slice(0, 20), dedicatoria: (x.dedicatoria || '').slice(0, 140), padre: x.padre || null, puesto: x.al_gato === false ? null : Math.max(0, ...B.disenos.map((q) => q.puesto || 0)) + 1, del_estudio: false, visible: true, revisado: false, gustos: 0, reportes: 0, creado_en: ahora() }
+    const d = { id: uuid(), codigo: x.codigo, nombre: (x.nombre || '').slice(0, 24), autor: (x.autor || '').slice(0, 20), dedicatoria: (x.dedicatoria || '').slice(0, 140), padre: x.padre || null, puesto: null, del_estudio: false, visible: true, revisado: false, gustos: 0, reportes: 0, creado_en: ahora() }
     B.disenos.push(d)
     guarda()
     return lento({ id: d.id, puesto: d.puesto })
@@ -201,7 +219,7 @@ export const pagina = {
       forma: p.forma, banco: p.forma === 'transferencia' && p.estado === 'nuevo' ? B.cobros.find((k) => k.forma === 'transferencia').publico : null, prometido: p.prometido, paqueteria: p.paqueteria, guia: p.guia, regalo: !!p.regalo, creado_en: p.creado_en, pagado_en: p.pagado_en, listo_en: p.listo_en, entregado_en: p.entregado_en,
       partidas: p.partidas.map((q) => {
         const z = q.piezas.filter((k) => ['en_cola', 'imprimiendo', 'lista'].includes(k.estado))
-        return { nombre: q.nombre, codigo: q.codigo, colores: q.colores, cantidad: q.cantidad, precio: q.precio_centavos, modelo: q.modelo_id, capas: z.reduce((s, k) => s + k.capas, 0), capa: z.reduce((s, k) => s + capaDe(k), 0), piezas: z.length, listas: z.filter((k) => k.estado === 'lista').length, imprimiendo: z.some((k) => k.estado === 'imprimiendo') }
+        return { luz: B.disenos.find((d) => d.id === q.luz_id && d.visible)?.puesto || null, nombre: q.nombre, codigo: q.codigo, colores: q.colores, cantidad: q.cantidad, precio: q.precio_centavos, modelo: q.modelo_id, capas: z.reduce((s, k) => s + k.capas, 0), capa: z.reduce((s, k) => s + capaDe(k), 0), piezas: z.length, listas: z.filter((k) => k.estado === 'lista').length, imprimiendo: z.some((k) => k.estado === 'imprimiendo') }
       }),
     })
   },
@@ -419,7 +437,7 @@ export const panel = {
   quitaGasto: con((i) => void (B.gastos = B.gastos.filter((g) => g.id !== i))),
   modera: con((i, x) => void Object.assign(B.disenos.find((d) => d.id === i), x)),
   publicaDelEstudio: con((x) => {
-    const p = Math.max(0, ...B.disenos.map((q) => q.puesto || 0)) + 1
+    const p = siguienteLuz()
     B.disenos.push({ id: uuid(), autor: 'Skullcat Studio', dedicatoria: '', padre: null, puesto: p, del_estudio: true, visible: true, revisado: true, gustos: 0, reportes: 0, creado_en: ahora(), ...x })
   }),
   cobro: con((forma, x) => void Object.assign(B.cobros.find((c) => c.forma === forma), x)),

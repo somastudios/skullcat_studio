@@ -223,7 +223,7 @@ def curva_(pts, n=26):
     return [tuple(q) for q in r] + [tuple(P[-2])]
 
 
-def _cabeza(cx, cy, giro=9, k=.74):
+def _cabeza(cx, cy, giro=9, k=.74, oreja=0):
     """El sello puesto de cabeza: la calavera de verdad, con su piel y sus orejas."""
     from shapely.geometry import Polygon
     from shapely.ops import unary_union
@@ -231,18 +231,18 @@ def _cabeza(cx, cy, giro=9, k=.74):
     cal = Polygon([(x * .86, y * .86) for x, y in contorno_de(os.path.join(DATOS, 'gato.png'), mas=9)]).buffer(0)
     b = cal.bounds; cal = affinity.translate(cal, -(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2); e = k / (b[2] - b[0]); cal = affinity.scale(cal, e, e, origin=(0, 0)); cal = affinity.rotate(cal, giro, origin=(0, 0)); cal = affinity.translate(cal, cx, cy)
     piel = cal.buffer(.052).buffer(.05).buffer(-.05); q = k / .74
-    o1 = Polygon([(-.30, .20), (-.225, .55), (-.03, .30)]).buffer(.018); o2 = Polygon([(-.10, .27), (.055, .56), (.12, .22)]).buffer(.018)
+    o1 = Polygon([(-.30, .20), (-.225, .55), (-.03, .30)]).buffer(.018); o2 = Polygon([(-.10, .27), (.055, .56), (.12, .22)]).buffer(.018); o2 = affinity.rotate(o2, oreja, origin=(.02, .25))
     cab = unary_union([piel] + [affinity.translate(affinity.rotate(affinity.scale(o, q, q, origin=(0, 0)), giro - 9, origin=(0, 0)), cx, cy) for o in (o1, o2)])
     return cab, cal, dict(cx=cx, cy=cy, k=e * .86, giro=giro, b=b)
 
 
-def figura_gato(pose='anda', paso=0.0, cola=0.0, cabeza=0.0, escala=1.0):
-    """El gato de perfil, mirando a la derecha. `paso` y `cola` van de 0 a 1 y se repiten. Devuelve (silueta, hoyos, calavera, dónde va el dibujo)."""
+def figura_gato(pose='anda', paso=0.0, cola=0.0, cabeza=0.0, escala=1.0, brio=1.0, hx=0.0, hy=0.0, oreja=0.0):
+    """El gato de perfil, mirando a la derecha. `paso` y `cola` van de 0 a 1 y se repiten. `brio`: qué tanto menea la cola; `hx` y `hy`: a dónde estira la cabeza. Devuelve (silueta, hoyos, calavera, dónde va el dibujo)."""
     from shapely.geometry import Polygon
     from shapely.ops import unary_union
-    T = 2 * math.pi; m = math.sin(T * cola); piezas = []
+    T = 2 * math.pi; m = math.sin(T * cola) * brio; piezas = []
     if pose == 'anda':
-        sube = .022 * math.sin(2 * T * paso); m = math.sin(T * (paso + cola))
+        sube = .022 * math.sin(2 * T * paso); m = math.sin(T * (paso + cola)) * brio
         piezas.append(tira(curva_([(.36, .95 + sube), (.58, 1.03 + sube), (.98, 1.03 + sube), (1.34, 1.03 + sube), (1.56, 1.10 + sube)]), [.185, .205, .150, .195, .150]))
         def pata(cadera, fase, atras):
             a = T * (paso + fase); s, c = math.sin(a), math.cos(a); alza = max(0, c); x0, y0 = cadera; largo = .40 if atras else .42
@@ -267,7 +267,7 @@ def figura_gato(pose='anda', paso=0.0, cola=0.0, cabeza=0.0, escala=1.0):
     elif pose == 'asoma': # nomás la cabeza y las manos, para la caja
         cx, cy = .95, .62; piezas.append(tira([(.62, .10), (.80, .52)], [.26, .18]))
         for x in (.62, .98): piezas.append(tira(curva_([(x, .02), (x + .02, .18), (x + .07, .24), (x + .10, .13)], 16), [.052, .060, .062, .055]))
-    cab, cal, q = _cabeza(cx, cy, 9 + cabeza); piezas.append(cab)
+    cx += hx; cy += hy; cab, cal, q = _cabeza(cx, cy, 9 + cabeza, oreja=oreja); piezas.append(cab)
     todo = unary_union(piezas).buffer(.020).buffer(-.034).buffer(.014)
     if todo.geom_type != 'Polygon': todo = max(todo.geoms, key=lambda g: g.area)
     e = lambda P: [(x * escala, y * escala) for x, y in P]; q = {**q, 'cx': q['cx'] * escala, 'cy': q['cy'] * escala, 'k': q['k'] * escala}

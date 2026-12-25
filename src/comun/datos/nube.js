@@ -39,7 +39,11 @@ const sitio = () => raizDe()
 
 export const pagina = {
   tienda: () => rpc('tienda', {}, { intentos: 2 }),
-  gato: () => rpc('gato', { p_desde: 0, p_limite: 1000 }, { intentos: 2 }),
+  async gato() { // de mil en mil: con el segundo Skullcat ya no caben en una
+    const luces = []
+    for (let l; !l || l.length === 1000;) luces.push(...(l = await rpc('gato', { p_desde: luces.at(-1)?.p || 0, p_limite: 1000 }, { intentos: 2 })))
+    return luces
+  },
   lampara: (id) => rpc('lampara', { p_id: id }, { intentos: 2 }),
   gusta: (id, visitante) => rpc('me_gusta', { p_id: id, p_visitante: visitante }),
   reporta: (id, visitante, motivo) => rpc('reportar', { p_id: id, p_visitante: visitante, p_motivo: motivo }),

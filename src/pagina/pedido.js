@@ -14,7 +14,7 @@ import { cuenta, llego } from './llego.js'
 
 const d = $('#pedido')
 let caja = (memoria.lee('caja', []) || []).filter((x) => x && (x.modelo || x.codigo))
-const forma = { entrega: null, nombre: '', telefono: '', correo: '', calle: '', colonia: '', cp: '', ciudad: '', estado: 'Jalisco', referencias: '', regalo: false, para: '', mensaje: '', forma: null, nota: '', avisos: false, ...memoria.lee('datos', {}) }
+const forma = { entrega: null, nombre: '', telefono: '', correo: '', calle: '', colonia: '', cp: '', ciudad: '', estado: 'Jalisco', referencias: '', regalo: false, para: '', mensaje: '', apodo: '', forma: null, nota: '', avisos: false, ...memoria.lee('datos', {}) }
 let llave = null
 let enviando = false
 let error = ''
@@ -82,7 +82,7 @@ function pinta() {
       ${recoger ? opcion('entrega', 'recoger', 'Paso por ella', escapa(T.envio.donde)) : ''}
       ${opcion('entrega', 'envio', 'Mándenmela', c.sub >= T.envio.gratis_desde ? 'Gratis, a todo México' : `${pesos(T.envio.centavos)}, a todo México. Te faltan ${pesos(c.falta)} para que sea gratis.`)}
     </div></fieldset>
-    <div class="campos">${campo('nombre', 'Tu nombre', { auto: 'name' })}${campo('telefono', 'Tu WhatsApp', { tipo: 'tel', auto: 'tel-national', modo: 'numeric', max: 16, ayuda: 'Por aquí te avisamos cuando esté lista.' })}</div>
+    <div class="campos">${campo('nombre', 'Tu nombre', { auto: 'name' })}${campo('telefono', 'Tu WhatsApp', { tipo: 'tel', auto: 'tel-national', modo: 'numeric', max: 16, ayuda: 'Por aquí te avisamos cuando esté lista.' })}${V.some(({ x }) => x.tipo !== 'modelo') ? campo('apodo', 'Tu apodo en el Skullcat', { max: 20, ancho: 'entero', ayuda: 'En cuanto se pague, tu lámpara prende una luz del gato con este nombre. Si lo dejas vacío, sale sin nombre.' }) : ''}</div>
     <label class="interruptor"><input type="checkbox" role="switch" name="avisos"${forma.avisos ? ' checked' : ''}><span>Avísenme cuando haya lámparas nuevas</span></label>
     <div class="campos"${forma.entrega === 'envio' ? '' : ' hidden'} id="direccion">${campo('calle', 'Calle y número', { auto: 'street-address', ancho: 'entero' })}${campo('colonia', 'Colonia', { auto: 'address-level3' })}${campo('cp', 'Código postal', { auto: 'postal-code', modo: 'numeric', max: 5 })}${campo('ciudad', 'Ciudad', { auto: 'address-level2' })}<label class="campo" for="f-estado"><span>Estado</span><select id="f-estado" name="estado" autocomplete="address-level1">${ESTADOS.map((e) => `<option${e === forma.estado ? ' selected' : ''}>${e}</option>`).join('')}</select></label>${campo('referencias', 'Cómo reconocer la casa', { ancho: 'entero', max: 120 })}</div>
     <label class="interruptor"><input type="checkbox" role="switch" name="regalo"${forma.regalo ? ' checked' : ''}><span>Es un regalo</span></label>
@@ -110,8 +110,8 @@ function lee() {
   for (const [k, v] of new FormData(f)) if (k in forma) forma[k] = v
   forma.regalo = !!f.regalo?.checked
   forma.avisos = !!f.avisos?.checked
-  const { nombre, telefono, correo, calle, colonia, cp, ciudad, estado, referencias, entrega } = forma
-  memoria.pon('datos', { nombre, telefono, correo, calle, colonia, cp, ciudad, estado, referencias, entrega })
+  const { apodo, nombre, telefono, correo, calle, colonia, cp, ciudad, estado, referencias, entrega } = forma
+  memoria.pon('datos', { apodo, nombre, telefono, correo, calle, colonia, cp, ciudad, estado, referencias, entrega })
 }
 const repinta = () => {
   lee()
@@ -206,6 +206,7 @@ d.addEventListener('submit', async (e) => {
       direccion: forma.entrega === 'envio' ? { calle: forma.calle.trim(), colonia: forma.colonia.trim(), cp: forma.cp.trim(), ciudad: forma.ciudad.trim(), estado: forma.estado, referencias: forma.referencias.trim() } : null,
       regalo: forma.regalo ? { para: forma.para.trim(), mensaje: forma.mensaje.trim() } : null,
       forma: forma.forma,
+      apodo: forma.apodo.trim(),
       partidas: vivos().map(({ x }) => (x.tipo === 'modelo' ? { tipo: 'modelo', modelo_id: x.modelo, color: x.color, cantidad: x.cantidad } : { tipo: 'medida', codigo: x.codigo, nombre: x.nombre, cantidad: x.cantidad, diseno_id: x.diseno_id || null })),
     })
     enviando = false
