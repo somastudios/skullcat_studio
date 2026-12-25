@@ -4,11 +4,12 @@
    El código de la impresora vive en puente/config.json, en esta computadora, y no se manda a ningún lado. */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import * as L from '../motor/index.js'
 import { busca } from './busca.mjs'
 import { Elegoo } from './elegoo.mjs'
 import { encuentra, forma, lamina } from './laminador.mjs'
+import { principal } from './principal.mjs'
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url))
 const espera = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -233,7 +234,7 @@ export class Puente {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+if (principal(import.meta.url)) {
   const f = path.join(AQUI, 'config.json')
   if (!existsSync(f)) {
     console.log('Falta puente/config.json. Copia config.ejemplo.json, ponle tu clave y vuelve a abrirme.')

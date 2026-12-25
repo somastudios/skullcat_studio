@@ -6,11 +6,12 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import http from 'node:http'
 import { homedir, platform } from 'node:os'
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { busca } from './busca.mjs'
 import { Elegoo } from './elegoo.mjs'
 import { encuentra } from './laminador.mjs'
 import { Puente } from './puente.mjs'
+import { principal } from './principal.mjs'
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url))
 const CASA = process.env.SKULLCAT_CASA || AQUI
@@ -203,7 +204,7 @@ $('#cierra').onclick=async()=>{if(confirm('Mientras esté cerrado, el panel no p
 mira();setInterval(mira,4000)
 </script></html>`
 
-if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+if (principal(import.meta.url)) {
   const url = `http://localhost:${PUERTO}`
   const a = new Asistente({ alMorir: (n) => process.exit(n) })
   for (let k = 0; ; k++) {

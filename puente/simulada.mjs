@@ -4,8 +4,8 @@ import { createHash } from 'node:crypto'
 import dgram from 'node:dgram'
 import http from 'node:http'
 import net from 'node:net'
-import { pathToFileURL } from 'node:url'
 import { lector, lee, paquete } from './mqtt.mjs'
+import { principal } from './principal.mjs'
 
 export async function simula({ codigo = '123456', serie = 'SIM0001', puerto = 0, web = 0, aviso = 0, capasPorSegundo = 200, pideCodigo = 1, soloLan = 1 } = {}) {
   const S = { muchos: false, pideCodigo, soloLan, archivos: new Map(), ordenes: [], fallas: [], tira: 0, como: 1, sub: 0, capa: 0, capas: 0, archivo: '', registrados: new Map() }
@@ -105,7 +105,7 @@ export async function simula({ codigo = '123456', serie = 'SIM0001', puerto = 0,
   await Promise.all([new Promise((r) => mqtt.listen(puerto, '127.0.0.1', r)), new Promise((r) => sitio.listen(web, '127.0.0.1', r))])
   return { S, puerto: mqtt.address().port, web: sitio.address().port, aviso: voz.address().port, codigo, serie, vacia: () => Object.assign(S, { como: 1, sub: 0, capa: 0, fallas: [], fallaEn: 0 }), cierra: () => (clearInterval(reloj), voz.close(), mqtt.close(), sitio.close(), clientes.forEach((c) => c.s.destroy())) }
 }
-if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+if (principal(import.meta.url)) {
   const s = await simula({ puerto: 1883, web: 8089, capasPorSegundo: 12 })
   console.log(`Impresora de mentiras en 127.0.0.1, MQTT ${s.puerto}, archivos ${s.web}, código ${s.codigo}.`)
 }

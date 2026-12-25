@@ -54,7 +54,12 @@ try {
 
   console.log('Instalarlo')
   // en Windows la carpeta la decide el archivo; en los otros se dice cuál. Con espacios y acentos, como el nombre de cualquiera
-  const local = path.join(casa, 'con espacios y acentós')
+  // y detrás de un atajo, como en Mac: ahí /var es /private/var, y por eso una vez no abría
+  if (!WIN) {
+    mkdirSync(path.join(casa, 'de verdad'))
+    symlinkSync(path.join(casa, 'de verdad'), path.join(casa, 'atajo'))
+  }
+  const local = path.join(casa, WIN ? '' : 'atajo', 'con espacios y acentós')
   const donde = WIN ? path.join(local, 'Skullcat') : local
   mkdirSync(local, { recursive: true })
   const abre = path.join(casa, 'bin')
