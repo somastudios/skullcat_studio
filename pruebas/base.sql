@@ -271,6 +271,66 @@ select capa from public.piezas z join public.partidas x on x.id = z.partida_id w
 do $$ begin perform public.puente_cuenta((select v from public.apuntes where k = 'puente'), 1, 'terminada', 850, 850); end $$;
 select (select estado from public.pedidos where id = 2) || '|' || (select estado from public.ordenes where id = 1);
 
+-- ═══ Imprimir lo que sea ═══
+-- como: taller
+-- falla: una suelta tampoco arranca sin confirmar la cama
+-- error: P0422
+select public.imprime_ya('{"codigo":"SK2-ABCDEF-1","titulo":"La que mandaron","piezas":[{"nombre":"Pantalla","colores":["naranja"],"gramos":90,"minutos":220,"capas":900}]}');
+-- prueba: con dos clics arranca la pantalla de una lámpara que no es de ningún pedido, y su base se queda formada
+-- espera: true|imprimiendo|en_cola
+insert into public.apuntes select 'suelta', public.imprime_ya('{"cama_limpia":true,"rollo":1,"modelo":"mod-05","codigo":"SK2-ABCDEF-1","titulo":"La que mandaron","piezas":[{"nombre":"Pantalla","colores":["naranja"],"gramos":90,"minutos":220,"capas":900},{"nombre":"Base","colores":["base"],"gramos":60,"minutos":95,"capas":250}]}')::text;
+select ((select v from public.apuntes where k = 'suelta')::jsonb ->> 'puente') || '|' || string_agg(estado::text, '|' order by id) from public.piezas where partida_id is null;
+-- falla: con una en la cama no se manda otra
+-- error: P0409
+select public.imprime_ya('{"cama_limpia":true,"codigo":"SK2-ABCDEF-2","titulo":"Otra","piezas":[{"nombre":"Pantalla","colores":["rosa"],"gramos":90,"minutos":220,"capas":900}]}');
+-- prueba: pero sí se puede dejar formada
+-- espera: 2
+do $$ begin perform public.imprime_ya('{"forma":true,"codigo":"SK2-ABCDEF-2","titulo":"Otra","piezas":[{"nombre":"Pantalla","colores":["rosa"],"gramos":90,"minutos":220,"capas":900}]}'); end $$;
+select count(*) from public.piezas where partida_id is null and estado = 'en_cola';
+-- como: service
+-- prueba: el puente se lleva la suelta con su código, su ranura y su material
+-- espera: SUELTA|SK2-ABCDEF-1|1|PETG|La que mandaron
+select (o ->> 'folio') || '|' || (o ->> 'codigo') || '|' || (o #>> '{ranuras,naranja}') || '|' || (o ->> 'material') || '|' || (o ->> 'titulo') from public.puente_late((select v from public.apuntes where k = 'puente'), '{}') o;
+-- prueba: al terminar, dice qué salió y qué sigue
+-- espera: Pantalla|La que mandaron|Base
+do $$ begin perform public.puente_cuenta((select v from public.apuntes where k = 'puente'), (select max(id) from public.ordenes), 'terminada', 900, 900); end $$;
+select (q ->> 'nombre') || '|' || (q ->> 'titulo') || '|' || (q ->> 'sigue') from public.que_salio((select max(id) from public.ordenes)) q;
+-- como: taller
+-- prueba: la base sigue con un solo botón, y al salir completa suma una al estante
+-- espera: imprimiendo|1
+update public.modelos set existencias = 0 where id = 'mod-05';
+do $$ begin perform public.imprime_ya(jsonb_build_object('cama_limpia', true, 'pieza', (select id from public.piezas where partida_id is null and nombre = 'Base' and estado = 'en_cola'))); end $$;
+insert into public.apuntes select 'base', estado::text from public.piezas where partida_id is null and nombre = 'Base';
+do $$ begin perform public.termina_pieza((select id from public.piezas where partida_id is null and nombre = 'Base')); end $$;
+select (select v from public.apuntes where k = 'base') || '|' || existencias from public.modelos where id = 'mod-05';
+-- prueba: una suelta que falla se forma otra vez con todo y su código
+-- espera: 2|SK2-ABCDEF-2
+do $$ begin
+  perform public.imprime_ya(jsonb_build_object('cama_limpia', true, 'pieza', (select id from public.piezas where titulo = 'Otra' and estado = 'en_cola')));
+  perform public.falla_pieza((select id from public.piezas where titulo = 'Otra' and estado = 'imprimiendo'), 10, 'Se despegó');
+end $$;
+select intento || '|' || codigo from public.piezas where titulo = 'Otra' and estado = 'en_cola';
+-- prueba: y si ya no la quieren, se quita de la cola
+-- espera: 0
+do $$ begin perform public.quita_suelta((select id from public.piezas where titulo = 'Otra' and estado = 'en_cola')); end $$;
+select count(*) from public.piezas where partida_id is null and estado = 'en_cola';
+-- falla: una pieza suelta sin código no entra
+-- error: P0422
+select public.imprime_ya('{"cama_limpia":true,"titulo":"Nada"}');
+-- como: anonimo
+-- falla: nadie de afuera puede mandar a imprimir
+-- error: 42501
+select public.imprime_ya('{"cama_limpia":true,"codigo":"SK2-ABCDEF-1","titulo":"x","piezas":[{"nombre":"Pantalla","colores":["naranja"],"gramos":1,"minutos":1,"capas":1}]}');
+-- como: taller
+-- prueba: un pedido en efectivo que acaba de caer se imprime con esos mismos dos clics
+-- espera: imprimiendo|imprimiendo
+do $$ declare n bigint := (select id from public.pedidos where estado = 'nuevo' and forma = 'efectivo' and exists (select 1 from public.partidas x join public.piezas z on z.partida_id = x.id where x.pedido_id = pedidos.id and z.estado = 'en_cola') order by id limit 1); begin
+  perform public.imprime_ya(jsonb_build_object('cama_limpia', true, 'pedido', n));
+  insert into public.apuntes values ('efectivo', n::text);
+end $$;
+select p.estado || '|' || (select z.estado from public.piezas z join public.partidas x on x.id = z.partida_id where x.pedido_id = p.id order by z.id limit 1) from public.pedidos p where p.id = (select v::bigint from public.apuntes where k = 'efectivo');
+do $$ begin perform public.termina_pieza((select id from public.piezas where estado = 'imprimiendo')); end $$;
+
 -- ═══ Las dudas ═══
 -- como: anonimo
 -- prueba: la página dice cómo volver a ver un pedido, una sola vez

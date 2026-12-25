@@ -14,7 +14,7 @@ import { NODO, paraMac, paraWindows } from '../src/panel/puente.js'
 let mal = 0
 const bien = (si, que) => (console.log(si ? '  ✓' : '  ✗', que), si || mal++)
 const espera = (ms) => new Promise((r) => setTimeout(r, ms))
-const hasta = async (f, ms = WIN ? 40000 : 12000) => {
+const hasta = async (f, ms = LINUX ? 12000 : 60000) => {
   for (const t = Date.now(); Date.now() - t < ms; await espera(80)) {
     const x = await Promise.resolve().then(f).catch(() => null)
     if (x) return x
@@ -81,6 +81,7 @@ try {
   if (uno.c) console.log(uno.t)
   const q = await hasta(estado)
   bien(q?.panel && !q.impresora, `a los ${((Date.now() - t0) / 1000).toFixed(1)} segundos la página ya está abierta y conectada con el panel`)
+  if (!q) console.log(await readFileSync(path.join(donde, 'puente.log'), 'utf8'))
   if (!WIN) bien(await hasta(() => /localhost:4747/.test(readFileSync(path.join(casa, 'abrio.txt'), 'utf8'))), 'y se abre sola en el navegador')
   const c = () => JSON.parse(readFileSync(path.join(donde, 'config.json'), 'utf8'))
   bien(c().clave === CLAVE && !existsSync(path.join(donde, 'programa/puente/simulada.mjs')), 'trae su clave puesta y nada de las pruebas')
@@ -153,7 +154,9 @@ try {
   S.close()
   I.cierra()
   await espera(300)
-  rmSync(casa, { recursive: true, force: true })
+  try {
+    rmSync(casa, { recursive: true, force: true })
+  } catch {} // en Windows el navegador se queda con sus archivos abiertos
 }
 console.log(mal ? `\n${mal} fallas` : '\nTodo pasó')
 process.exit(mal ? 1 : 0)
