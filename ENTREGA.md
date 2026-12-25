@@ -136,7 +136,8 @@ Capturas en `pulido/`. Cómo se decidió, qué se descartó y las rondas de puli
 5. En Cobros, su clave de Mercado Pago. Los pasos están en la pantalla. Primero la de prueba, luego pasar a modo real.
 6. **Imprimir la pieza de prueba** (Ajustes, Impresora). Nada a la medida se vende antes de eso. Después una lámpara completa, prendida cuatro horas con su foco, y tocarla.
 7. Prender los avisos en su celular y conectar la impresora.
-8. Una foto de cada lámpara en cada color. Hoy faltan la MOD 01 en púrpura y azul, la MOD 02 en azul y rosa, la MOD 03 en púrpura y rosa, y la 04 y la 05 en blanco. Mientras, la página enseña la que hay y dice de qué color es.
+8. **Las cinco que ya venden, imprimirlas con su propio archivo**, como hasta hoy. «Imprimir» en el panel usa la nuestra, que se midió sobre la foto: se parece mucho, pero la suya es la suya.
+9. Una foto de cada lámpara en cada color. Hoy faltan la MOD 01 en púrpura y azul, la MOD 02 en azul y rosa, la MOD 03 en púrpura y rosa, y la 04 y la 05 en blanco. Mientras, la página enseña la que hay y dice de qué color es.
 
 ## Si algo se pierde
 

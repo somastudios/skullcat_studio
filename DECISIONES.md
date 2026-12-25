@@ -4,6 +4,8 @@ Lo difícil de cambiar o lo que sorprendería sin contexto. La más nueva, arrib
 
 | Fecha | Decisión | Por qué | Qué perdió |
 |---|---|---|---|
+| 25 dic 2026 | Las cinco del estudio se miden sobre su foto, y una prueba las pone encima cada vez (`pruebas/parecido.mjs`) | Las hicimos a ojo y cuatro estaban mal. Nadie se dio cuenta hasta que alguien que las conoce las vio: la MOD 05 es triangular y salía redonda | Corregir nomás la que nos dijeron |
+| 25 dic 2026 | La medida que se le dice a la gente es el frente, de orilla a orilla | En una de tres picos, el círculo donde cabe mide 24 cm y la lámpara 21, que es lo que dice su tienda | El doble del radio más grande |
 | 25 dic 2026 | Imprimir cualquier lámpara son dos clics, y es la misma hoja para un pedido, una del catálogo, una de la repisa o la liga que mandaron por mensaje | El estudio no tiene por qué saber de laminadores. El segundo clic dice que la cama está limpia: ese no se quita | Bajar un archivo, abrirlo en otro programa y mandarlo desde ahí |
 | 25 dic 2026 | El archivo de la impresora lo escribimos nosotros (`motor/gcode.js`) | Una lámpara es una sola línea que sube. Sale en un segundo, desde el celular, sin instalar nada, y la de dos colores tarda la mitad porque va en una pared | Laminar siempre con ElegooSlicer. Sigue ahí para las que van en varias piezas |
 | 25 dic 2026 | La impresora se conecta con un solo archivo, que baja lo que necesita y se actualiza solo | Pedir que instalen Node y descompriman un zip ya eran tres pasos en los que alguien se atora | El zip con el programa adentro |

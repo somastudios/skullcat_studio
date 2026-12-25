@@ -1,8 +1,6 @@
-/* Saca del motor y de la escena todo lo que Blender necesita, para que la película y la página sean el mismo lugar.
-   Uso: node blender/exporta.mjs   (deja blender/datos/) */
+/* Saca del motor las lámparas del estudio, para que en Blender sean las mismas que se ven y se imprimen.
+   Uso: node blender/exporta.mjs   (deja blender/datos/). Cada vez que cambie una en motor/modelos.js */
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { CABLE, CAMPO, INCLINA, MIRA, pliego } from '../src/escena/index.js'
-import { TOMAS } from '../src/pagina/tomas.js'
 import * as L from '../motor/index.js'
 
 mkdirSync('blender/datos', { recursive: true })
@@ -32,12 +30,5 @@ writeFileSync('blender/datos/escena.json', JSON.stringify({
   nu: NU,
   nv: NV + 1,
   lamparas,
-  colores: Object.fromEntries(L.COLORES.map((c) => [c.id, c])),
-  hoja: pliego(),
-  cable: CABLE,
-  campo: CAMPO,
-  inclina: INCLINA,
-  mira: MIRA,
-  tomas: Object.fromEntries(Object.entries(TOMAS).map(([k, t]) => [k, { ancho: t.ancho, alto: t.alto, ...t.encuadre }])),
 }))
 console.log('listo', NU, NV, Object.keys(lamparas).join(', '))

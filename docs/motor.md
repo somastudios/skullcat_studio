@@ -48,6 +48,18 @@ Para agregar un signo o un dibujito: sus trazos en `LETRAS` y su lugar al final 
 
 En el código, todo esto va al final y solo si la lámpara lo lleva. Las de siempre conservan el suyo letra por letra, y `pruebas/personaliza.mjs` lo cuida.
 
+## Las cinco del estudio
+
+Están en `modelos.js`, medidas sobre sus fotos. `herramientas/parecido.py` recorta cada lámpara de su foto y busca desde dónde se tomó; `pruebas/parecido.mjs` pone la del motor encima y truena si no coinciden. Hoy caen entre 96 y 99 %. Las primeras las hicimos a ojo y cuatro estaban mal: la MOD 05 salía redonda y es triangular, la MOD 04 es una caja cuadrada, la MOD 03 lleva seis lóbulos y no cinco, y los pliegues de la MOD 01 bajan para el otro lado.
+
+Siguen siendo una medida de la foto, no el archivo del estudio. «Imprimir» en el panel usa esta. Para las que se venden, su propio archivo es el bueno.
+
+Si cambia una o sale otra:
+
+1. Su forma en `modelos.js`, y `python herramientas/parecido.py carpeta` para verla encima de su foto.
+2. `node blender/exporta.mjs`, y se vuelven a rendir la hoja y el cuarto donde sale (`docs/diseno.md`, `blender/apertura/LEEME.md`).
+3. Una migración con su código nuevo. La página toma la forma de la base, no de aquí.
+
 ## Cuando algo no se puede imprimir
 
 `planea` lo intenta en este orden y se queda con lo primero que alcanza:
@@ -80,7 +92,7 @@ Viven en `TOPES` y se cambian desde el panel, en Ajustes, Impresora: ancho de ca
 |---|---|---|---|---|---|
 | Qué tanto cuelga | 33 % | 40 % | 48 % | 58 % | 71 % |
 
-Hoy está en 50 %, unos 56°. Las MOD 02 y 05 ya salen con 58° y 61°, así que hay margen, pero es teoría hasta imprimir la pieza.
+Hoy está en 50 %, unos 56°. Las MOD 02, 03 y 05 ya les salen y se inclinan de 58° a 59°, así que hay margen, pero es teoría hasta imprimir la pieza.
 
 ## Agregar un color
 

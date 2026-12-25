@@ -4,7 +4,7 @@ import { cpus } from 'node:os'
 
 const PRUEBAS = [
   ['--no-warnings', 'pruebas/puente.mjs'], ['pruebas/gcode.mjs'], ['--no-warnings', 'pruebas/puente-facil.mjs'], ['herramientas/sql_lab.mjs', 'supabase/migrations', '--pruebas', 'pruebas/base.sql'], ['pruebas/motor.mjs'], ['pruebas/personaliza.mjs'],
-  ['--no-warnings', 'pruebas/servidor.mjs'], ['pruebas/respaldo.mjs'], ['pruebas/panel.mjs'], ['pruebas/compas.mjs'],
+  ['--no-warnings', 'pruebas/servidor.mjs'], ['pruebas/respaldo.mjs'], ['pruebas/panel.mjs'], ['pruebas/compas.mjs'], ['pruebas/parecido.mjs'],
 ]
 const t0 = Date.now()
 const corre = (a) => new Promise((listo) => {

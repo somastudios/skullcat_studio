@@ -23,7 +23,7 @@ Cálculo con `atan(0.5 × ancho de línea ÷ capa)`. Es teoría: la pieza de pru
 | 0.45 mm | 48° | 62° | 66° |
 | 0.6 mm | 56° | 68° | 72° |
 
-Sus MOD 02 y 05 ya salen bien con 58° y 61°, así que cuadra.
+Sus MOD 02, 03 y 05 se inclinan de 58° a 59° y ya les salen, así que cuadra.
 
 ## Varios colores
 

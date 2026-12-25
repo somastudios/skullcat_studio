@@ -1,6 +1,7 @@
 /* Lo que cada quien le pone: grabado, texturas por zonas, giro que va y viene y lámparas que bailan. Que siempre salga impreso, que se lea
    al derecho y que el código lo guarde completo. Uso: node pruebas/personaliza.mjs */
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import * as L from '../motor/index.js'
 
 let mal = 0
@@ -23,8 +24,10 @@ const D = Array.from({ length: 72 }, (_, i) => rara(i + 1))
 console.log('El código')
 bien(D.every((d) => JSON.stringify(L.descifra(L.codifica(d))) === JSON.stringify(d)), `${D.length} lámparas con de todo van y vienen completas en su código`)
 bien(D.every((d) => L.codifica(d).length <= 900), `el más largo mide ${Math.max(...D.map((d) => L.codifica(d).length))} letras, y la base acepta 900`)
-const huella = createHash('sha256').update([...L.MODELOS.map((m) => m.diseno), ...Array.from({ length: 40 }, (_, i) => L.inventa(i))].map((d) => L.codifica(L.sanea(d))).join()).digest('hex').slice(0, 16)
-bien(huella === 'e5014f4cdb77415f', `las de siempre conservan su mismo código (${huella})`)
+const huella = createHash('sha256').update(Array.from({ length: 40 }, (_, i) => L.codifica(L.sanea(L.inventa(i)))).join()).digest('hex').slice(0, 16)
+const yaAndan = [...new Set(readFileSync(new URL('../supabase/migrations/20261223000003_siembra.sql', import.meta.url), 'utf8').match(/SK2-[0-9A-Z-]+/g))]
+bien(yaAndan.length > 15 && yaAndan.every((c) => L.codifica(L.descifra(c)) === c), `los ${yaAndan.length} códigos que ya andan por ahí se leen igual`)
+bien(huella === '94aea6a426e7a269', `las de siempre conservan su mismo código (${huella})`)
 const c = L.codifica(D.find((d) => d.grabado?.dice === 'BUENAS NOCHES'))
 let [caza, n] = [0, 0]
 for (let i = 4; i < c.length; i++) if (c[i] !== '-') (n++, L.descifra(c.slice(0, i) + (c[i] === 'A' ? 'B' : 'A') + c.slice(i + 1)) || caza++)

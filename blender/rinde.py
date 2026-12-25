@@ -63,9 +63,9 @@ def globos():
     return dict(lampara='mod-02',color='purpura',gira=.12,rayas=(.02,2.6),luces=[o for o in O if o.name.startswith('Foquito')],gato=dict(escala=k,x=x,y=y,z=z,pose='colgado',cola=.2),cola=(-1.52+DX,-3.05,1.0))
 def fondo():
     """De buzo, con todo y manguera."""
-    H1.fondo(AN); quita('Gato fondo','Coral3','Coral4','Alga6',*(('Coral7','Coral8','Coral9','Alga17') if AN else ())); mueve(.40+(.57 if AN else 0),0 if not AN else .05,0,'Casco','Perno','Manguera'); return dict(lampara='mod-03',color='azul',gira=.4,rayas=(.02,2.4),gato=dict(escala=.60,x=-1.82,y=-3.35,paso=.62,cola=.22,cabeza=0))
+    H1.fondo(AN); quita('Gato fondo','Coral3','Coral4','Alga6',*(('Coral7','Coral8','Coral9','Alga17') if AN else ())); mueve(.40+(.57 if AN else 0),0 if not AN else .05,0,'Casco','Perno','Manguera'); return dict(lampara='mod-03',color='azul',gira=.25,rayas=(.02,2.4),gato=dict(escala=.60,x=-1.82,y=-3.35,paso=.62,cola=.22,cabeza=0))
 def volcan():
-    H1.volcan(AN); quita('VolcanC','CasaV','Pino9','Pino10','Palito','Bombon','Gato volcan','Pino6',*(('Pino17','Pino24') if AN else ())); return dict(lampara='mod-04',color='naranja',gira=.5,rayas=(.02,2.4),luces=[o for o in O if o.name.startswith('Foquito')],gato=dict(escala=.60,x=-1.62,y=-3.22,pose='sentado',cola=.4,cabeza=-3),cola=(-1.86+DX,-3.22,.22))
+    H1.volcan(AN); quita('VolcanC','CasaV','Pino9','Pino10','Palito','Bombon','Gato volcan','Pino6',*(('Pino17','Pino24') if AN else ())); return dict(lampara='mod-04',color='naranja',gira=.95,rayas=(.02,2.4),luces=[o for o in O if o.name.startswith('Foquito')],gato=dict(escala=.60,x=-1.62,y=-3.22,pose='sentado',cola=.4,cabeza=-3),cola=(-1.86+DX,-3.22,.22))
 def azotea():
     H1.azotea(AN); quita('Gato azotea','CasaC1','Prenda7','Palo'); mueve(DX,0,0,'CasaC0'); quita(*[o.name for o in O if o.name.startswith(('Tendedero','Pinza')) and min((o.matrix_world@Vector(v)).y for v in o.bound_box)<-3.0 and max((o.matrix_world@Vector(v)).x for v in o.bound_box)>.5]); return dict(lampara='mod-05',color='blanco',gira=.3,rayas=(.02,1.5),gato=dict(escala=.56,x=-1.86,y=-3.33,z=.60,paso=.18,cola=.1))
 def blanca():
@@ -76,7 +76,7 @@ def caja():
     """La caja en que llega es un farol: trae el sello calado y la lámpara la prende desde adentro. El gato ya se metió, obvio."""
     I=H1.caja(AN); quita('Gato caja','Arbol71','Tronco71'); K_=KL/(1.22 if AN else 1); bpy.context.view_layer.update(); M=Matrix.Translation((LX,LY,0))@Matrix.Scale(K_,4)@Matrix.Translation((-I['x'],I['f'],0))
     for o in [o for o in O if o.parent is None and o.name.startswith(('Frente','Costado','Atras','Tapa','Foquito'))]: o.matrix_world=M@o.matrix_world
-    return dict(lampara='mod-05',color='naranja',gira=.3,rayas=(.02,1.5),luces=[o for o in O if o.name.startswith('Foquito')],gato=dict(escala=1.02,x=-2.36,y=-3.62,z=1.92,pose='asoma',cabeza=2),cola=None,cae=-4.52)
+    return dict(lampara='mod-05',color='naranja',gira=.0,rayas=(.02,1.5),luces=[o for o in O if o.name.startswith('Foquito')],gato=dict(escala=1.02,x=-2.36,y=-3.62,z=1.92,pose='asoma',cabeza=2),cola=None,cae=-4.52)
 I=globals()[cual](); espiral(ANCHO2 if AN else ANCHO); [canal(l.data,2 if l.get('luna') else 0) for l in I.get('luces',[])]
 class Pelon:
     """El foco pelón de la hoja en blanco. Encima va la lámpara de cada quien, en vivo."""

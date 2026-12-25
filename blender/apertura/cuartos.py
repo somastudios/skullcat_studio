@@ -100,7 +100,7 @@ def bano():
     va=objeto('Vaso',torno([(.001,.03),(.24,.03),(.26,.06),(.285,.80),(.305,.80),(.285,.02),(.001,0)],72),liso('Porcelana',(.62,.60,.55),.16,.5)); va.location=(-2.05,-2.75,0)
     for i,(a,c) in enumerate(((.22,(.70,.12,.10)),(-.25,(.10,.35,.42)))): q=curva('Cepillo',[cat([(-2.05-a*.3,-2.75,.06),(-2.05+a*.5,-2.75+.05*i,.9),(-2.05+a*.95,-2.75+.08*i,1.55)],10)],.036,liso('Mango%d'%i,c,.25,.5),5); caja('Cerdas',-2.05+a*.98,-2.80+.08*i,1.52,.09,.13,.30,liso('Cerdas',(.80,.80,.76),.8),.02)
     ja=caja('Jabon',1.75,-4.35,.11,.78,.50,.20,liso('Jabon',(.62,.66,.50),.35,.5,**{'Subsurface Weight':.6,'Subsurface Radius':(.3,.3,.2)}),.09,.3,6)
-    return lampara('mod-03','azul',luz=205,tono=(.88,.93,1),baño=(.55,.72,1),gira=.4,rayas=(.02,2.2),cuerpo=.78)
+    return lampara('mod-03','azul',luz=205,tono=(.88,.93,1),baño=(.55,.72,1),gira=.25,rayas=(.02,2.2),cuerpo=.78)
 
 def fonda():
     """La fonda de la esquina, ya cerrada: mantel de hule, servilletero y los refrescos en su repisa."""
@@ -132,7 +132,7 @@ def fonda():
         f=ImageFont.truetype(LETRAS+'sk-alegreya-sans-latin-700-normal.ttf',74); d.rectangle([0,0,800,420],fill=(196,120,60)); d.polygon([(0,420),(180,200),(330,330),(520,130),(800,420)],fill=(70,60,80)); d.ellipse([560,60,680,180],fill=(250,220,150)); d.text((400,480),'DICIEMBRE',font=f,fill=(170,30,30),anchor='mm'); g=ImageFont.truetype(LETRAS+'sk-alegreya-sans-latin-700-normal.ttf',48)
         for k in range(31): d.text((75+((k+1)%7)*108,570+((k+1)//7)*84),str(k+1),font=g,fill=(40,34,34) if (k+1)%7 else (190,40,40),anchor='mm')
     q=plano('Calendario',[(-.52,0,-.68),(.52,0,-.68),(.52,0,.68),(-.52,0,.68)],impreso('Calendario',foto_('calendario',800,1040,cal),.6)); q.location=(-1.75,YM-.03,2.45); q.rotation_euler=(math.radians(-2),math.radians(-2),0)
-    PARED.extend(o for o in O if o.name.startswith('Calendario')); area((.4,.62,4.6),13,(7.5,1.2),(1,.80,.55),(.4,-1,4.4),'Atras envases'); return lampara('mod-04','blanco',luz=165,tono=(1,.84,.62),baño=(1,.80,.56),gira=.5,cuerpo=.85)
+    PARED.extend(o for o in O if o.name.startswith('Calendario')); area((.4,.62,4.6),13,(7.5,1.2),(1,.80,.55),(.4,-1,4.4),'Atras envases'); return lampara('mod-04','blanco',luz=165,tono=(1,.84,.62),baño=(1,.80,.56),gira=.95,cuerpo=.85)
 
 def ventana():
     """La ventana que da al valle. El pueblo también se quedó a oscuras, y sus luces van aparte para que regresen de una por una."""

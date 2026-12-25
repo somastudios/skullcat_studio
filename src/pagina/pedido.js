@@ -35,7 +35,7 @@ function renglon(x) {
   if (!dis) return null
   const p = L.precio(dis, app.tienda.tarifas)
   const m = L.medidas(dis)
-  return { titulo: x.nombre || 'Sin nombre', abajo: `A la medida, ${Math.round(m.ancho / 10)} × ${Math.round(m.alto / 10)} cm, ${[...new Set(dis.colores)].map(nombreColor).join(' y ').toLowerCase()}`, centavos: p.centavos, diseno: dis }
+  return { titulo: x.nombre || 'Sin nombre', abajo: `A la medida, ${Math.round(m.frente / 10)} × ${Math.round(m.alto / 10)} cm, ${[...new Set(dis.colores)].map(nombreColor).join(' y ').toLowerCase()}`, centavos: p.centavos, diseno: dis }
 }
 const vivos = () => caja.map((x, i) => ({ x, i, r: renglon(x) })).filter((q) => q.r)
 export function cuentas() {

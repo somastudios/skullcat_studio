@@ -114,7 +114,7 @@ export async function pintaLamina(lienzo, d, nombre, { corta = false, fecha = ne
   if (corta) {
     trazaDibujo(c, d, W * 0.36, H * 0.86, H * 0.72, { gruesa: 2.2 })
     pon(titulo, W * 0.64, H * 0.3, '56px Mano, cursive')
-    pon(`${cm(m.ancho)} × ${cm(m.alto)} cm`, W * 0.64, H * 0.42, '44px Mano, cursive')
+    pon(`${cm(m.frente)} × ${cm(m.alto)} cm`, W * 0.64, H * 0.42, '44px Mano, cursive')
     estampa(W * 0.8, H * 0.7, 150, -0.16)
     return
   }
@@ -122,7 +122,7 @@ export async function pintaLamina(lienzo, d, nombre, { corta = false, fecha = ne
   trazaDibujo(c, d, W * 0.5, 960, E)
   pon('SKULLCAT STUDIO', 74, 118, '700 46px Esténcil, serif')
   const k = E / 250
-  const rx = (m.ancho / 2) * k
+  const rx = (m.frente / 2) * k
   c.strokeStyle = TINTA
   c.lineWidth = 2.6
   c.beginPath()
@@ -132,7 +132,7 @@ export async function pintaLamina(lienzo, d, nombre, { corta = false, fecha = ne
   c.moveTo(W / 2 - rx, 1014); c.quadraticCurveTo(W / 2, 1020, W / 2 + rx, 1014); c.moveTo(W / 2 - rx, 1002); c.lineTo(W / 2 - rx, 1026); c.moveTo(W / 2 + rx, 1002); c.lineTo(W / 2 + rx, 1026)
   c.stroke()
   pon(`${cm(m.alto)} cm`, xi - 24, (960 + yt) / 2, '58px Mano, cursive', 'right')
-  pon(`${cm(m.ancho)} cm`, W / 2, 1076, '58px Mano, cursive', 'center')
+  pon(`${cm(m.frente)} cm`, W / 2, 1076, '58px Mano, cursive', 'center')
   c.font = '700 84px Esténcil, serif'
   const t = Math.min(84, (84 * (W - 420)) / c.measureText(titulo).width)
   pon(titulo, 74, 1192, `700 ${t}px Esténcil, serif`)

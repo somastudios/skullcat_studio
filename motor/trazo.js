@@ -389,8 +389,14 @@ const polar = (n, f) => Array.from({ length: n }, (_, i) => {
   const r = f(u)
   return [r * Math.cos(u), r * Math.sin(u)]
 })
+/* Los lados de estas dos son rectos. El código guarda la planta en una cuadrícula (cada paso, 0.02 del radio) y a lo loco un lado recto sale
+   ondulado: estos puntos se buscaron para que todos caigan justo. Se apartan de la recta menos de medio milímetro. Un lado queda de frente. */
+const TRIANGULO = [[0.88, -0.08], [1.04, 0.2], [1.16, 0.46], [1.08, 0.7], [0.88, 0.8], [0.56, 0.8], [0.34, 0.8], [0.1, 0.8], [-0.14, 0.8], [-0.38, 0.8], [-0.66, 0.8], [-0.96, 0.78], [-1.14, 0.6], [-1.14, 0.38], [-1.02, 0.16], [-0.88, -0.08], [-0.72, -0.36], [-0.64, -0.5], [-0.5, -0.74], [-0.36, -0.98], [-0.2, -1.22], [0.02, -1.28], [0.22, -1.2], [0.36, -0.98], [0.5, -0.74], [0.64, -0.5], [0.8, -0.22]]
+const CUADRADA = [[0.92, 0.06], [0.92, 0.32], [0.9, 0.48], [0.82, 0.66], [0.66, 0.82], [0.48, 0.9], [0.32, 0.92], [0.06, 0.92], [-0.14, 0.92], [-0.34, 0.92], [-0.48, 0.9], [-0.66, 0.82], [-0.82, 0.66], [-0.9, 0.48], [-0.92, 0.32], [-0.92, 0.06], [-0.92, -0.14], [-0.92, -0.34], [-0.9, -0.48], [-0.82, -0.66], [-0.66, -0.82], [-0.48, -0.9], [-0.32, -0.92], [-0.08, -0.92], [0.12, -0.92], [0.34, -0.92], [0.48, -0.9], [0.66, -0.82], [0.82, -0.66], [0.9, -0.48], [0.92, -0.34], [0.92, -0.14]]
 /** Plantas de sello, para quien no quiera dibujarla. */
 export const PLANTAS = {
+  triangulo: () => TRIANGULO.map((p) => [...p]),
+  cuadrada: () => CUADRADA.map((p) => [...p]),
   corazon: () => desdeArriba(Array.from({ length: 90 }, (_, i) => {
     const t = (i / 90) * TAU
     return [16 * Math.sin(t) ** 3, 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)]

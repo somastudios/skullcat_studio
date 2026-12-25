@@ -467,7 +467,8 @@ def caja(ancha=False):
     I = arma('caja', cielo, None, ancha)
     loma('LomaK1', -.25, (-W + .05, W - .05), lambda x: .80 + .30 * math.sin(x * 1.2 + 2.6) + .16 * math.sin(x * 2.7 + 1), 66); loma('LomaK2', -.55, (-W + .05, W - .05), lambda x: .50 + .18 * math.sin(x * 1.8 + 1), 116, .034)
     k = 1.22 if ancha else 1.0 # en la apaisada la caja crece con su lámpara
-    w, h, d, y0 = 2.30 * k, 1.72 * k, 1.70 * k, -3.10; x0 = -w / 2; m = mat_papel('Carton', tono=1.15, pasa=.30, corre=(.4, .2))
+    w, h, d, y0 = 2.65 * k, 1.72 * k, 2.10 * k, -3.10; x0 = -w / 2; # que quepa la MOD 05, que es de tres picos: 21 cm de frente y 19 de fondo
+    m = mat_papel('Carton', tono=1.15, pasa=.30, corre=(.4, .2))
     # el sello calado en el frente, con papel delgado atrás
     C = Image.open(os.path.join(DATOS, 'gato.png')).convert('L'); lado = 1.36 * k; cx, cy = 0, h * .50
     sello = [(cx + (x - .5) * lado, cy + (y - .5) * lado) for x, y in contorno_de(os.path.join(DATOS, 'gato.png'), mas=9)]
@@ -483,9 +484,9 @@ def caja(ancha=False):
     # las cuatro tapas, abiertas. Van dobladas: son lo único del libro que no es paralelo a nada
     def tapa(P): objeto('Tapa', malla('Tapa', P, [(0, 1, 2, 3)], liso=False), m).modifiers.new('g', 'SOLIDIFY').thickness = .02
     a = .62 * k; tapa([(x0, y0, h), (-x0, y0, h), (-x0 - .04, y0 - a * .86, h - a * .42), (x0 + .04, y0 - a * .86, h - a * .42)]); tapa([(x0, y0 + d, h), (-x0, y0 + d, h), (-x0 - .04, y0 + d + a * .5, h + a * .75), (x0 + .04, y0 + d + a * .5, h + a * .75)])
-    for s_ in (-1, 1): tapa([(s_ * -x0, y0, h), (s_ * -x0, y0 + d, h), (s_ * (-x0 + a * .9), y0 + d - .04, h + a * .10), (s_ * (-x0 + a * .9), y0 + .04, h + a * .10)])
+    for s_, sale, sube in ((-1, .9, .10), (1, .62, .42)): tapa([(s_ * -x0, y0, h), (s_ * -x0, y0 + d, h), (s_ * (-x0 + a * sale), y0 + d - .04, h + a * sube), (s_ * (-x0 + a * sale), y0 + .04, h + a * sube)])
     de_pie(gato('Gato caja', .86 * k, pose='asoma'), -1.86 * k, y0 + .30, h - .20 * k)
-    I['x'], I['f'] = .40 * k, -(y0 + d * .52)
+    I['x'], I['f'] = .225 * k, -(y0 + .884 * k)
     l = foquito(-1.6 * k, y0 - 2.6, 2.5 * k, 34 * k * k, .55); l['luna'] = 1; I['luces'].append(l) # un poco de luna de frente, para que la caja se lea
     for i, (x, y, q) in enumerate(((-2.0, -2.0, .8), (2.05, -1.9, .95)) if not ancha else ((-3.9, -1.9, 1.2), (3.8, -1.8, 1.3), (-2.9, -1.5, .8), (4.4, -2.8, 1.0))): arbol(lejos(x, ancha), y, q, i + 70)
     return I

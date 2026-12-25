@@ -607,17 +607,20 @@ export const conAlto = (d, alto) => {
   return { ...d, linea: d.linea.map(([r, y, e]) => [r, y * k, e]) }
 }
 
-/** Lo que mide armada, con su base. */
+/** Lo que mide armada, con su base. `ancho` es el círculo donde cabe aunque le des la vuelta, y `frente` lo que mide de orilla a orilla vista de
+    frente: en una de tres picos no es lo mismo. A la gente se le dice el frente. */
 export function medidas(d) {
   const { pos } = superficie(d, { nu: 72, nv: 80 })
   let ancho = 0
+  let [a, b] = [Infinity, -Infinity]
+  for (let i = 0; i < pos.length; i += 3) (a = Math.min(a, pos[i])), (b = Math.max(b, pos[i]))
   if (d.baila) { // ya no es pareja de los dos lados: se mide de orilla a orilla
-    let [a, b] = [Infinity, -Infinity]
-    for (let i = 0; i < pos.length; i += 3) (a = Math.min(a, pos[i])), (b = Math.max(b, pos[i])), (ancho = Math.max(ancho, Math.abs(pos[i + 2])))
+    for (let i = 0; i < pos.length; i += 3) ancho = Math.max(ancho, Math.abs(pos[i + 2]))
     ancho = Math.max(ancho, (b - a) / 2)
   } else for (let i = 0; i < pos.length; i += 3) ancho = Math.max(ancho, Math.hypot(pos[i], pos[i + 2]))
   const pantalla = altoDe(d)
-  return { ancho: 2 * Math.max(ancho + d.relieve, radioBase(d)), alto: pantalla + ALTO_BASE[d.base], pantalla }
+  const base = radioBase(d)
+  return { ancho: 2 * Math.max(ancho + d.relieve, base), frente: 2 * Math.max((b - a) / 2 + d.relieve, base), alto: pantalla + ALTO_BASE[d.base], pantalla }
 }
 
 // ── La lámina a tinta ───────────────────────────────────────────────────────────────────────

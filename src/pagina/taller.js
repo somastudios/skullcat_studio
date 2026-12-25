@@ -19,9 +19,10 @@ const NOMBRE_TEX = { lisa: 'Lisa', costilla: 'Costillas', gajo: 'Gajos', tejida:
 const NOMBRE_ZONA = { toda: 'Toda', abajo: 'Abajo', medio: 'En medio', arriba: 'Arriba', orillas: 'Orillas' }
 const NOMBRE_VUELTA = { pareja: 'Parejo', vaiven: 'Va y viene', remolino: 'Remolino' }
 const NOMBRE_BASE = { disco: 'Al ras', cilindro: 'Cilindro', patas: 'Patas', bloque: 'Bloque', cono: 'Cono' }
-const NOMBRE_PLANTA = { redonda: 'Redonda', lados: 'Con lados', corazon: 'Corazón', estrella: 'Estrella', flor: 'Flor', gato: 'Gato', gota: 'Gota' }
+const NOMBRE_PLANTA = { redonda: 'Redonda', lados: 'Con lados', triangulo: 'Triángulo', cuadrada: 'Cuadrada', corazon: 'Corazón', estrella: 'Estrella', flor: 'Flor', gato: 'Gato', gota: 'Gota' }
 let cual = 0 // qué franja de color se está pintando
 let planta = 'redonda'
+const sellos = {} // cada planta ya hecha, como queda en una lámpara: así se sabe cuál trae una que empezó en otro lado
 
 export function armaTaller() {
   $('#texturas').innerHTML = L.TEXTURAS.map((t) => `<button type="button" role="radio" data-textura="${t}">${NOMBRE_TEX[t]}</button>`).join('')
@@ -33,7 +34,9 @@ export function armaTaller() {
   const lisa = { linea: [[70, 0, 0], [70, 60, 0], [70, 120, 0]], textura: 'lisa', giro: 0, pliegue: 0 }
   $$('#plantas [role=radio]').forEach((b) => {
     const k = b.dataset.planta
-    miniPlanta($('canvas', b), L.sanea({ ...lisa, marca: k === 'lados' ? 0.4 : 1, lados: k === 'lados' ? 5 : 0, planta: L.PLANTAS[k]?.() }))
+    const d = L.sanea({ ...lisa, marca: k === 'lados' ? 0.4 : 1, lados: k === 'lados' ? 5 : 0, planta: L.PLANTAS[k]?.() })
+    if (d.planta) sellos[k] = String(d.planta)
+    miniPlanta($('canvas', b), d)
   })
   oye('tienda', pintaTienda)
   pintaTienda()
@@ -52,7 +55,7 @@ export function refleja() {
   const d = app.mio
   const m = L.medidas(d)
   const plan = L.planea(d)
-  $('#medida').textContent = `${cm(m.ancho)} × ${cm(m.alto)} cm`
+  $('#medida').textContent = `${cm(m.frente)} × ${cm(m.alto)} cm`
   const val = { lados: d.lados || 2, marca: Math.round(d.marca * 100), giro: d.giro, baila: d.baila, densidad: d.densidad, relieve: Math.round(d.relieve * 10), alto: Math.round(L.altoDe(d)) }
   for (const k in val) if (document.activeElement !== $('#' + k)) $('#' + k).value = val[k]
   $('#o-lados').textContent = d.lados || 'redonda'
@@ -73,7 +76,7 @@ export function refleja() {
   $('[data-si=giro]').hidden = !d.giro
   $('[data-si=baila]').hidden = !d.baila
   $('[data-si=zona]').hidden = lisa
-  if (!d.planta) planta = d.lados ? 'lados' : 'redonda'
+  planta = d.planta ? Object.keys(sellos).find((k) => sellos[k] === String(d.planta)) || 'dibujar' : d.lados ? 'lados' : 'redonda'
   marca('#plantas [role=radio]', 'planta', planta)
   $('[data-si=lados]').hidden = !!d.planta || !d.lados
   $('[data-si=marca]').hidden = !d.planta && !d.lados

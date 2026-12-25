@@ -13,7 +13,7 @@ La memoria del proyecto. Si una sesión se corta, la siguiente empieza aquí.
 - [x] Página: portada, las cinco, la tuya, taller, pedido, regalo, entre dos, en tu cuarto, el gato de luz
 - [x] Seguimiento del pedido, capa por capa
 - [x] Panel: hoy, pedidos, impresora, filamento, lámparas, clientes, dinero, el gato, contenido, cobros, ajustes, venta
-- [x] Base, permisos y funciones en el Supabase de Skullcat (trece migraciones, cuatro funciones)
+- [x] Base, permisos y funciones en el Supabase de Skullcat (catorce migraciones, cuatro funciones)
 - [x] De dónde llegan, ligas con nombre y letrero con QR
 - [x] Respaldo desde el panel y su camino de regreso
 - [x] Las letras chicas, la página que no existe, robots y mapa del sitio
@@ -22,6 +22,7 @@ La memoria del proyecto. Si una sesión se corta, la siguiente empieza aquí.
 - [x] Imprimir cualquier lámpara en dos clics: de un pedido, del catálogo, de la repisa o pegando la liga que mandaron. Y bajarla lista para la USB, en STL o en 3MF
 - [x] El archivo de la impresora, escrito por el motor y comparado contra el laminador de Elegoo
 - [x] Hacerla más tuya: grabarle una palabra o un dibujo, escamas, bolitas y espiga, textura por zonas, giro que va y viene y que baile
+- [x] Las cinco del estudio, medidas sobre sus fotos: la MOD 05 es triangular y la MOD 04 cuadrada. También como planta en «Dibuja la tuya»
 - [x] «De los dos lados», para enseñarlo
 - [x] El sitio, público en GitHub Pages. El panel abre en `/studio`
 - [x] El gato en 32 posturas por hoja y la sombra que pasa por la pared
