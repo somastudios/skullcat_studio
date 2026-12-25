@@ -1,0 +1,23 @@
+# Conectar la impresora, probado en las tres computadoras que puede tener alguien: Windows, Mac y Linux.
+# Corre el instalador de verdad, con todo y lo que baja. La impresora es de mentiras.
+name: Puente
+on:
+  push:
+    paths: ['puente/**', 'src/panel/puente.js', 'herramientas/programa.mjs', 'pruebas/puente-facil.mjs', '.github/workflows/puente.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  conecta:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node --no-warnings pruebas/puente-facil.mjs

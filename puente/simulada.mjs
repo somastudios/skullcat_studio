@@ -1,13 +1,14 @@
 /* Una Centauri 2 de mentiras: el mismo MQTT, la misma subida por pedazos y una impresión que avanza sola.
    Sola:  node puente/simulada.mjs            (escucha en 1883 y 8089, código 123456) */
 import { createHash } from 'node:crypto'
+import dgram from 'node:dgram'
 import http from 'node:http'
 import net from 'node:net'
 import { pathToFileURL } from 'node:url'
 import { lector, lee, paquete } from './mqtt.mjs'
 
-export async function simula({ codigo = '123456', serie = 'SIM0001', puerto = 0, web = 0, capasPorSegundo = 200 } = {}) {
-  const S = { archivos: new Map(), ordenes: [], fallas: [], tira: 0, como: 1, sub: 0, capa: 0, capas: 0, archivo: '', registrados: new Map() }
+export async function simula({ codigo = '123456', serie = 'SIM0001', puerto = 0, web = 0, aviso = 0, capasPorSegundo = 200, pideCodigo = 1, soloLan = 1 } = {}) {
+  const S = { muchos: false, pideCodigo, soloLan, archivos: new Map(), ordenes: [], fallas: [], tira: 0, como: 1, sub: 0, capa: 0, capas: 0, archivo: '', registrados: new Map() }
   const texto = (t) => (Buffer.from(t).length > 65535 ? Buffer.alloc(0) : Buffer.concat([Buffer.from([Buffer.from(t).length >> 8, Buffer.from(t).length & 255]), Buffer.from(t)]))
   const clientes = new Set()
   const manda = (tema, x) => {
@@ -69,7 +70,7 @@ export async function simula({ codigo = '123456', serie = 'SIM0001', puerto = 0,
         const [tema, i] = lee(b)
         const x = JSON.parse(b.toString('utf8', i))
         const p = tema.split('/')
-        if (p[2] === 'api_register') return S.registrados.set(x.client_id, Date.now()), manda(`elegoo/${serie}/${x.request_id}/register_response`, { client_id: x.client_id, error: 'ok' })
+        if (p[2] === 'api_register') return S.muchos ? manda(`elegoo/${serie}/${x.request_id}/register_response`, { client_id: x.client_id, error: 'too many clients' }) : (S.registrados.set(x.client_id, Date.now()), manda(`elegoo/${serie}/${x.request_id}/register_response`, { client_id: x.client_id, error: 'ok' }))
         if (p[3] !== 'api_request' || !S.registrados.has(p[2])) return // a quien no se registró, ni le contesta
         if (x.type === 'PING') return S.registrados.set(p[2], Date.now()), manda(`elegoo/${serie}/${p[2]}/api_response`, { type: 'PONG' })
         manda(`elegoo/${serie}/${p[2]}/api_response`, { id: x.id, method: x.method, result: H[x.method] ? H[x.method](x.params || {}) : { error_code: 1001 } })
@@ -86,7 +87,7 @@ export async function simula({ codigo = '123456', serie = 'SIM0001', puerto = 0,
     const l = []
     q.on('data', (d) => l.push(d))
     q.on('end', () => {
-      if (S.tira-- > 0) return di(500, {}) // para probar que reintenta
+      if (S.tira-- > 0) return S.tira % 2 ? di(200, { error_code: 1 }) : di(500, {}) // para probar que reintenta, también cuando contesta «200» y no lo quiso
       const [, a, b, total] = /bytes (\d+)-(\d+)\/(\d+)/.exec(q.headers['content-range']).map(Number)
       const nombre = q.headers['x-file-name']
       const x = subiendo.get(nombre) || Buffer.alloc(total)
@@ -98,8 +99,11 @@ export async function simula({ codigo = '123456', serie = 'SIM0001', puerto = 0,
       di(200, { error_code: 0 })
     })
   })
+  const voz = dgram.createSocket('udp4')
+  voz.on('message', (b, de) => /"method":7000/.test(b) && voz.send(JSON.stringify({ id: 0, result: { host_name: 'Centauri del taller', machine_model: 'Elegoo Centauri 2', sn: serie, token_status: S.pideCodigo, lan_status: S.soloLan } }), de.port, de.address))
+  await new Promise((r) => voz.bind(aviso, '127.0.0.1', r))
   await Promise.all([new Promise((r) => mqtt.listen(puerto, '127.0.0.1', r)), new Promise((r) => sitio.listen(web, '127.0.0.1', r))])
-  return { S, puerto: mqtt.address().port, web: sitio.address().port, codigo, serie, vacia: () => Object.assign(S, { como: 1, sub: 0, capa: 0, fallas: [], fallaEn: 0 }), cierra: () => (clearInterval(reloj), mqtt.close(), sitio.close(), clientes.forEach((c) => c.s.destroy())) }
+  return { S, puerto: mqtt.address().port, web: sitio.address().port, aviso: voz.address().port, codigo, serie, vacia: () => Object.assign(S, { como: 1, sub: 0, capa: 0, fallas: [], fallaEn: 0 }), cierra: () => (clearInterval(reloj), voz.close(), mqtt.close(), sitio.close(), clientes.forEach((c) => c.s.destroy())) }
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const s = await simula({ puerto: 1883, web: 8089, capasPorSegundo: 12 })

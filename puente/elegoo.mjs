@@ -1,6 +1,5 @@
-/* La Centauri 2 por la red del taller. El protocolo es el de la Centauri Carbon 2 (MQTT en 1883 y archivos por HTTP),
-   confirmado contra dos clientes publicados: pycentauri (Apache 2.0) y century-link-ts (MIT).
-   En la Centauri 2 no está confirmado por Elegoo: si al conectar no contesta así, el puente lo dice y no hace nada. */
+/* La Centauri 2 por la red del taller: MQTT en 1883 y archivos por HTTP. Es el mismo protocolo que la Centauri Carbon 2, y así las trata
+   Elegoo en su propio programa (elegoo-link 1.3.6, Apache 2.0): las dos son ELEGOO_FDM_CC2. De ahí salen los nombres, los errores y el orden. */
 import { createHash } from 'node:crypto'
 import { Mqtt } from './mqtt.mjs'
 
@@ -12,8 +11,9 @@ const junta = (a, b) => {
 const PEDAZO = 1 << 20
 
 export class Elegoo {
+  /** Si la impresora no tiene código puesto, usa el de fábrica. */
   constructor({ ip, codigo, serie, puerto = 1883, web = 80 }) {
-    Object.assign(this, { ip, codigo, serie, puerto, web, visto: {}, pendientes: new Map(), n: 0 })
+    Object.assign(this, { ip, codigo: codigo || '123456', serie, puerto, web, visto: {}, pendientes: new Map(), n: 0 })
   }
   async conecta() {
     if (!this.serie) {
@@ -36,12 +36,16 @@ export class Elegoo {
     const registrada = new Promise((bien, mal) => {
       const t = setTimeout(() => mal(new Error('La impresora no nos registró. Cierra otros programas que estén conectados a ella.')), 8000)
       m.on('mensaje', (tema, crudo) => {
-        if (tema === `${base}/${pido}/register_response`) return clearTimeout(t), bien()
         let x
         try {
           x = JSON.parse(crudo)
         } catch {
           return
+        }
+        if (tema === `${base}/${pido}/register_response`) {
+          clearTimeout(t)
+          if (!x.error || x.error === 'ok') return bien()
+          return mal(new Error(/too many/.test(x.error) ? 'La impresora ya tiene muchos programas conectados. Cierra ElegooSlicer o la app y vuelve a intentar.' : `La impresora no nos registró: ${x.error}.`))
         }
         if (x.method === 6000 || x.method === 6008) return void (x.result && junta(this.visto, x.result))
         const f = tema === `${base}/${this.yo}/api_response` && this.pendientes.get(x.id)
@@ -89,8 +93,11 @@ export class Elegoo {
           method: 'PUT', body: p, signal: AbortSignal.timeout(180000),
           headers: { 'X-Token': this.codigo, 'Content-Type': 'application/octet-stream', 'Content-Range': `bytes ${a}-${a + p.length - 1}/${datos.length}`, 'X-File-MD5': md5, 'X-File-Name': nombre },
         }).catch(() => null)
-        if (r?.ok) break
-        if (i === 3) throw new Error(`El archivo no llegó completo a la impresora${r ? ` (${r.status})` : ''}.`)
+        // contesta «200» aunque no lo haya querido: lo que vale es su código de error
+        const dijo = r?.ok ? ((await r.json().catch(() => null))?.error_code ?? -1) : r?.status || 'sin respuesta'
+        if (dijo === 0) break
+        if (dijo === 1000 || dijo === 401) throw new Error('El código de acceso cambió. Escríbelo otra vez en la página del puente.')
+        if (i === 3) throw new Error(`El archivo no llegó completo a la impresora (${dijo}).`)
         await espera(800 * i)
       }
       avance(Math.min(1, (a + p.length) / datos.length))

@@ -3,6 +3,7 @@
    VITE_INDICE=index.html   para lugares donde el servidor no abre solo la carpeta */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import { lados } from './programa.mjs'
 
 const raiz = path.resolve(import.meta.dirname, '..')
 const SECRETAS = ['studio/', 'panel/', 'sigue/', 'l/', 'presenta/'] // son de alguien en particular, o para enseñar
@@ -12,6 +13,14 @@ export default function sitio() {
   const indice = process.env.VITE_INDICE
   return {
     name: 'sitio',
+    // al desarrollar, lo que baja la computadora del estudio sale del código de este momento
+    configureServer(s) {
+      s.middlewares.use((q, r, sigue) => {
+        const f = /\/puente\/([\w.]+)(?:\?|$)/.exec(q.url)?.[1]
+        const l = f && !/^\/@/.test(q.url) && lados()
+        return l && f in l && !/import/.test(q.url) ? r.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }).end(l[f]) : sigue()
+      })
+    },
     transformIndexHtml(h) {
       if (indice) h = h.replaceAll('href="../"', `href="../${indice}"`).replaceAll('href="letras/"', `href="letras/${indice}"`)
       if (!casa) return h
@@ -26,6 +35,7 @@ export default function sitio() {
       if (casa) deja('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', 'letras/'].map((r) => `  <url><loc>${casa}${r}</loc></url>`).join('\n')}\n</urlset>\n`)
       deja('404.html', noExiste(casa || '/'))
       deja('licencias.txt', licencias(trozos))
+      for (const [n, t] of Object.entries(lados())) deja(`puente/${n}`, t)
     },
   }
 }

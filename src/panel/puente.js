@@ -1,64 +1,48 @@
-/* El puente listo para abrirse con doble clic: se arma aquí con todo y su clave, para que nadie copie nada a mano */
-import { zip } from '../../motor/archivos.js'
+/* Cómo se conecta la computadora del estudio: un archivo que se abre en Windows, o una línea que se pega en Mac
+   Llevan adentro la clave, así nadie copia nada a mano. Lo demás lo bajan del sitio, siempre en su última versión. */
+export const NODO = { version: 'v22.24.0', huella: '4263b6f719b291ceec663d4416100e745429f3981e76eb97d362409e635e3366' }
 
-const WINDOWS = `@echo off
+/** Para Windows: un solo archivo, con doble clic. No instala nada: todo queda en una carpeta de quien lo abrió. */
+export const paraWindows = ({ clave, nube, sitio }) => `@echo off
+setlocal
+title Skullcat Studio
 chcp 65001 >nul
-title Puente de Skullcat
-cd /d "%~dp0"
-where node >nul 2>nul
-if not errorlevel 1 goto abre
-if exist "%ProgramFiles%\\nodejs\\node.exe" goto ruta
-echo Hace falta Node.js. Lo vamos a instalar, di que si cuando Windows pregunte.
-winget install -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements
-if exist "%ProgramFiles%\\nodejs\\node.exe" goto ruta
-start "" https://nodejs.org/es/download
-echo No se pudo instalar solo. Instalalo desde la pagina que se abrio y vuelve a abrir este archivo.
+set "SKULLCAT_CLAVE=${clave}"
+set "SKULLCAT_NUBE=${nube}"
+set "SKULLCAT_SITIO=${sitio}"
+set "SKULLCAT_CASA=%LOCALAPPDATA%\\Skullcat"
+set "NODO=%SKULLCAT_CASA%\\node\\node.exe"
+if not exist "%SKULLCAT_CASA%" mkdir "%SKULLCAT_CASA%"
+cd /d "%SKULLCAT_CASA%" || goto mal
+echo.
+echo   Conectando la impresora con el panel.
+echo.
+if exist "%NODO%" goto trae
+echo   Bajando lo necesario. Son 35 MB y pasa una sola vez.
+echo.
+curl.exe -fL --retry 3 -o node.zip "https://nodejs.org/dist/${NODO.version}/node-${NODO.version}-win-x64.zip" || goto mal
+certutil.exe -hashfile node.zip SHA256 | find /i "${NODO.huella}" >nul || goto mal
+tar.exe -xf node.zip || goto mal
+if exist node rmdir /s /q node
+ren "node-${NODO.version}-win-x64" node || goto mal
+del node.zip
+:trae
+curl.exe -fsSL --retry 3 -o arranca.mjs "%SKULLCAT_SITIO%puente/arranca.mjs"
+if not exist arranca.mjs goto mal
+powershell.exe -NoProfile -Command "Start-Process -WindowStyle Hidden -FilePath $env:NODO -ArgumentList 'arranca.mjs' -WorkingDirectory $env:SKULLCAT_CASA" || goto mal
+echo.
+echo   Listo. Se va a abrir una pagina para terminar.
+echo   Ya puedes cerrar esta ventana.
+timeout /t 10 >nul
+exit /b 0
+:mal
+echo.
+echo   No se pudo terminar. Revisa el internet y vuelve a abrir este archivo.
 pause
-exit /b
-:ruta
-set "PATH=%PATH%;%ProgramFiles%\\nodejs"
-:abre
-node puente\\abre.mjs
-pause
-`
-const MAC = `#!/bin/bash
-cd "$(dirname "$0")"
-export PATH="$PATH:/usr/local/bin:/opt/homebrew/bin"
-if ! command -v node >/dev/null; then
-  open "https://nodejs.org/es/download"
-  echo "Hace falta Node.js. Instálalo desde la página que se abrió y vuelve a abrir este archivo."
-  read -r
-  exit
-fi
-node puente/abre.mjs
-`
-const LEEME = `El puente de Skullcat
+exit /b 1
+`.replace(/\n/g, '\r\n')
 
-1. En Windows abre «Abrir en Windows», en Mac abre «Abrir en Mac».
-   Si Windows dice que lo protegió, toca «Más información» y luego «Ejecutar de todas formas».
-   Si Mac no lo deja abrir, dale clic derecho y escoge «Abrir».
-2. Se abre una página en esta computadora. Escribe el código que sale en la pantalla de la impresora, en Ajustes, Red.
-3. Deja la ventana abierta. Lo que mandes desde el panel se imprime.
+/** Para Mac y Linux: una línea en la Terminal. Un archivo bajado de internet no lo dejan abrir con doble clic. */
+export const paraMac = ({ clave, nube, sitio }) => `curl -fsSL ${sitio}puente/conecta.sh | bash -s -- ${clave} ${nube} ${sitio}`
 
-Esta carpeta trae la clave de tu estudio. No se la pases a nadie.
-`
-
-/** Recibe los archivos del programa, { 'puente/abre.mjs': texto… }, y regresa el zip. */
-export function empaca(archivos, { clave, nube }) {
-  const C = 'Puente de Skullcat/'
-  return zip([
-    { nombre: C + 'Abrir en Windows.bat', datos: WINDOWS.replace(/\n/g, '\r\n') },
-    { nombre: C + 'Abrir en Mac.command', datos: MAC, modo: 0o755 },
-    { nombre: C + 'Léeme.txt', datos: LEEME },
-    { nombre: C + 'package.json', datos: '{ "type": "module", "private": true }\n' },
-    ...Object.entries(archivos).filter(([n]) => !/simulada/.test(n)).map(([n, datos]) => ({ nombre: C + n, datos })),
-    { nombre: C + 'puente/config.json', datos: JSON.stringify({ nube, clave }, null, 2) + '\n' },
-  ])
-}
-
-/** Junta el programa tal como está en este sitio. */
-export async function armaPuente(x) {
-  const de = { ...import.meta.glob('../../puente/*.mjs', { query: '?raw', import: 'default' }), ...import.meta.glob('../../motor/*.js', { query: '?raw', import: 'default' }) }
-  const archivos = Object.fromEntries(await Promise.all(Object.entries(de).map(async ([r, trae]) => [r.replace('../../', ''), await trae()])))
-  return empaca(archivos, x)
-}
+export const enQueEstas = () => (/Win/i.test(navigator.userAgentData?.platform || navigator.platform || '') ? 'windows' : /Mac|Linux/i.test(navigator.userAgentData?.platform || navigator.platform || '') && !/Android|iPhone|iPad/i.test(navigator.userAgent) ? 'mac' : 'otro')

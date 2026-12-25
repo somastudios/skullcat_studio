@@ -1,5 +1,5 @@
-/* Del botón Imprimir a la última capa, con el laminador de verdad y una impresora de mentiras que habla igual que la Centauri 2.
-   Uso: node pruebas/puente.mjs     Si no hay laminador, lo dice y prueba lo demás. */
+/* Del botón Imprimir a la última capa, con una impresora de mentiras que habla igual que la Centauri 2.
+   Uso: node pruebas/puente.mjs */
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -7,7 +7,6 @@ import { randomUUID } from 'node:crypto'
 import * as L from '../motor/index.js'
 import { levanta } from '../herramientas/nube_de_prueba.mjs'
 import { Elegoo } from '../puente/elegoo.mjs'
-import { encuentra } from '../puente/laminador.mjs'
 import { Puente } from '../puente/puente.mjs'
 import { simula } from '../puente/simulada.mjs'
 
@@ -56,8 +55,7 @@ const carpeta = mkdtempSync(path.join(tmpdir(), 'puente-'))
 const dichos = []
 const P = new Puente({ nube: N.url, clave: await panel.creaPuente(''), impresora: conf, carpeta, cada: 60, aguanta: 5 }, (t) => dichos.push(t))
 bien((await P.vuelta()) === null, 'sin órdenes, el puente solo late')
-if (!encuentra()) console.log('  (no hay laminador en esta máquina: la parte de laminar no se probó)')
-else {
+{
   const piezas = cola(await panel.carga()).piezas
   const pantalla = piezas.find((z) => !z.colores.includes('base'))
   await panel.imprime(pantalla.id, null)
@@ -66,7 +64,7 @@ else {
   await P.vuelta()
   clearInterval(ojo)
   const o = I.S.ordenes.find((x) => x.que === 'imprime' && x.filename.startsWith('SK-'))
-  bien(I.S.archivos.get(o.filename).length > 50000, `laminó y mandó ${o.filename}, ${Math.round(I.S.archivos.get(o.filename).length / 1024)} KB`)
+  bien(I.S.archivos.get(o.filename).length > 50000, `escribió y mandó ${o.filename}, ${Math.round(I.S.archivos.get(o.filename).length / 1024)} KB`)
   bien(JSON.stringify(o.config.slot_map) === '[{"t":0,"canvas_id":0,"tray_id":0},{"t":1,"canvas_id":0,"tray_id":2}]', 'le dijo en qué ranura está cada color')
   bien(new Set(capas).size > 2, `las capas fueron llegando: ${[...new Set(capas)].slice(0, 6).join(', ')}…`)
   let B = await panel.carga()
@@ -115,9 +113,9 @@ else {
   bien(I.S.ordenes.some((x) => x.que === 'detiene') && I.S.sub === 2504 && cola(B).viva?.id === z3.id && B.ordenes[0].dice.includes('detuvo'), 'Detener desde el panel detiene la máquina, y no la cuenta como hecha')
   await panel.falla(z3.id, 5, 'La detuvimos')
 
-  console.log('Se arrepienten mientras se lamina')
+  console.log('Se arrepienten mientras se prepara')
   const arranques = () => I.S.ordenes.filter((x) => x.que === 'imprime').length
-  // `hace` pasa justo cuando ya se laminó y se está subiendo, que es lo más tarde que se puede
+  // `hace` pasa justo cuando ya se escribió y se está subiendo, que es lo más tarde que se puede
   const enLoUltimo = (hace) => {
     const sube = Elegoo.prototype.sube
     Elegoo.prototype.sube = async function (...a) {
@@ -149,6 +147,12 @@ else {
   sinRed = false
   bien(arranques() === eran, 'y si en ese momento se va el internet, no arranca sin preguntar')
   await panel.falla(z7.id, 0, 'Sin internet')
+
+  const muchas = Array.from({ length: 60 }, (_, i) => L.resuelve(L.desdeLinea([[30, 0], [110, 6 + i], [30, 12 + i], [112, 60], [28, 66], [100, 130], [104, 134], [20, 138]]))).find((x) => !L.directo(x))
+  P.c.laminador = '/no/hay'
+  const sinEl = muchas ? await P.escribe({ codigo: L.codifica(muchas), nombre: 'Pieza A' }, 'x').then(() => '', (e) => e.message) : 'ElegooSlicer'
+  delete P.c.laminador
+  bien(/ElegooSlicer/.test(sinEl), 'si una va en varias piezas y no hay ElegooSlicer, dice que hace falta')
 
   console.log('Un color que dio de alta el estudio')
   await N.db.query(`insert into public.colores (id, numero, nombre, plastico, luz, orilla) values ('verde', (select max(numero) + 1 from public.colores), 'Verde', '#4c8f5a', '#7be08a', '#1f5a2c')`)

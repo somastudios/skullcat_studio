@@ -1,11 +1,12 @@
 /* El puente entre el panel y la impresora. Corre en la computadora del estudio:  node puente/puente.mjs
-   Pregunta qué sigue, lo lamina, lo manda y va contando las capas. Nunca empieza solo: cada orden trae el «sí, la cama está limpia»
+   Pregunta qué sigue, escribe el archivo, lo manda y va contando las capas. Nunca empieza solo: cada orden trae el «sí, la cama está limpia»
    de quien apretó el botón, y si la impresora está ocupada o esa orden ya se hizo vieja, no la toca.
    El código de la impresora vive en puente/config.json, en esta computadora, y no se manda a ningún lado. */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import * as L from '../motor/index.js'
+import { busca } from './busca.mjs'
 import { Elegoo } from './elegoo.mjs'
 import { encuentra, forma, lamina } from './laminador.mjs'
 
@@ -38,7 +39,18 @@ export class Puente {
   }
   async impresora() {
     if (this.i?.viva) return this.i
-    this.i = await new Elegoo(this.c.impresora).conecta()
+    try {
+      this.i = await new Elegoo(this.c.impresora).conecta()
+    } catch (e) {
+      // el módem le pudo dar otra dirección: se busca por su número de serie, y si es ella se apunta la nueva
+      if (/código de acceso/.test(e.message) || !this.c.impresora.serie || Date.now() - (this.busque || 0) < 60000) throw e
+      this.busque = Date.now()
+      const ella = (await (this.busca || busca)()).find((x) => x.serie === this.c.impresora.serie && x.ip !== this.c.impresora.ip)
+      if (!ella) throw e
+      this.i = await new Elegoo({ ...this.c.impresora, ip: ella.ip }).conecta()
+      this.c.impresora.ip = ella.ip
+      this.alMudarse?.()
+    }
     this.di('Conectados con la impresora.')
     return this.i
   }
@@ -96,7 +108,7 @@ export class Puente {
   async imprime(o, e) {
     if (!['libre', 'termino', 'detenida'].includes(e.como)) throw new Error(e.dice || `La impresora no está libre, está ${e.como}.`)
     const i = await this.impresora()
-    this.di(`Sigue ${o.nombre} de ${o.folio}. Laminando…`)
+    this.di(`Sigue ${o.nombre} de ${o.folio}.`)
     if (o.catalogo) L.agregaColores(o.catalogo) // los que el estudio dio de alta: sin ellos el código no se entiende
     const oido = this.oye()
     try {
@@ -105,7 +117,7 @@ export class Puente {
       oido.calla()
     }
   }
-  /** Entre la orden y el arranque pasan minutos. Mientras se lamina y se sube, sigue preguntando: alguien se puede arrepentir. */
+  /** Entre la orden y el arranque pasa un rato. Mientras se escribe y se sube, sigue preguntando: alguien se puede arrepentir. */
   oye() {
     const q = { parada: false }
     const pregunta = async () => {
@@ -122,16 +134,25 @@ export class Puente {
     })()
     return { pregunta, calla: () => (vivo = false) }
   }
-  async prepara(o, i, oido) {
-    const f = forma(o.codigo, o.nombre)
+  /** El archivo de la impresora. Casi todas las escribimos aquí mismo en un segundo. La que sale en varias piezas pasa por ElegooSlicer. */
+  async escribe(o, nombre) {
+    const d = L.descifra(o.codigo)
+    if (!d) throw new Error('El código de esta lámpara no se pudo leer.')
+    const suyo = L.gcode(d, o.nombre, { material: o.material, titulo: o.titulo })
+    if (suyo) return { datos: Buffer.from(suyo.texto), capas: suyo.capas, colores: suyo.colores }
     const l = encuentra(this.c.laminador)
-    if (!l) throw new Error('No hay laminador en esta computadora. Instala ElegooSlicer.')
-    const nombre = `${o.folio}-${o.nombre.replace(/[^\w]+/g, '-')}-${o.orden}`
-    const g = await lamina(f, { carpeta: this.carpeta, nombre, laminador: l, perfiles: this.c.perfiles, filamento: this.c.filamento })
-    const capas = (g.toString('latin1').match(/^;LAYER_CHANGE|^; ?CHANGE_LAYER|^;LAYER:/gm) || []).length
+    if (!l) throw new Error('Esta lámpara sale en varias piezas, y para esas hace falta ElegooSlicer. Instálalo en la computadora del estudio y mándala otra vez.')
+    this.di('Sale en varias piezas, la prepara ElegooSlicer…')
+    const f = forma(o.codigo, o.nombre)
+    const datos = await lamina(f, { carpeta: this.carpeta, nombre, laminador: l, perfiles: this.c.perfiles, filamento: this.c.filamento })
+    return { datos, capas: (datos.toString('latin1').match(/^;LAYER_CHANGE|^; ?CHANGE_LAYER|^;LAYER:/gm) || []).length, colores: f.colores }
+  }
+  async prepara(o, i, oido) {
+    const nombre = `${o.folio}-${o.nombre.normalize('NFD').replace(/[^\w]+/g, '-')}-${o.orden}`
+    const { datos: g, capas, colores } = await this.escribe(o, nombre)
     // cada color del archivo, en el lugar donde está puesto. Sin CANVAS o de un color, va vacío y usa el que esté
-    const ranuras = f.colores.map((c) => o.ranuras?.[c])
-    if (f.colores.length > 1 && ranuras.some((r) => !r)) throw new Error('Falta decir en qué ranura está cada color. Ponlo en Filamento.')
+    const ranuras = colores.map((c) => o.ranuras?.[c])
+    if (colores.length > 1 && ranuras.some((r) => !r)) throw new Error('Falta decir en qué ranura está cada color. Ponlo en Filamento.')
     this.di(`Son ${capas} capas. Mandándolo…`)
     await i.sube(nombre + '.gcode', g)
     // La última palabra la tiene el panel. Si alguien la detuvo, si la orden ya no está viva o si no contesta, no se arranca
