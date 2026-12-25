@@ -2,7 +2,7 @@
    Las letras son de una sola línea, como tubo de neón: así miden lo mismo de ancho en todos lados y siempre salen impresas.
    Todo se vuelve lo mismo, trazos, y de los trazos sale un mapa de distancias en milímetros. Ese mapa lo leen la malla,
    el archivo de la impresora y el shader: por eso lo que se ve es lo que se imprime. */
-import { contornoMide, silueta, suave, tope, vueltaEn } from './lampara.js'
+import { TAU, contornoMide, silueta, suave, tope, vueltaEn } from './lampara.js'
 
 const RAD = Math.PI / 180
 // ── Las letras. Miden 10 de alto y se paran en 0 ──
@@ -199,7 +199,8 @@ export function grabadoDe(d) {
   const s0 = tope(g.donde, 0, 1) * c.largo
   const k0 = Math.round(tope(s0 / c.largo, 0, 1) * 200)
   const h = (c.y[k0] - c.y0) / (c.y1 - c.y0 || 1)
-  const vuelta = contornoMide(d, h) * c.r[k0]
+  const pared = contornoMide(d, h)
+  const vuelta = pared.mide * c.r[k0]
   const gordo = g.dice ? 0.075 : 0.05 // de medio trazo, según el alto
   const mide = (alto) => {
     const medio = tope(alto * gordo, 1.1, g.dice ? 5 : 2.4)
@@ -223,9 +224,31 @@ export function grabadoDe(d) {
   const M = mapa(`${g.dice ?? JSON.stringify(g.trazos)}|${alto}`, trazos.map((t) => t.map(([x, y]) => [(x - x0) * m.k, y * m.k])), (x1 - x0) * m.k, sube * m.k, baja * m.k, m.medio)
   const sale = tope((d.textura === 'lisa' ? 0 : d.relieve) + 0.7, 1.4, 2.6) // tantito más que las crestas de la textura
   const r = { ...M, alto, veces, filas, vuelta, centro, paso, sale, rampa: Math.max(2, sale * 1.15), ancho: m.ancho, medio: m.medio, k: m.k, trazos, x0, x1, sube, baja }
-  /** A cuántos milímetros de la orilla queda ese lugar. `u`: vueltas desde el frente. `s`: milímetros de línea. */
-  r.lejos = (u, s) => {
+  /** Qué parte de la pared se lleva recorrida en esa vuelta. Así una letra mide lo mismo en un pico que en un hundido. */
+  const lee = (T) => (u) => {
+    const e = Math.floor(u)
+    const q = (u - e) * 256
+    const i = Math.min(255, Math.floor(q))
+    return e + T[i] + (T[i + 1] - T[i]) * (q - i)
+  }
+  r.va = lee(pared.va)
+  r.hacia = lee(pared.hacia) // en qué parte de la pared se cae viendo hacia ese rumbo. El frente es 0.25
+  /** Al revés: en qué vuelta queda esa parte de la pared. */
+  r.donde = (v) => {
+    const e = Math.floor(v)
+    let [a, b] = [0, 256]
+    while (b - a > 1) {
+      const m = (a + b) >> 1
+      if (pared.va[m] <= v - e) a = m
+      else b = m
+    }
+    return e + (a + (v - e - pared.va[a]) / (pared.va[b] - pared.va[a] || 1)) / 256
+  }
+  /** A cuántos milímetros de la orilla queda ese lugar. `u`: vuelta de la malla. `tuerce`: lo que giró ese renglón, en vueltas. `s`: milímetros de línea. */
+  r.lejos = (u, tuerce, s) => {
     let y = s - centro
+    if (Math.abs(y) > total / 2 + LEJOS) return LEJOS
+    u = r.va(u) - r.hacia(0.25 + tuerce) // desde el frente
     if (filas > 1) {
       const q = tope(Math.floor(y / paso + filas / 2), 0, filas - 1)
       y -= (q - (filas - 1) / 2) * paso
@@ -239,6 +262,32 @@ export function grabadoDe(d) {
     const [fx, fy] = [X - i, Y - o]
     const q = o * M.W + i
     return (M.datos[q] * (1 - fx) + M.datos[q + 1] * fx) * (1 - fy) + (M.datos[q + M.W] * (1 - fx) + M.datos[q + M.W + 1] * fx) * fy
+  }
+  // De frente queda la pared donde mejor se lee: en una con lados, el lomo y no el hundido. Se gira la lámpara entera, que es la misma
+  r.acomoda = 0
+  if (d.lados || d.planta) {
+    const aqui = 0.25 + (d.giro / 360) * vueltaEn(d.vuelta, h)
+    const media = tope(m.ancho / vuelta / 2, 0.01, 0.22)
+    // cuánto de lo grabado alcanza a leer alguien parado de frente: lo que mira hacia él y no lo tapa otro pico. Y que en medio no se pierda una letra
+    const seLee = (a) => {
+      const [co, se] = [Math.cos(a * TAU), Math.sin(a * TAU)]
+      const v = r.hacia(a)
+      let [s, peor] = [0, 1]
+      for (let q = -8; q <= 8; q++) {
+        const i = ((Math.round(r.donde(v + (q / 8) * media) * 256) % 256) + 256) % 256
+        let f = suave((pared.nx[i] * co + pared.nz[i] * se) / 0.5)
+        const [lado, cerca] = [pared.Z[i] * co - pared.X[i] * se, pared.X[i] * co + pared.Z[i] * se]
+        for (let k = 0; k < 256 && f; k += 2) if (Math.abs(pared.Z[k] * co - pared.X[k] * se - lado) < 0.02 && pared.X[k] * co + pared.Z[k] * se > cerca + 0.05) f = 0
+        s += f
+        if (Math.abs(q) < 6) peor = Math.min(peor, f)
+      }
+      return s / 17 + peor / 2
+    }
+    let mejor = seLee(aqui) + 0.02 // por una nadita no se gira
+    for (let k = 1; k <= 40; k++) for (const x of [k / 80, -k / 80]) {
+      const v = seLee(aqui + x)
+      if (v > mejor + 0.004) (mejor = v), (r.acomoda = x)
+    }
   }
   listos.set(d, r)
   return r
@@ -272,8 +321,8 @@ export function trazosPuestos(d) {
   for (let q = 0; q < G.filas; q++) for (let v = 0; v < G.veces; v++) for (const t of G.trazos) R.push(t.map(([x, y]) => {
     const s = G.centro + (y - cy) * G.k + (q - (G.filas - 1) / 2) * G.paso
     const h = tope((c.y[Math.round(tope(s / c.largo, 0, 1) * 200)] - c.y0) / (c.y1 - c.y0 || 1), 0, 1)
-    const u = 0.25 + (d.giro / 360) * vueltaEn(d.vuelta, h) + v / G.veces - (G.veces > 1 ? ((q % 2) * 0.5) / G.veces : 0) - ((x - cx) * G.k) / G.vuelta
-    return [((u % 1) + 1) % 1, s]
+    const u = G.hacia(0.25 + (d.giro / 360) * vueltaEn(d.vuelta, h) + G.acomoda) + v / G.veces - (G.veces > 1 ? ((q % 2) * 0.5) / G.veces : 0) - ((x - cx) * G.k) / G.vuelta
+    return [((G.donde(u) % 1) + 1) % 1, s]
   }))
   return R
 }

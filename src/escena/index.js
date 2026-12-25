@@ -123,8 +123,8 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     uFormaA: { value: null }, uFormaB: { value: null },
     uNormalA: { value: null }, uNormalB: { value: null },
     uTintesA: { value: null }, uTintesB: { value: null },
-    uTexA: { value: v4(90, 200, 1, 1) }, uTexB: { value: v4(90, 200, 1, 1) }, uMasA: { value: new Vector2() }, uMasB: { value: new Vector2() },
-    uGrabA: { value: SIN_GRABAR.mapa }, uGrabB: { value: SIN_GRABAR.mapa }, uGrabA1: { value: v4(0, 1, 0, 1) }, uGrabA2: { value: v4(1, 1, 1, 0) }, uGrabB1: { value: v4(0, 1, 0, 1) }, uGrabB2: { value: v4(1, 1, 1, 0) },
+    uTexA: { value: v4(90, 200, 1, 1) }, uTexB: { value: v4(90, 200, 1, 1) }, uMasA: { value: new Vector3() }, uMasB: { value: new Vector3() },
+    uGrabA: { value: SIN_GRABAR.mapa }, uGrabB: { value: SIN_GRABAR.mapa }, uVaA: { value: SIN_GRABAR.va }, uVaB: { value: SIN_GRABAR.va }, uGrabA1: { value: v4(0, 1, 0, 1) }, uGrabA2: { value: v4(1, 1, 1, 0) }, uGrabB1: { value: v4(0, 1, 0, 1) }, uGrabB2: { value: v4(1, 1, 1, 0) },
     uPaso: { value: 1 }, uImpreso: { value: 1 }, uAbre: { value: 0 }, uSube: { value: 0.5 }, uFino: { value: 0 },
     uCortes: { value: [2, 2, 2, 2, 2, 2, 2] },
     uAltoAB: { value: new Vector2(1, 1) },
@@ -462,6 +462,7 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     PU.uMasB.value.set(...b.mas)
     for (const [k, f] of [['A', a.grabado], ['B', b.grabado]]) {
       PU['uGrab' + k].value = f.mapa
+      PU['uVa' + k].value = f.va
       PU[`uGrab${k}1`].value.set(...f.uno)
       PU[`uGrab${k}2`].value.set(...f.dos)
     }

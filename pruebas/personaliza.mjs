@@ -76,6 +76,19 @@ const puntos3 = []
 const stl = L.piezas(pe)[0].partes[0].malla.puntos
 bien(derecha(puntos3) && derecha(Array.from({ length: stl.length / 3 }, (_, i) => [stl[i * 3], stl[i * 3 + 1], stl[i * 3 + 2]])), 'en el archivo de la impresora y en el STL también, nunca en espejo')
 bien(sale(ele, 0, 75) < 0.25, 'alrededor de las letras la textura se alisa')
+// en una con lados o con planta dibujada, las letras miden lo mismo en el lomo que en el hundido y quedan de frente
+const conLados = [{ lados: 5, marca: 0.9 }, { lados: 8, marca: 0.5, giro: 60 }, { planta: L.PLANTAS.corazon(), marca: 1 }, { planta: L.PLANTAS.estrella(), marca: 1 }].map((x) => L.resuelve({ ...L.PRIMERA, ...x, grabado: { dice: 'IIIIII', alto: 26, donde: 0.5 } }))
+const palos = (d) => {
+  // cada palo de la I, en el espacio: qué tan separados van y hacia dónde queda el de en medio
+  const c = L.silueta(d, 160)
+  const g = L.grabadoDe(d)
+  const { pos } = L.superficie(d, { nu: 720, nv: 160 })
+  const j = Math.round((g.centro / c.largo) * 160)
+  const P = L.trazosPuestos(d).map((t) => { const i = Math.round((t[0][0] * 720)) % 720; const k = (j * 720 + i) * 3; return [pos[k], pos[k + 2]] })
+  return { P, u: L.trazosPuestos(d).map((t) => g.va(t[0][0])) }
+}
+bien(conLados.every((d) => { const { u } = palos(d); const s = u.slice(1).map((x, i) => Math.abs(((x - u[i] + 1.5) % 1) - 0.5)); return Math.max(...s) - Math.min(...s) < 0.002 }), 'en una con lados las letras van igual de separadas, midan lo que midan los picos')
+bien(conLados.every((d) => { const { P } = palos(d); const [x, z] = P.reduce((m, q) => [m[0] + q[0] / P.length, m[1] + q[1] / P.length], [0, 0]); return z > 30 && Math.abs(x) < 16 }), 'y la palabra queda al centro, viendo hacia ti')
 const LG = D.filter((d) => d.grabado).map((d) => [d, L.grabadoDe(d)])
 bien(LG.filter(([, g]) => g).length > LG.length * 0.8 && LG.every(([, g]) => !g || (g.alto >= 10 && (g.ancho + 4) * g.veces <= g.vuelta && g.medio >= 1.05)), `si no cabe se encoge, y ningún trazo queda más delgado que dos milímetros (${LG.filter(([, g]) => g).length} de ${LG.length} cupieron)`)
 

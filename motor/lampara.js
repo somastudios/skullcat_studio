@@ -233,14 +233,43 @@ function contorno(d, n, h, X, Z) {
   }
 }
 
-/** Lo que mide la vuelta completa a esa altura, con radio 1. */
-export function contornoMide(d, h) {
-  const n = 240
+/** Lo que mide la vuelta completa a esa altura, con radio 1, y qué parte de ella se lleva recorrida en cada una de sus `n` rayitas: en una
+    lámpara con lados, un pico tiene más pared que un hundido aunque los dos ocupen el mismo ángulo. */
+export function contornoMide(d, h, n = 256) {
   const [X, Z] = [new Float64Array(n), new Float64Array(n)]
   contorno(d, n, h, X, Z)
-  let l = 0
-  for (let i = 0; i < n; i++) l += Math.hypot(X[(i + 1) % n] - X[i], Z[(i + 1) % n] - Z[i])
-  return l
+  const va = new Float64Array(n + 1)
+  for (let i = 0; i < n; i++) va[i + 1] = va[i] + Math.hypot(X[(i + 1) % n] - X[i], Z[(i + 1) % n] - Z[i])
+  const mide = va[n]
+  for (let i = 0; i <= n; i++) va[i] /= mide
+  // y al revés: hacia cada rumbo, en qué parte de la pared se cae. En una planta dibujada la vuelta no empieza donde el compás
+  const rumbo = new Float64Array(n + 1)
+  for (let i = 0; i <= n; i++) {
+    const a = Math.atan2(Z[i % n], X[i % n]) / TAU
+    rumbo[i] = i ? a + Math.round(rumbo[i - 1] - a) : a
+  }
+  const hacia = new Float64Array(n + 1)
+  for (let k = 0; k <= n; k++) {
+    let [lejos, v] = [-1, k / n]
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [rumbo[i], rumbo[i + 1]]
+      if (b <= a) continue // ahí la planta se regresa: cuenta la pared de más afuera
+      const e = Math.ceil(a - k / n)
+      const t = (k / n + e - a) / (b - a)
+      const l = Math.hypot(X[i], Z[i])
+      if (t >= 0 && t < 1 && l > lejos) (lejos = l), (v = va[i] + (va[i + 1] - va[i]) * t)
+    }
+    hacia[k] = k ? v + Math.round(hacia[k - 1] - v) : v
+  }
+  // y hacia dónde mira la pared en cada rayita
+  const [nx, nz] = [new Float64Array(n), new Float64Array(n)]
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [(i + 1) % n, (i + n - 1) % n]
+    const [x, z] = [Z[a] - Z[b], X[b] - X[a]]
+    const l = Math.hypot(x, z) || 1
+    ;(nx[i] = x / l), (nz[i] = z / l)
+  }
+  return { mide, va, hacia, nx, nz, X, Z }
 }
 
 /** Qué parte del giro lleva a esa altura (0 a 1). El vaivén se tuerce hasta la mitad y se regresa; el remolino se guarda lo más para arriba. */
@@ -387,13 +416,15 @@ export function superficie(d, { nu = 168, nv = 160, relieve = false, cierra = fa
   const Z = new Float64Array(nu)
   const g = (d.giro * Math.PI) / 180
   const piel_ = relieve && d.textura !== 'lisa' && d.relieve > 0
-  const G = relieve ? grabadoDe(d) : null
+  const grabado = grabadoDe(d)
+  const acomoda = (grabado?.acomoda || 0) * TAU // lo que se gira entera para que lo grabado quede de frente
+  const G = relieve ? grabado : null
   const T = piel_ ? texturaEn(d, nv) : null
   const tejido = c.largo / nv > 1.3 // un renglón de la malla por cada línea tejida
   for (let j = j0; j <= j1; j++) {
     const h = (c.y[j] - c.y0) / alto
     contorno(d, nu, h, X, Z)
-    const tuerce = g * vueltaEn(d.vuelta, h)
+    const tuerce = g * vueltaEn(d.vuelta, h) + acomoda
     const co = Math.cos(tuerce)
     const se = Math.sin(tuerce)
     const corre = bailaEn(d, h)
@@ -417,7 +448,7 @@ export function superficie(d, { nu = 168, nv = 160, relieve = false, cierra = fa
         // `plano` mide el grueso acostado en vez de derecho a la pared: así las orillas asientan parejo
         let sale = toca ? piel(d, q / nu, c.s[j], tejido ? j : null) * toca : 0
         if (G) {
-          const l = G.lejos(q / nu - 0.25 - tuerce / TAU, c.s[j])
+          const l = G.lejos(q / nu, tuerce / TAU, c.s[j])
           sale = sale * queda(G, l) + G.sale * sobresale(G, l)
         }
         const fuera = (sale * parada - mete) * lado

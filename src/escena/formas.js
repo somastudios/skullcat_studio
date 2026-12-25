@@ -95,7 +95,15 @@ const enUno = (W, H, datos) => {
   t.needsUpdate = true
   return t
 }
-export const SIN_GRABAR = { mapa: enUno(1, 1, new Uint8Array([255])), uno: [0, 1, 0, 1], dos: [1, 1, 1, 0] }
+/** Dos renglones: cuánta pared se lleva recorrida en cada columna y en cada rumbo, menos la vuelta. Es lo que una letra se tiene que correr
+    para medir lo mismo en todos lados y quedar de frente. */
+const dosFilas = (datos) => {
+  const t = new DataTexture(datos, COLUMNAS, 2, RedFormat, FloatType)
+  t.minFilter = t.magFilter = NearestFilter
+  t.needsUpdate = true
+  return t
+}
+export const SIN_GRABAR = { mapa: enUno(1, 1, new Uint8Array([255])), va: dosFilas(new Float32Array(COLUMNAS * 2)), uno: [0, 1, 0, 1], dos: [1, 1, 1, 0] }
 const mapas = new Map()
 function grabadoDe(d) {
   const G = L.grabadoDe(d)
@@ -109,7 +117,8 @@ function grabadoDe(d) {
       mapas.delete(k)
     }
   }
-  return { mapa, uno: [G.veces, G.vuelta, G.centro, G.filas], dos: [G.W * L.PIXEL, G.H * L.PIXEL, G.paso, G.sale] }
+  const va = d.lados || d.planta ? dosFilas(Float32Array.from({ length: COLUMNAS * 2 }, (_, k) => { const u = (k % COLUMNAS) / COLUMNAS; return (k < COLUMNAS ? G.va(u) : G.hacia(u)) - u })) : SIN_GRABAR.va
+  return { mapa, va, uno: [G.veces, G.vuelta, G.centro, G.filas], dos: [G.W * L.PIXEL, G.H * L.PIXEL, G.paso, G.sale] }
 }
 
 /** Los datos de la lámpara que no son malla: base, foco, piel y la luz que sale por cada quinta parte. */
@@ -162,7 +171,7 @@ function resumen(d, P, c, plan) {
     pie: L.radioBase(d) * mm,
     foco: { id: foco.id, sube: foco.sube * mm, y0: Math.max(0.05, medio - largo), y1: medio + largo * 0.7, radio: foco.radio * mm, largo: foco.largo * mm },
     tex: [d.densidad, c.largo, d.relieve * (d.textura === 'lisa' ? 0 : 1), TIPO[d.textura]],
-    mas: [d.giro / 360, L.VUELTAS.indexOf(d.vuelta)],
+    mas: [d.giro / 360, L.VUELTAS.indexOf(d.vuelta), L.grabadoDe(d)?.acomoda || 0],
     grabado: grabadoDe(d),
     sombra: [d.densidad, d.planta ? 2 : d.lados || 0, d.lados || d.planta ? d.marca : 0],
     emite,
@@ -252,5 +261,6 @@ export function olvida(d) {
     f.nor.dispose()
   }
   f.tin.dispose()
+  if (f.grabado.va !== SIN_GRABAR.va) f.grabado.va.dispose()
   formas.delete(d)
 }

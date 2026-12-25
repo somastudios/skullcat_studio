@@ -118,8 +118,8 @@ export const GRABADO = /* glsl */ `
 // ── La pantalla: la forma vive en texturas, así cambiar de lámpara es mover un número ──
 export const PANTALLA_V = /* glsl */ `
   precision highp sampler2D;
-  uniform sampler2D uFormaA, uFormaB, uNormalA, uNormalB;
-  uniform vec4 uTexA, uTexB; uniform vec2 uMasA, uMasB; // uMas: vueltas que gira y cómo las reparte
+  uniform sampler2D uFormaA, uFormaB, uNormalA, uNormalB, uVaA, uVaB;
+  uniform vec4 uTexA, uTexB; uniform vec3 uMasA, uMasB; // uMas: vueltas que gira, cómo las reparte y cuánto se acomodó para lo grabado
   uniform float uPaso, uAbre, uSube, uFino;
   uniform float uCortes[7];
   uniform vec2 uAltoAB;
@@ -129,7 +129,13 @@ export const PANTALLA_V = /* glsl */ `
   varying vec2 vFrente, vToca;
   ${PIEL}
   // el giro que ya trae la malla, para que las letras no se vayan de lado: vueltaEn(), en motor/lampara.js
-  float frente(vec2 g, float u, float h) { float s = sin(3.14159265 * h); return u - .25 - g.x * (g.y < .5 ? h : g.y < 1.5 ? s * s : pow(max(h, 0.), 2.2)); }
+  // y repartidas por lo que mide la pared, no por ángulo: si no, en los hundidos de una con lados se apachurran
+  float va(sampler2D t, int fila, float u) {
+    float g = u * float(COLUMNAS), f = fract(g); int i = int(floor(g));
+    int a = ((i % COLUMNAS) + COLUMNAS) % COLUMNAS;
+    return u + mix(texelFetch(t, ivec2(a, fila), 0).r, texelFetch(t, ivec2((a + 1) % COLUMNAS, fila), 0).r, f);
+  }
+  float frente(sampler2D t, vec3 g, float u, float h) { float s = sin(3.14159265 * h); return va(t, 0, u) - va(t, 1, .25 + g.z + g.x * (g.y < .5 ? h : g.y < 1.5 ? s * s : pow(max(h, 0.), 2.2))); }
   #ifdef SOMBRA
   ${CAE}
   #endif
@@ -161,7 +167,7 @@ export const PANTALLA_V = /* glsl */ `
     p.y += uSube + pieza * uAbre;
     vH = mix(a.w, b.w, m);
     vUv = q; vM = m;
-    vFrente = vec2(frente(uMasA, q.x, a.w), frente(uMasB, q.x, b.w));
+    vFrente = vec2(frente(uVaA, uMasA, q.x, a.w), frente(uVaB, uMasB, q.x, b.w));
     vec4 w = modelMatrix * vec4(p, 1.);
     vP = w.xyz; vN = mat3(modelMatrix) * n;
     #ifdef SOMBRA
