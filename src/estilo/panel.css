@@ -195,8 +195,8 @@ main { margin-left: 236px; padding: 34px clamp(18px, 3.4vw, 52px) 70px; max-widt
 .maquina .b.pri svg { color: inherit; }
 .tres-d { display: block; width: 100%; touch-action: pan-y; cursor: grab; border-radius: var(--r2) var(--r2) 0 0; }
 .tres-d:active { cursor: grabbing; }
-div.tres-d { display: grid; place-items: center; }
-.tres-d canvas { grid-area: 1 / 1; display: block; width: 100%; height: 100%; border-radius: inherit; }
+div.tres-d { position: relative; display: grid; place-items: center; overflow: hidden; }
+.tres-d > canvas:only-child { position: absolute; inset: 0; display: block; width: 100%; height: 100%; } /* nunca más grande que su lugar: si se sale, tapa los botones de abajo */
 .numeros { grid-template-columns: 1fr 1fr; gap: 0 !important; padding: 6px !important; }
 .numeros button { display: grid; gap: 1px; padding: 13px 14px 14px; border: 0; border-radius: 15px; background: none; text-align: left; }
 .numeros b { font: 700 27px/1.05 Esténcil, serif; }

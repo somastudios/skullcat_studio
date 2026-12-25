@@ -76,6 +76,7 @@ trazador(zona, {
   puede: () => puesta() && !app.ocupada && !app.dibujada && !!app.cuaderno && app.modo === 'normal' && app.aqui === 'tuya',
   alEmpezar() {
     app.trazando = tocada = true
+    app.cuaderno.sinSombra = true
     borra()
     traeMotor()
     $('#pista').style.opacity = 0
@@ -89,6 +90,7 @@ trazador(zona, {
   },
   alTerminar(linea) {
     app.trazando = false
+    app.cuaderno.sinSombra = false
     suena.raya(0)
     const ys = linea.map((p) => p.y)
     if (Math.max(...ys) - Math.min(...ys) < 60) return dice('te quedó muy corta, súbele más')
@@ -249,7 +251,7 @@ async function ensaya() {
   const sigue = () => puesta() && !tocada && app.aqui === 'tuya' && !document.hidden && app.modo === 'normal' && !app.ocupada
   const linea = (v, k) => 62 + 34 * Math.sin(v * (5.4 - k * 1.1) + k * 0.7) * (1 - v * 0.35)
   for (let k = 0; k < 3; k++) {
-    await espera(k ? 3600 : 1100)
+    await espera(k ? 9400 : 1100) // entre una vez y otra pasa la sombra del gato
     while (!puesta() && app.aqui === 'tuya') await espera(250)
     if (!sigue()) break
     const pts = Array.from({ length: 60 }, (_, i) => {
@@ -257,6 +259,7 @@ async function ensaya() {
       const [x, y] = proyecta(linea(v, k), 56 + v * 196)
       return { x, y, g: 2.2 + Math.sin(v * 9) * 0.7 }
     })
+    app.cuaderno.sinSombra = true
     $('#pista').classList.add('mira') // la nota se quita mientras el lápiz enseña: van en el mismo lugar
     await espera(220)
     await anima(1400, (p) => {
@@ -272,8 +275,11 @@ async function ensaya() {
       pluma(cx, pts, { color: '#8f1820', alfa: 1 - p })
     })
     $('#pista').classList.remove('mira')
+    app.cuaderno.sinSombra = false
+    app.cuaderno.llamaSombra(0.6)
   }
   $('#pista').classList.remove('mira')
+  if (!app.trazando) app.cuaderno.sinSombra = false
   if (!app.trazando && !app.dibujada && !app.ocupada) borra()
   ensaya.va = false
 }

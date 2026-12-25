@@ -15,8 +15,8 @@ in vec2 aP; void main() { gl_Position = vec4(aP, 0., 1.); }`
 const FRAG = `#version 300 es
 precision highp float;
 out vec4 sale;
-uniform sampler2D uFoto0, uFoto1, uFondo0, uFondo1, uClaro, uRampa, uNiveles, uGato0, uGato1;
-uniform vec4 uCaja0, uCaja1, uPose0, uPose1, uEncaja, uFilas0, uFilas1, uSol, uRabo0, uRabo1;
+uniform sampler2D uFoto0, uFoto1, uFondo0, uFondo1, uClaro, uRampa, uNiveles, uGato0, uGato1, uPasa;
+uniform vec4 uPasea, uPaso, uCaja0, uCaja1, uPose0, uPose1, uEncaja, uFilas0, uFilas1, uSol, uRabo0, uRabo1;
 uniform vec3 uCola[${COLA}], uDia, uOro;
 uniform vec2 uPantalla, uPrende, uOnda, uAsoma, uHondo;
 uniform float uTalla, uMezcla, uLuna, uPulso, uHora, uFilo, uSombra, uLetrero;
@@ -38,6 +38,13 @@ vec3 conGato(vec3 e, sampler2D g, vec2 p, vec4 caja, vec4 pose) {
   vec3 d = (foto(g, (pose.xy + clamp(q, .006, .994)) / pose.zw, uFilo * .72) * 255. - 128.) / 127.; // con el mismo filo que la foto: si no, queda la orilla de donde estaba
   return clamp(e + d * step(.012, max(abs(d.x), max(abs(d.y), abs(d.z)))), 0., 1.);
 }
+// La sombra del gato que pasa por la pared: le quita al papel la luz de la lámpara y le deja la de la luna. Se dobla sobre lo que está más cerca
+float pasa(vec2 p) {
+  if (uPaso.z <= 0.) return 1.;
+  float z = texture(uFondo0, p).r; vec2 q = (p - uPasea.xy) / uPasea.zw; q.x += (z - .25) * .3;
+  if (q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1.) return 1.;
+  return 1. - texture(uPasa, (uPaso.xy + clamp(q, .008, .992)) * .25).r * uPaso.z * smoothstep(.47, .38, z);
+}
 float luzDe(float T) { float q = pow(min(T, .9995), ${(1 / P).toFixed(5)}); return ${S.toFixed(4)} * q / (1. - q); }
 float vista(float l) { return pow(l / (l + ${S.toFixed(4)}), ${P.toFixed(4)}); }
 vec3 rampa(float t, float fila) { vec3 c = texture(uRampa, vec2(t * .99609 + .00195, (fila + .5) / ${FILAS}.)).rgb; return c * c; }
@@ -52,8 +59,8 @@ vec3 tinte(float l, float ahora, float antes, float onda, vec2 sol, vec2 p) {
   return c;
 }
 // hondo: qué tan transparente es su plástico. Entre más, más color guarda la pared y mejor se adivina el foco detrás
-vec3 revela(vec3 e, vec4 filas, float prende, float onda, vec2 sol, vec2 p, float hondo) {
-  float l = luzDe(e.x), papel = max(1. - e.y - e.z, 0.) * l * prende, ella = e.y * l;
+vec3 revela(vec3 e, vec4 filas, float prende, float onda, vec2 sol, vec2 p, float hondo, float pasa) {
+  float l = luzDe(e.x), papel = max(1. - e.y - e.z, 0.) * l * prende * pasa, ella = e.y * l;
   if (hondo > 0.) {
     vec2 q = (p - sol) * vec2(uEncaja.z / uEncaja.w, 1.) / uTalla; q *= q;
     ella *= pow(clamp(ella * .19, .002, 1.), hondo) * (1. + hondo * (16. * exp(-q.x * 1500. - q.y * 70.) + 1.5 * exp(-q.x * 70. - q.y * 22.)));
@@ -89,11 +96,11 @@ void main() {
   if (uLetrero > 0.) m = texture(uNiveles, p).r; // el letrero se prende letra por letra: cada pedazo de la foto trae cuánto lleva
   if (m < 1.) {
     vec2 q = rabo(mira ? asoma(uFondo0, p) : p, uRabo0); vec3 e = conGato(foto(uFoto0, q, uFilo), uGato0, q, uCaja0, uPose0);
-    c = revela(e, uFilas0, uPrende.x, uOnda.x, uSol.xy, p, uHondo.x) * (1. - m); papel = e.z * luzDe(e.x) * (1. - m);
+    c = revela(e, uFilas0, uPrende.x, uOnda.x, uSol.xy, p, uHondo.x, pasa(p)) * (1. - m); papel = e.z * luzDe(e.x) * (1. - m);
   }
   if (m > 0.) {
     vec2 q = rabo(mira ? asoma(uFondo1, p) : p, uRabo1); vec3 e = conGato(foto(uFoto1, q, uFilo), uGato1, q, uCaja1, uPose1);
-    c += revela(e, uFilas1, uPrende.y, uOnda.y, uSol.zw, p, uHondo.y) * m; papel += e.z * luzDe(e.x) * m;
+    c += revela(e, uFilas1, uPrende.y, uOnda.y, uSol.zw, p, uHondo.y, 1.) * m; papel += e.z * luzDe(e.x) * m;
   }
   // la luz que va por el cable: un hilo al rojo blanco, y lo que le alcanza a dar al papel de junto
   if (uPulso > 0.) {
@@ -138,7 +145,7 @@ export function vidrio(canvas, { manual = false } = {}) {
     }
     return { p, u }
   }
-  const FIJAS = ['uFoto0', 'uFoto1', 'uFondo0', 'uFondo1', 'uClaro', 'uRampa', 'uNiveles', 'uGato0', 'uGato1']
+  const FIJAS = ['uFoto0', 'uFoto1', 'uFondo0', 'uFondo1', 'uClaro', 'uRampa', 'uNiveles', 'uGato0', 'uGato1', 'uPasa']
   let G
   let M
   let marco

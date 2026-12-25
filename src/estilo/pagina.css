@@ -408,9 +408,10 @@ html:has(#fotos[open]) .pie { visibility: hidden; } /* con la foto en grande, la
 @media (min-aspect-ratio: 19/20) {
   :root { --paso: 80svh; }
   header { height: 42px; top: calc(var(--hoja-arriba) - 41px); }
+  .mas { top: auto; bottom: calc(100% - 14px); font-size: 30px; } /* a lo ancho los botones van a la derecha: la nota sube a la mesa */
   #pestanas { gap: 5px; justify-content: flex-start; }
-  #pestanas a { flex: 0 0 56px; height: 34px; font-size: 19px; }
-  #pestanas .ancha { flex: 0 0 150px; font-size: 16.5px; }
+  #pestanas a { flex: 0 1 56px; height: 34px; font-size: 19px; }
+  #pestanas .ancha { flex: 0 1 150px; font-size: 16.5px; }
   #pestanas a[aria-current] { height: 42px; }
   .pie { max-width: none; left: 50%; right: auto; width: min(var(--hoja-ancho, 90vw), 1180px); transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
   @keyframes se-para { from { transform: translateX(-50%) perspective(900px) rotateX(-58deg); opacity: 0; } }

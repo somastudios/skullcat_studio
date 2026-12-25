@@ -3,6 +3,8 @@ export const NUBE = {
   url: import.meta.env?.VITE_SUPABASE_URL || 'https://utvcssgvtsnmmzepdbgj.supabase.co',
   llave: import.meta.env?.VITE_SUPABASE_KEY || 'sb_publishable_YS9FzrFfdc90BH0PbFxo-Q_husiA_AB',
 }
+/** La tienda de Shopify, si se cobra con ella: con escribir aquí su dominio («skullcat.shop») la página manda a pagar allá. Vacío, se cobra como hoy. */
+export const SHOPIFY = import.meta.env?.VITE_SHOPIFY || ''
 const q = typeof location === 'undefined' ? new URLSearchParams() : new URLSearchParams(location.search)
 /** El modo de ejemplo guarda todo en este navegador: sirve para enseñarlo sin tocar el negocio de verdad. */
 export const EJEMPLO = import.meta.env?.VITE_MODO === 'ejemplo' || q.has('ejemplo')

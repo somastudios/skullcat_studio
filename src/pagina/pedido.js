@@ -1,5 +1,6 @@
 /* La hoja de pedido: qué te llevas, cómo la recibes, cómo la pagas. Al final cae el sello. */
 import * as L from '../../motor/index.js'
+import { SHOPIFY } from '../comun/config.js'
 import { SELLO } from '../comun/sello.js'
 import { datos } from '../comun/datos/index.js'
 import { app, modeloDe, oye } from './app.js'
@@ -71,22 +72,35 @@ function pinta() {
   if (!formas.some((k) => k.forma === forma.forma)) forma.forma = formas[0]?.forma || null
   if (!V.length)
     return (d.innerHTML = `<button class="cierra" type="button" aria-label="Cerrar" data-cierra>×</button><div class="orden vacia"><h2 id="t-pedido" tabindex="-1" autofocus>No llevas nada todavía.</h2><p>Escoge una de las nuestras o dibuja la tuya.</p><div class="fila"><a class="sello" href="#portada" data-cierra>Dibujar la mía</a><a class="raya" href="#mod-01" data-cierra>Ver las lámparas</a></div></div>`)
-  d.innerHTML = `<button class="cierra" type="button" aria-label="Cerrar" data-cierra>×</button>
-  <form class="orden" novalidate>
-    <h2 id="t-pedido" tabindex="-1" autofocus>Tu pedido</h2>
-    <ul class="renglones">${V.map(({ x, i, r }) => `<li><canvas data-mini="${i}" width="120" height="140" aria-hidden="true"></canvas>
+  const renglones = `<ul class="renglones">${V.map(({ x, i, r }) => `<li><canvas data-mini="${i}" width="120" height="140" aria-hidden="true"></canvas>
       <div><h3>${escapa(r.titulo)}</h3><p>${escapa(r.abajo)}</p>
       <div class="cuantas" role="group" aria-label="Cuántas ${escapa(r.titulo)}"><button type="button" data-menos="${i}" aria-label="${x.cantidad > 1 ? 'Una menos' : 'Quitar'}">−</button><output>${x.cantidad}</output><button type="button" data-mas="${i}" aria-label="Una más"${r.hay !== null && r.hay !== undefined && x.cantidad >= r.hay ? ' disabled' : ''}>+</button></div></div>
-      <p class="precio">${pesos(r.centavos * x.cantidad)}</p></li>`).join('')}</ul>
+      <p class="precio">${pesos(r.centavos * x.cantidad)}</p></li>`).join('')}</ul>`
+  const apodo = `${V.some(({ x }) => x.tipo !== 'modelo') ? campo('apodo', 'Tu apodo en el Skullcat', { max: 20, ancho: 'entero', ayuda: 'En cuanto se pague, tu lámpara prende una luz del gato con este nombre. Si lo dejas vacío, sale sin nombre.' }) : ''}`
+  const regalo = `<label class="interruptor"><input type="checkbox" role="switch" name="regalo"${forma.regalo ? ' checked' : ''}><span>Es un regalo</span></label>
+    <div class="campos" id="regalo"${forma.regalo ? '' : ' hidden'}>${campo('para', '¿Para quién es?', { max: 40 })}<label class="campo entero" for="f-mensaje"><span>Qué le ponemos en la lámina</span><textarea id="f-mensaje" name="mensaje" maxlength="140" rows="2">${escapa(forma.mensaje)}</textarea><small>La caja va sin precio.</small></label></div>`
+  d.innerHTML = SHOPIFY ? `<button class="cierra" type="button" aria-label="Cerrar" data-cierra>×</button>
+  <form class="orden" novalidate>
+    <h2 id="t-pedido" tabindex="-1" autofocus>Tu pedido</h2>
+    ${renglones}
+    ${apodo && `<div class="campos">${apodo}</div>`}
+    ${regalo}
+    <dl class="cuenta"><dt class="total">Lámparas</dt><dd class="total">${pesos(c.sub)}</dd></dl>
+    <p class="error" role="alert" id="error-pedido">${escapa(error)}</p>
+    <button class="sello grande" type="submit">${enviando ? 'Abriendo el pago…' : 'Ir a pagar'}</button>
+    <p class="chico">Ahí pones tu dirección y escoges cómo pagar. Prepararla toma de ${T.tiempos.min} a ${T.tiempos.max} días hábiles. Lo demás está en <a href="${ligaLetras()}" target="_blank">las letras chicas</a>.</p>
+  </form>` : `<button class="cierra" type="button" aria-label="Cerrar" data-cierra>×</button>
+  <form class="orden" novalidate>
+    <h2 id="t-pedido" tabindex="-1" autofocus>Tu pedido</h2>
+    ${renglones}
     <fieldset><legend>¿Cómo la recibes?</legend><p class="tarda">Prepararla toma de ${T.tiempos.min} a ${T.tiempos.max} días hábiles${forma.entrega === 'envio' ? ', después sigue la paquetería' : ''}.</p><div class="opciones2">
       ${recoger ? opcion('entrega', 'recoger', 'Paso por ella', escapa(T.envio.donde)) : ''}
       ${opcion('entrega', 'envio', 'Mándenmela', c.sub >= T.envio.gratis_desde ? 'Gratis, a todo México' : `${pesos(T.envio.centavos)}, a todo México. Te faltan ${pesos(c.falta)} para que sea gratis.`)}
     </div></fieldset>
-    <div class="campos">${campo('nombre', 'Tu nombre', { auto: 'name' })}${campo('telefono', 'Tu WhatsApp', { tipo: 'tel', auto: 'tel-national', modo: 'numeric', max: 16, ayuda: 'Por aquí te avisamos cuando esté lista.' })}${V.some(({ x }) => x.tipo !== 'modelo') ? campo('apodo', 'Tu apodo en el Skullcat', { max: 20, ancho: 'entero', ayuda: 'En cuanto se pague, tu lámpara prende una luz del gato con este nombre. Si lo dejas vacío, sale sin nombre.' }) : ''}</div>
+    <div class="campos">${campo('nombre', 'Tu nombre', { auto: 'name' })}${campo('telefono', 'Tu WhatsApp', { tipo: 'tel', auto: 'tel-national', modo: 'numeric', max: 16, ayuda: 'Por aquí te avisamos cuando esté lista.' })}${apodo}</div>
     <label class="interruptor"><input type="checkbox" role="switch" name="avisos"${forma.avisos ? ' checked' : ''}><span>Avísenme cuando haya lámparas nuevas</span></label>
     <div class="campos"${forma.entrega === 'envio' ? '' : ' hidden'} id="direccion">${campo('calle', 'Calle y número', { auto: 'street-address', ancho: 'entero' })}${campo('colonia', 'Colonia', { auto: 'address-level3' })}${campo('cp', 'Código postal', { auto: 'postal-code', modo: 'numeric', max: 5 })}${campo('ciudad', 'Ciudad', { auto: 'address-level2' })}<label class="campo" for="f-estado"><span>Estado</span><select id="f-estado" name="estado" autocomplete="address-level1">${ESTADOS.map((e) => `<option${e === forma.estado ? ' selected' : ''}>${e}</option>`).join('')}</select></label>${campo('referencias', 'Cómo reconocer la casa', { ancho: 'entero', max: 120 })}</div>
-    <label class="interruptor"><input type="checkbox" role="switch" name="regalo"${forma.regalo ? ' checked' : ''}><span>Es un regalo</span></label>
-    <div class="campos" id="regalo"${forma.regalo ? '' : ' hidden'}>${campo('para', '¿Para quién es?', { max: 40 })}<label class="campo entero" for="f-mensaje"><span>Qué le ponemos en la lámina</span><textarea id="f-mensaje" name="mensaje" maxlength="140" rows="2">${escapa(forma.mensaje)}</textarea><small>La caja va sin precio.</small></label></div>
+    ${regalo}
     <fieldset><legend>¿Cómo pagas?</legend><div class="opciones2">${formas.map((k) => opcion('forma', k.forma, NOMBRE_FORMA[k.forma], escapa(k.dice || '') + (k.modo === 'prueba' && k.forma === 'mercadopago' ? '. Está en modo de prueba, no cobra nada.' : ''))).join('') || '<p>Todavía no hay cómo pagar aquí, escríbenos por Instagram.</p>'}</div></fieldset>
     <dl class="cuenta"><dt>Lámparas</dt><dd>${pesos(c.sub)}</dd>${forma.entrega === 'envio' ? `<dt>Envío</dt><dd>${c.envio ? pesos(c.envio) : 'gratis'}</dd>` : ''}<dt class="total">Total</dt><dd class="total">${pesos(c.total)}</dd></dl>
     <p class="error" role="alert" id="error-pedido">${escapa(error)}</p>
@@ -168,6 +182,7 @@ d.addEventListener('click', (e) => {
 })
 
 function revisa() {
+  if (SHOPIFY) return // lo demás lo pregunta Shopify al pagar
   if (forma.nombre.trim().length < 2) return ['nombre', 'Falta tu nombre.']
   if (forma.telefono.replace(/\D/g, '').slice(-10).length !== 10) return ['telefono', 'Tu WhatsApp debe tener 10 dígitos.']
   if (forma.entrega === 'envio') {
@@ -195,9 +210,17 @@ d.addEventListener('submit', async (e) => {
   enviando = true
   error = ''
   const boton = $('button[type=submit]', d)
-  boton.textContent = 'Mandándolo…'
+  boton.textContent = SHOPIFY ? 'Abriendo el pago…' : 'Mandándolo…'
   boton.disabled = true
   try {
+    if (SHOPIFY) {
+      const { aPagar } = await import('../comun/datos/shopify.js')
+      cuenta('pide')
+      return void (location.href = await aPagar({
+        llave, llego, apodo: forma.apodo.trim(), regalo: forma.regalo ? { para: forma.para.trim(), mensaje: forma.mensaje.trim() } : null,
+        partidas: vivos().map(({ x, r }) => ({ tipo: x.tipo, modelo_id: x.modelo, color: x.color, codigo: x.codigo, cantidad: x.cantidad, titulo: r.titulo, centavos: r.centavos })),
+      }))
+    }
     const r = await datos.pide({
       llave,
       llego,
