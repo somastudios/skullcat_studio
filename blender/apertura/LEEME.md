@@ -25,3 +25,11 @@ Todo lo que se va haciendo cae en `blender/datos/apertura/`, que no se sube. Con
 - `utileria.py` tiene la cámara. Es la misma de `blender/rinde.py`: si una se mueve, se mueven las dos, o el video deja de empatar con la página.
 - `cuartos.py cual ancho alto muestras` rinde un cuarto en chico. `pueblo_noche.py` dibuja el valle que se ve por la ventana.
 - Cada cuarto sale en pases que se suman: así la sombra del gato, el titubeo del foco y las luces del pueblo se acomodan después sin rendir otra vez.
+
+## La versión ligera
+
+`public/cuaderno/apertura-ligera.mp4` es la misma a la mitad de ancho, para cuando la señal no da. Se vuelve a hacer cada vez que cambie la grande:
+
+```bash
+ffmpeg -i public/cuaderno/apertura.mp4 -vf scale=432:768:flags=lanczos -c:v libx264 -profile:v main -preset veryslow -crf 30 -maxrate 520k -bufsize 900k -g 48 -pix_fmt yuv420p -c:a aac -b:a 48k -ac 1 -movflags +faststart public/cuaderno/apertura-ligera.mp4
+```

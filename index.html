@@ -62,10 +62,15 @@
 </div>
 <script>
   // El video se pide desde aquí para que empiece sin esperar a lo demás. Va parado porque así se graba con un celular; en compu queda en medio
+  // Hay dos: la grande y una ligera, para cuando la señal no da
+  function cualPeli(poca) {
+    var red = navigator.connection || {}
+    return './cuaderno/apertura' + (poca || red.saveData || /2g|3g/.test(red.effectiveType || '') || red.downlink < 3 ? '-ligera' : '') + '.mp4'
+  }
   if (document.documentElement.classList.contains('intro')) {
     var peli = document.getElementById('peli')
     peli.preload = 'auto'
-    peli.src = './cuaderno/apertura.mp4'
+    peli.src = cualPeli()
     var va = peli.play()
     if (va) va.catch(function () {})
   }
