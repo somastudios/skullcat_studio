@@ -303,6 +303,8 @@ do $$ begin perform public.imprime_ya(jsonb_build_object('cama_limpia', true, 'p
 insert into public.apuntes select 'base', estado::text from public.piezas where partida_id is null and nombre = 'Base';
 do $$ begin perform public.termina_pieza((select id from public.piezas where partida_id is null and nombre = 'Base')); end $$;
 select (select v from public.apuntes where k = 'base') || '|' || existencias from public.modelos where id = 'mod-05';
+-- como: taller
+update public.modelos set existencias = null where id = 'mod-05';
 -- prueba: una suelta que falla se forma otra vez con todo y su código
 -- espera: 2|SK2-ABCDEF-2
 do $$ begin
@@ -321,15 +323,21 @@ select public.imprime_ya('{"cama_limpia":true,"titulo":"Nada"}');
 -- falla: nadie de afuera puede mandar a imprimir
 -- error: 42501
 select public.imprime_ya('{"cama_limpia":true,"codigo":"SK2-ABCDEF-1","titulo":"x","piezas":[{"nombre":"Pantalla","colores":["naranja"],"gramos":1,"minutos":1,"capas":1}]}');
+-- como: service
+do $$ begin perform public.crea_pedido(soma.pedido(77, '{"forma":"efectivo"}')); end $$;
 -- como: taller
 -- prueba: un pedido en efectivo que acaba de caer se imprime con esos mismos dos clics
 -- espera: imprimiendo|imprimiendo
-do $$ declare n bigint := (select id from public.pedidos where estado = 'nuevo' and forma = 'efectivo' and exists (select 1 from public.partidas x join public.piezas z on z.partida_id = x.id where x.pedido_id = pedidos.id and z.estado = 'en_cola') order by id limit 1); begin
-  perform public.imprime_ya(jsonb_build_object('cama_limpia', true, 'pedido', n));
-  insert into public.apuntes values ('efectivo', n::text);
-end $$;
-select p.estado || '|' || (select z.estado from public.piezas z join public.partidas x on x.id = z.partida_id where x.pedido_id = p.id order by z.id limit 1) from public.pedidos p where p.id = (select v::bigint from public.apuntes where k = 'efectivo');
+do $$ begin perform public.imprime_ya(jsonb_build_object('cama_limpia', true, 'pedido', (select max(id) from public.pedidos))); end $$;
+select p.estado || '|' || (select z.estado from public.piezas z join public.partidas x on x.id = z.partida_id where x.pedido_id = p.id order by z.id limit 1) from public.pedidos p where p.id = (select max(id) from public.pedidos);
 do $$ begin perform public.termina_pieza((select id from public.piezas where estado = 'imprimiendo')); end $$;
+-- como: service
+do $$ begin perform public.crea_pedido(soma.pedido(78)); end $$;
+-- como: taller
+-- falla: y uno sin pagar todavía no
+-- error: P0409
+select public.imprime_ya(jsonb_build_object('cama_limpia', true, 'pedido', (select max(id) from public.pedidos)));
+do $$ begin perform public.pasa_a((select max(id) from public.pedidos), 'cancelado', 'Era de prueba'); end $$;
 
 -- ═══ Las dudas ═══
 -- como: anonimo

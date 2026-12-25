@@ -52,7 +52,7 @@ export const panel = {
   async carga() {
     await rpc('pone_al_dia').catch(() => {})
     const hace = new Date(Date.now() - 400 * 864e5).toISOString()
-    const [yo, ajustes, colores, rollos, movimientos, modelos, cobros, pedidos, clientes, disenos, gastos, equipo, puentes, ordenes, mensajes, ligas] = await Promise.all([
+    const [yo, ajustes, colores, rollos, movimientos, modelos, cobros, pedidos, clientes, disenos, gastos, equipo, puentes, ordenes, mensajes, ligas, sueltas] = await Promise.all([
       this.sesion(),
       q(sb.from('ajustes').select('clave,valor')),
       q(sb.from('colores').select('*').order('numero')),
@@ -69,6 +69,7 @@ export const panel = {
       q(sb.from('ordenes').select('*').in('estado', ['pedida', 'tomada', 'imprimiendo', 'error']).order('id', { ascending: false }).limit(20)),
       q(sb.from('mensajes').select('*').is('pedido_id', null).limit(500)),
       q(sb.from('ligas').select('*').order('creada_en')),
+      q(sb.from('piezas').select('*').is('partida_id', null).in('estado', ['en_cola', 'imprimiendo']).order('id')),
     ])
     for (const p of pedidos) {
       p.partidas.sort((a, b) => a.id - b.id)
@@ -79,8 +80,9 @@ export const panel = {
         for (const z of x.piezas) z.gramos = +z.gramos
       }
     }
+    for (const z of sueltas) z.gramos = +z.gramos
     for (const r of rollos) (r.quedan = +r.quedan), (r.gramos = +r.gramos)
-    return { yo, ajustes: Object.fromEntries(ajustes.map((a) => [a.clave, a.valor])), colores, rollos, movimientos, modelos, cobros, pedidos, clientes, disenos, gastos, equipo, puentes, ordenes, mensajes, ligas }
+    return { yo, ajustes: Object.fromEntries(ajustes.map((a) => [a.clave, a.valor])), colores, rollos, movimientos, modelos, cobros, pedidos, clientes, disenos, gastos, equipo, puentes, ordenes, mensajes, ligas, sueltas }
   },
   pasaA: (id, estado, motivo) => rpc('pasa_a', { p_pedido: id, p_estado: estado, p_motivo: motivo || null }),
   empieza: (id, rollo) => rpc('empieza_pieza', { p_pieza: id, p_rollo: rollo || null }),
@@ -137,6 +139,9 @@ export const panel = {
   pruebaClave: (forma) => servidor('prueba_clave', { forma }),
   quitaClave: (forma) => servidor('quita_clave', { forma }),
   imprime: (id, rollo) => rpc('manda_imprimir', { p_pieza: id, p_rollo: rollo, p_cama_limpia: true }),
+  /** El segundo de los dos clics. Lo que recibe está en la migración 20261225000002. */
+  imprimeYa: (x) => rpc('imprime_ya', { p: x }),
+  quitaSuelta: (id) => rpc('quita_suelta', { p_pieza: id }),
   ordena: (id, tipo) => rpc('ordena', { p_pieza: id, p_tipo: tipo }),
   creaPuente: (nombre) => rpc('crea_puente', { p_nombre: nombre || '' }),
   invita: (x) => servidor('invita', x),

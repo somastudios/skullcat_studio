@@ -6,6 +6,7 @@ import { Boton, Campo, Icono, Pregunta, Vacio } from './piezas.jsx'
 import { Hoy } from './pantallas/Hoy.jsx'
 import { DetallePedido, Pedidos } from './pantallas/Pedidos.jsx'
 import { Cola } from './pantallas/Cola.jsx'
+import { HojaImprime } from './Imprime.jsx'
 import { raizDe } from '../comun/ligas.js'
 
 const Filamento = lazy(() => import('./pantallas/Filamento.jsx'))
@@ -88,6 +89,7 @@ function Taller({ yo, alSalir }) {
   const [r, setR] = useState(ruta)
   const [toast, setToast] = useState(null)
   const [pregunta, setPregunta] = useState(null)
+  const [aImprimir, setAImprimir] = useState(null)
   const [mas, setMas] = useState(false)
   const [resto, setResto] = useState(false)
   const antes = useRef(null)
@@ -142,7 +144,7 @@ function Taller({ yo, alSalir }) {
     }
   }, [trae, di])
   const ve = useCallback((p, id) => (location.hash = `/${p}${id ? '/' + id : ''}`), [])
-  const mesa = useMemo(() => b && { b, yo, haz, di, ve, trae, pregunta: setPregunta, id: r.id, pendientes: hoy(b, new Date(), { historia: localStorage.getItem('sk-historia') }), cola: cola(b), dueno: yo.rol === 'dueno' }, [b, yo, haz, di, ve, trae, r])
+  const mesa = useMemo(() => b && { b, yo, haz, di, ve, trae, pregunta: setPregunta, imprime: setAImprimir, id: r.id, pendientes: hoy(b, new Date(), { historia: localStorage.getItem('sk-historia') }), cola: cola(b), dueno: yo.rol === 'dueno' }, [b, yo, haz, di, ve, trae, r])
   if (mal && !b) return <div className="espera"><Vacio accion={<Boton tipo="pri" onClick={trae}>Intentar otra vez</Boton>}>{mal}</Vacio></div>
   if (!b) return <div className="espera"><Icono n="gato" t={72} /></div>
   const P = PANTALLAS[r.p]
@@ -170,6 +172,7 @@ function Taller({ yo, alSalir }) {
       <nav className="barra" aria-label="Lo de diario"><Liga k="hoy" t="Hoy" /><Liga k="pedidos" t="Pedidos" /><a className="venta" href="#/venta" aria-label="Venta nueva"><Icono n="mas" t={28} /></a><Liga k="cola" t="Impresora" /><button type="button" onClick={() => setMas(!mas)} aria-expanded={mas}><Icono n="ajustes" />Más</button></nav>
       {mas && <div className="tapa" onClick={() => setMas(false)} />}
       <Red key={r.p + r.id}><DetallePedido /></Red>
+      <Red key={aImprimir ? 'hoja' : ''}><HojaImprime de={aImprimir} onCierra={() => setAImprimir(null)} /></Red>
       <Pregunta de={pregunta} onCierra={() => setPregunta(null)} />
       {toast && <p key={toast.id} className={`toast ${toast.malo ? 'malo' : ''}`} role="status">{toast.texto}</p>}
     </Mesa.Provider>

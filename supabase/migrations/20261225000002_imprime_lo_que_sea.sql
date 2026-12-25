@@ -3,7 +3,7 @@
 
 alter table public.piezas alter column partida_id drop not null;
 alter table public.piezas
-  add column codigo text check (codigo ~ '^SK[12]-[0-9A-Z-]{6,600}$'),
+  add column codigo text check (codigo ~ '^SK[12]-[0-9A-Z-]+$' and length(codigo) <= 900),
   add column titulo text check (length(btrim(titulo)) between 1 and 60),
   add column lote uuid, -- las que se mandaron juntas: la pantalla y su base
   add column modelo_id text references public.modelos (id) on delete set null, -- si es para el estante, de cuál

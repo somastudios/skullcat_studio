@@ -28,6 +28,7 @@ export default function Lamparas() {
 }
 
 function Editor({ x, setX, b, haz }) {
+  const { imprime } = useMesa()
   const pon = (k) => (v) => setX((q) => ({ ...q, [k]: v }))
   const [mal, setMal] = useState('')
   const [codigo, setCodigo] = useState(x.codigo || '')
@@ -70,6 +71,7 @@ function Editor({ x, setX, b, haz }) {
     <div className="detalle">
       {d ? <div className="escenario"><Lampara3D d={L.sanea({ ...d, colores: [x.colores[0] || d.colores[0]] })} alto={280} zoom={1} /></div> : x.fotos[0] ? <img className="portada" src={fotoDe(x.fotos[0], '../')} alt="" /> : null}
       <h1>{x.nuevo ? 'Lámpara nueva' : x.nombre}</h1>
+      {d && !x.nuevo && <div className="fila"><Boton icono="impresora" onClick={() => (setX(null), imprime({ codigo: L.codifica(L.sanea({ ...d, colores: [x.colores[0] || d.colores[0]] })), titulo: x.nombre, modelo: x.id }))}>Imprimir una</Boton></div>}
       <div className="dos"><Campo etiqueta="Nombre" valor={x.nombre} onEscribe={pon('nombre')} maxLength={60} /><Campo etiqueta="Precio" valor={x.centavos ? String(x.centavos / 100) : ''} onEscribe={(v) => pon('centavos')(centavos(v))} inputMode="decimal" unidad="$" /></div>
       <Campo etiqueta="Qué dice la página de ella" valor={x.dice} onEscribe={pon('dice')} filas={2} maxLength={200} ayuda="Una frase corta que la describa tal cual." />
       <Campo etiqueta="Código del taller" valor={codigo} onListo={ponCodigo} filas={2} placeholder="SK2-…" ayuda="Dibújala en la página, cópialo de «Mandarla» o de un pedido, y pégalo aquí. Con él se ve en 3D." />

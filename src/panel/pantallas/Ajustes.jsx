@@ -1,37 +1,16 @@
 /* Ajustes: lo que cambia del negocio sin tocar código */
 import { useEffect, useState } from 'react'
-import { NUBE } from '../../comun/config.js'
 import { datos, EJEMPLO } from '../../comun/datos/panel.js'
 import { ligaLetras } from '../../comun/ligas.js'
 import * as L from '../../../motor/index.js'
 import { useMesa } from '../App.jsx'
+import { Conecta } from '../Conecta.jsx'
 import { PreciosMedida } from '../Medida.jsx'
 import { apaga, faltaInstalar, prende, prendidos, puede } from '../avisos.js'
 import { Boton, Campo, Interruptor, centavos, cuando, guarda } from '../piezas.jsx'
 
 const SECC = [['precios', 'Precios'], ['envio', 'Envío y tiempos'], ['negocio', 'El negocio'], ['textos', 'Lo que dice la página'], ['mensajes', 'Mensajes'], ['costos', 'Lo que cuesta'], ['impresora', 'Impresora'], ['equipo', 'Equipo'], ['avisos', 'Avisos'], ['respaldo', 'Respaldo']]
 const CAMBIOS = 'Si llega rota o no es la que pediste, te hacemos otra o te regresamos tu dinero, tú escoges. Mándanos una foto en cuanto la abras.\nSi quieres cambiar tu pedido, escríbenos lo antes posible. Se puede mientras no haya salido.'
-/** De la impresora apagada a la que imprime sola: bajar un archivo, abrirlo y escribir un código. */
-function Conecta({ puente, dueno, haz }) {
-  const vivo = puente?.visto_en && Date.now() - new Date(puente.visto_en) < 12e4
-  const baja = async () => {
-    const clave = await haz(() => datos.creaPuente('Computadora del estudio'))
-    if (typeof clave !== 'string') return
-    const { armaPuente } = await import('../puente.js')
-    guarda('puente-de-skullcat.zip', await armaPuente({ clave, nube: NUBE.url }), 'application/zip')
-  }
-  return (<>
-    <h2>Conectar la impresora</h2>
-    <p>{vivo ? 'Está conectada. Lo que mandes desde Impresora se prepara y empieza solo, después de que digas que la cama está limpia.' : puente?.visto_en ? `La computadora del estudio contestó ${cuando(puente.visto_en)}. Si quieres imprimir desde aquí, abre el puente.` : 'Con esto, el botón de imprimir de verdad imprime. Se hace una vez.'}</p>
-    {!vivo && <ol className="pasos-p">
-      <li><b>Prende «Solo LAN» en la impresora.</b> Está en su pantalla, en Ajustes, Red. Ahí mismo sale un código.</li>
-      <li><b>Instala ElegooSlicer</b> en la computadora del estudio, si no lo tiene. <a href="https://www.elegoo.com/pages/download" target="_blank" rel="noopener">Bajarlo</a></li>
-      <li><b>Baja el puente, descomprímelo y ábrelo.</b> Encuentra la impresora y te pide el código. Es lo único que se escribe.</li>
-    </ol>}
-    <Boton tipo={vivo ? '' : 'pri'} icono="baja" disabled={!dueno} onClick={baja}>{puente ? 'Bajar otro puente' : 'Bajar el puente'}</Boton>
-    <p className="chico">{puente ? 'Si bajas otro, el de antes deja de funcionar.' : 'Trae la clave de tu estudio adentro, no se lo pases a nadie.'}</p>
-  </>)
-}
 /** La pieza que calibra todo: se imprime una vez y dice hasta dónde aguanta la impresora. */
 function Prueba() {
   const p = L.piezaDePrueba()
@@ -84,7 +63,7 @@ export default function Ajustes() {
           {s === 'mensajes' && <><h2>Lo que se manda por WhatsApp</h2><p>Lo que va entre llaves se llena solo: {'{nombre}, {folio}, {liga}, {lampara}, {guia}'}.</p>{[['recibido', 'Cuando cae el pedido'], ['cobro', 'Si no ha pagado'], ['imprimiendo', 'Mientras se imprime'], ['listo', 'Cuando está lista'], ['en_camino', 'Cuando sale'], ['resena', 'Una semana después'], ['regreso', 'Meses después']].map(([k, t]) => <div key={k}>{C({ etiqueta: t, filas: 3, valor: A.mensajes[k], onListo: (v) => pon('mensajes', { [k]: v }) })}</div>)}</>}
           {s === 'costos' && <><h2>Lo que te cuesta hacer una</h2><p>Con esto el panel calcula cuánto deja cada lámpara. La gente nunca lo ve.</p>{A.costos.ejemplo && <p className="mal">Son números de ejemplo. Cambia los que no sean.</p>}
             <div className="dos">{[['kiloFilamento', 'Un kilo de filamento'], ['horaMaquina', 'Una hora de máquina, con luz'], ['foco', 'El foco'], ['electrico', 'Socket, cable y clavija'], ['empaque', 'Caja y lámina'], ['manoDeObra', 'Armarla y probarla']].map(([k, t]) => <div key={k}>{C({ etiqueta: t, unidad: '$', inputMode: 'decimal', valor: String(A.costos[k] / 100), onListo: (v) => pon('costos', { [k]: centavos(v), ejemplo: false }) })}</div>)}{C({ etiqueta: 'De cada 100, se echan a perder', inputMode: 'numeric', valor: String(Math.round(A.costos.merma * 100)), onListo: (v) => pon('costos', { merma: num(v, 0, 60) / 100 }) })}</div></>}
-          {s === 'impresora' && <><Conecta puente={b.puentes?.[0]} dueno={dueno} haz={haz} />
+          {s === 'impresora' && <><Conecta />
             <h2>A qué horas trabaja la {A.impresora.nombre}</h2><p>El horario sirve para calcular a qué hora acaba cada cosa: fuera de él no se empieza una pieza nueva.</p><div className="dos">{C({ etiqueta: 'Desde las', inputMode: 'numeric', valor: String(A.impresora.horario.de), onListo: (v) => pon('impresora', { horario: { ...A.impresora.horario, de: num(v, 0, 23) } }) })}{C({ etiqueta: 'Hasta las', inputMode: 'numeric', valor: String(A.impresora.horario.a), onListo: (v) => pon('impresora', { horario: { ...A.impresora.horario, a: num(v, 1, 24) } }) })}</div>
             <h2>Qué tan grande puede ser una lámpara</h2><p>Si cambian de impresora, se cambia aquí y la página se ajusta sola.</p><div className="dos">{C({ etiqueta: 'Ancho de la cama', unidad: 'mm', inputMode: 'numeric', valor: String(A.impresora.cama), onListo: (v) => pon('impresora', { cama: num(v, 120, 500) }), ayuda: 'Deja 8 mm libres por lado.' })}{C({ etiqueta: 'Alto máximo', unidad: 'mm', inputMode: 'numeric', valor: String(A.impresora.alto_max), onListo: (v) => pon('impresora', { alto_max: num(v, 120, 500) }) })}{C({ etiqueta: 'Qué tanto puede colgar una línea', unidad: '%', inputMode: 'numeric', valor: String(A.impresora.cuelga ?? 50), onListo: (v) => pon('impresora', { cuelga: num(v, 25, 75) }), ayuda: 'Lo dice la pieza de prueba. Si sale limpia, súbele.' })}</div>
             <Prueba />

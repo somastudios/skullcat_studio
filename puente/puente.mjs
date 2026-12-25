@@ -37,6 +37,17 @@ export class Puente {
       }
     }
   }
+  /** El último sí. Si justo ahí se fue el internet se le pregunta un minuto más, y si no contesta no se arranca. */
+  async confirma(orden, capas) {
+    for (let k = 1; ; k++) {
+      try {
+        return await this.nube('cuenta', { orden, estado: 'imprimiendo', capa: 0, capas })
+      } catch (e) {
+        if (e.fuera || k > 12) throw e
+        await espera(this.c.cada || 5000)
+      }
+    }
+  }
   async impresora() {
     if (this.i?.viva) return this.i
     try {
@@ -155,10 +166,10 @@ export class Puente {
     if (colores.length > 1 && ranuras.some((r) => !r)) throw new Error('Falta decir en qué ranura está cada color. Ponlo en Filamento.')
     this.di(`Son ${capas} capas. Mandándolo…`)
     await i.sube(nombre + '.gcode', g)
-    // La última palabra la tiene el panel. Si alguien la detuvo, si la orden ya no está viva o si no contesta, no se arranca
+    // La última palabra la tiene el panel. Si alguien la detuvo o la orden ya no está viva, no se arranca
     oido.calla()
     if (await oido.pregunta()) throw new Error('Se detuvo antes de empezar.')
-    if ((await this.nube('cuenta', { orden: o.orden, estado: 'imprimiendo', capa: 0, capas })) !== true) {
+    if ((await this.confirma(o.orden, capas)) !== true) {
       this.di(`${o.nombre} de ${o.folio} se canceló antes de empezar. No se mandó.`)
       return
     }

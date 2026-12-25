@@ -69,18 +69,44 @@ bien((await P.vuelta()) === null, 'sin órdenes, el puente solo late')
   bien(new Set(capas).size > 2, `las capas fueron llegando: ${[...new Set(capas)].slice(0, 6).join(', ')}…`)
   let B = await panel.carga()
   bien(!cola(B).viva && B.pedidos[0].estado === 'imprimiendo', 'al terminar, la pieza queda lista y falta la base')
-  // la base, y a media impresión se va el internet
+  // la base, y se va el internet dos veces: justo antes de arrancar y a media impresión
   const base = cola(B).piezas[0]
   await panel.imprime(base.id, null)
-  const cae = setTimeout(() => (sinRed = true), 900)
-  const vuelve = setTimeout(() => (sinRed = false), 1500)
   I.vacia()
+  const antes = [I.S.archivos.size, I.S.ordenes.filter((x) => x.que === 'imprime').length]
+  let caidas = 0
+  const cortes = setInterval(() => {
+    if (sinRed || !(caidas === 0 ? I.S.archivos.size > antes[0] : caidas === 1 && I.S.ordenes.filter((x) => x.que === 'imprime').length > antes[1])) return
+    caidas++
+    sinRed = true
+    setTimeout(() => (sinRed = false), 500)
+  }, 4)
   await P.vuelta()
-  clearTimeout(cae)
-  clearTimeout(vuelve)
+  clearInterval(cortes)
   sinRed = false
   B = await panel.carga()
-  bien(B.pedidos[0].estado === 'acabados', 'se fue el internet a la mitad, y aun así el pedido pasó solo a acabados')
+  bien(caidas === 2 && B.pedidos[0].estado === 'acabados', 'se fue el internet antes de arrancar y otra vez a la mitad, y aun así el pedido pasó solo a acabados')
+
+  console.log('Una que mandaron por mensaje')
+  const suya = L.codifica(L.sanea({ linea: [[50, 0], [74, 60], [46, 120], [60, 160]], textura: 'rombos', colores: ['naranja'], base: 'patas' }))
+  const suyas = L.partida(L.descifra(suya), B.ajustes.costos).piezas
+  I.vacia()
+  const r1 = B.rollos.find((r) => r.color_id === 'naranja')
+  const y = await panel.imprimeYa({ cama_limpia: true, rollo: r1.id, codigo: suya, titulo: 'La de Rena', piezas: suyas })
+  bien(y.puente === true, 'con el puente prendido, dos clics la mandan a la impresora')
+  await P.vuelta()
+  B = await panel.carga()
+  const suelta = [...I.S.archivos.keys()].at(-1)
+  bien(suelta.startsWith('SUELTA-Pantalla') && !cola(B).viva && B.sueltas.length === 1 && B.sueltas[0].nombre === 'Base', `salió ${suelta} y falta su base`)
+  bien(B.rollos.find((r) => r.id === r1.id).quedan < r1.quedan, 'su filamento se descontó del rollo')
+  // la base sale de lo que se escoja: aquí, del blanco que está en la ranura 3
+  I.vacia()
+  await panel.imprimeYa({ cama_limpia: true, rollo: B.rollos.find((r) => r.color_id === 'blanco').id, pieza: B.sueltas[0].id })
+  await P.vuelta()
+  B = await panel.carga()
+  const ob = I.S.ordenes.filter((x) => x.que === 'imprime').at(-1)
+  bien(B.sueltas.length === 0 && JSON.stringify(ob.config.slot_map) === '[{"t":0,"canvas_id":0,"tray_id":2}]', 'y la base sale con otro clic, del rollo que escogiste')
+  I.vacia()
 
   console.log('Cuando algo sale mal')
   const otra = await panel.pedidoAMano({ llave: randomUUID(), cliente: { nombre: 'Prueba', telefono: '3410001111' }, entrega: 'recoger', forma: 'efectivo', cobrado: 1, partidas: [{ tipo: 'medida', nombre: 'Otra', codigo: L.codifica(L.sanea({ ...d, colores: ['naranja'] })), colores: ['naranja'], cantidad: 1, precio: 60000, ...L.partida(L.sanea({ ...d, colores: ['naranja'] })) }] })
@@ -142,10 +168,10 @@ bien((await P.vuelta()) === null, 'sin órdenes, el puente solo late')
   const z7 = cola(await panel.carga()).piezas[0]
   await panel.imprime(z7.id, null)
   eran = arranques()
-  enLoUltimo(() => { sinRed = true; setTimeout(() => (sinRed = false), 400) })
+  enLoUltimo(() => { sinRed = true; setTimeout(() => (sinRed = false), 1800) }) // más de lo que insiste
   await P.vuelta()
   sinRed = false
-  bien(arranques() === eran, 'y si en ese momento se va el internet, no arranca sin preguntar')
+  bien(arranques() === eran, 'y si el internet no regresa, no arranca sin ese último sí')
   await panel.falla(z7.id, 0, 'Sin internet')
 
   const muchas = Array.from({ length: 60 }, (_, i) => L.resuelve(L.desdeLinea([[30, 0], [110, 6 + i], [30, 12 + i], [112, 60], [28, 66], [100, 130], [104, 134], [20, 138]]))).find((x) => !L.directo(x))

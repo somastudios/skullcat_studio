@@ -496,3 +496,31 @@ summary { min-height: 30px; font: 700 21px/1.3 Esténcil, serif; cursor: pointer
 .pasos-p li { position: relative; padding: 4px 0 0 52px; min-height: 38px; color: var(--c2); line-height: 1.4; }
 .pasos-p li::before { counter-increment: p; content: counter(p); position: absolute; left: 0; top: 0; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; font: 700 19px/1 Esténcil, Georgia, serif; color: var(--crema); background: linear-gradient(180deg, #4a3222, #2f1f15); box-shadow: inset 0 1px 0 var(--filo), 0 2px 0 #140b07; }
 .pasos-p b { color: var(--crema); }
+
+/* ── La hoja de impresión: qué sale, con qué rollo, y un solo botón ── */
+.que-va { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; }
+.que-va .mini { border-radius: 18px; background: var(--hundido); }
+.que-va h1 { padding-right: 52px; font-size: 30px; line-height: 1.05; text-wrap: balance; }
+.donde { display: grid; gap: 10px; }
+.que-va p { margin-top: 6px; }
+.hoja-imprime .chip small { color: var(--c2); }
+.hoja-imprime .chip:disabled { opacity: 0.45; }
+.ranuras-de { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.ranuras-de li { display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid var(--raya); }
+.ranuras-de li:first-child { border-top: 0; }
+.ranuras-de small { margin-left: auto; }
+.arranca { padding-top: 4px; }
+.arranca .chico { text-align: center; }
+.bajas { border-top: 1px solid var(--raya); }
+.bajas summary { display: flex; align-items: center; gap: 10px; min-height: 52px; cursor: pointer; font-weight: 700; list-style: none; }
+.bajas summary::-webkit-details-marker { display: none; }
+.bajas .fila { margin: 4px 0 10px; }
+.lo-que-sea { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto; gap: 12px 18px; align-items: center; }
+.lo-que-sea label b, .lo-que-sea label small { display: block; }
+.lo-que-sea .mal { grid-column: 1 / -1; margin: 0; }
+.pasos-p .fila { margin-top: 10px; }
+.linea { display: block; margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: var(--hundido); font-size: 14px; overflow-wrap: anywhere; user-select: all; }
+@media (max-width: 640px) {
+  .lo-que-sea { grid-template-columns: minmax(0, 1fr) auto; }
+  .lo-que-sea label { grid-column: 1 / -1; }
+}

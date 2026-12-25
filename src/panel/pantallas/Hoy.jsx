@@ -39,7 +39,7 @@ function EnMaquina() {
   const z = C.viva
   if (!z) return (
     <section className="tarjeta maquina libre"><Icono n="impresora" t={44} /><h2>La impresora está libre</h2>
-      {C.piezas[0] ? <><p>Sigue {C.piezas[0].nombre.toLowerCase()} de {C.piezas[0].partida.nombre}, {dura(C.piezas[0].minutos)}.</p><Boton tipo="pri" onClick={() => A.empieza(C.piezas[0])}>Empezarla</Boton></> : <p>No hay nada en la cola.</p>}
+      {C.piezas[0] ? <><p>Sigue {C.piezas[0].nombre.toLowerCase()} de {C.piezas[0].partida.nombre}, {dura(C.piezas[0].minutos)}.</p><Boton tipo="pri" onClick={() => A.empieza(C.piezas[0])}>Imprimir</Boton></> : <p>No hay nada en la cola.</p>}
     </section>
   )
   const fin = new Date(new Date(z.empezo_en).getTime() + z.minutos * 6e4)
@@ -50,13 +50,13 @@ function EnMaquina() {
       {!esBase && <Lampara3D codigo={z.partida.codigo} avance={Math.max(0.03, p)} noche={false} zoom={1.02} alto={300} />}
       <div className="dentro"><h2>{z.partida.nombre}</h2><p>{z.nombre}, capa {z.capa.toLocaleString('es-MX')} de {z.capas.toLocaleString('es-MX')}.</p><Medidor de={z.capa} total={z.capas || 1} tono="luz" />
         <p>{fin > new Date() ? `Termina a las ${hora(fin)}${dia(fin) === 'hoy' ? '' : ', ' + dia(fin)}` : 'Ya debe haber terminado'}</p>
-        <div className="fila"><Boton tipo="pri" onClick={() => A.termina(z)}>Ya salió</Boton><Boton onClick={() => A.falla(z)}>Falló</Boton><Boton onClick={() => ve('pedidos', z.pedido.id)}>Ver pedido</Boton></div></div>
+        <div className="fila"><Boton tipo="pri" onClick={() => A.termina(z)}>Ya salió</Boton><Boton onClick={() => A.falla(z)}>Falló</Boton>{z.pedido && <Boton onClick={() => ve('pedidos', z.pedido.id)}>Ver pedido</Boton>}</div></div>
     </section>
   )
 }
 
 function Tarea({ x, i }) {
-  const { b, ve } = useMesa()
+  const { b, ve, imprime } = useMesa()
   const A = useAcciones()
   const p = x.pedido
   const nombre = p?.cliente.nombre
@@ -64,9 +64,9 @@ function Tarea({ x, i }) {
   const que = p?.partidas.map((q) => q.nombre + (q.cantidad > 1 ? ` × ${q.cantidad}` : '')).join(', ')
   const F = {
     saca: () => ({ t: `Saca ${x.pieza.nombre.toLowerCase()} de ${x.pieza.partida.nombre}`, s: `Terminó a las ${hora(new Date(new Date(x.pieza.empezo_en).getTime() + x.pieza.minutos * 6e4))}.`, b: ['Ya salió', () => A.termina(x.pieza)] }),
-    imprime: () => ({ t: `Pon a imprimir ${x.pieza.partida.nombre}`, s: `${x.pieza.nombre}, ${dura(x.pieza.minutos)}. ${x.grupo.puesto ? 'El color ya está puesto' : 'Hay que cambiar el rollo'}${x.grupo.piezas.length > 1 ? `, y con ese mismo salen ${x.grupo.piezas.length}` : ''}.`, b: ['Empezar', () => A.empieza(x.pieza)] }),
+    imprime: () => ({ t: `Pon a imprimir ${x.pieza.partida.nombre}`, s: `${x.pieza.nombre}, ${dura(x.pieza.minutos)}. ${x.grupo.puesto ? 'El color ya está puesto' : 'Hay que cambiar el rollo'}${x.grupo.piezas.length > 1 ? `, y con ese mismo salen ${x.grupo.piezas.length}` : ''}.`, b: ['Imprimir', () => A.empieza(x.pieza)] }),
     comprobante: () => ({ t: `Revisa el pago de ${primero}`, s: `${pesos(x.pago.centavos)} por transferencia, ${que}. Lo mandó ${cuando(x.pago.creado_en)}.`, b: ['Ver comprobante', () => ve('pedidos', p.id)] }),
-    revisa: () => ({ t: `Revisa ${que}`, s: `${nombre} ${p.forma === 'efectivo' && p.estado === 'nuevo' ? 'paga en efectivo cuando pase' : 'ya pagó'}, ${cuando(p.pagado_en || p.creado_en)}. ${piezasDe(p).length ? `${piezasDe(p).length} piezas, ${dura(piezasDe(p).reduce((s, z) => s + z.minutos, 0))}.` : 'Sale del estante.'}`, b: ['Mandar a la cola', () => A.pasa(p, 'en_cola')] }),
+    revisa: () => ({ t: `Revisa ${que}`, s: `${nombre} ${p.forma === 'efectivo' && p.estado === 'nuevo' ? 'paga en efectivo cuando pase' : 'ya pagó'}, ${cuando(p.pagado_en || p.creado_en)}. ${piezasDe(p).length ? `${piezasDe(p).length} piezas, ${dura(piezasDe(p).reduce((s, z) => s + z.minutos, 0))}.` : 'Sale del estante.'}`, b: piezasDe(p).length ? ['Imprimir', () => imprime({ pedido: p })] : ['Ya la vi', () => A.pasa(p, 'en_cola')] }),
     arma: () => ({ t: `Arma ${que}`, s: 'Foco, prueba prendida, lámina sellada.', b: ['Ya quedó', () => A.pasa(p, 'listo')] }),
     empaca: () => ({ t: `Manda ${que}`, s: `Va a ${p.direccion?.ciudad || 'su casa'}, para ${p.regalo?.para || nombre}.`, b: ['Poner guía', () => A.guia(p)] }),
     avisa: () => ({ t: { listo: `Avísale a ${primero} que ya está`, en_camino: `Mándale la guía a ${primero}`, cobro: `Recuérdale a ${primero} que falta pagar`, resena: `Pregúntale a ${primero} cómo se ve`, regreso: `Saluda a ${primero}` }[x.manda], s: mensaje(b, x.manda, p, sitio).texto, b: ['WhatsApp', () => A.manda(p, x.manda)], wa: true }),

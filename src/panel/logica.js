@@ -9,12 +9,14 @@ export const dias = (t, ahora = Date.now()) => (ahora - new Date(t).getTime()) /
 const COLOR_BASE = 'base' // las bases salen en negro, de un rollo aparte
 
 /** Las piezas que esperan turno, con su pedido a la mano. */
+const suelta = (z) => ({ ...z, pedido: null, partida: { nombre: z.titulo, codigo: z.codigo } }) // la que se mandó sin pedido
+const desdeCuando = (z) => z.pedido?.pagado_en || z.pedido?.creado_en || z.creado_en
 export function porImprimir(b) {
-  return b.pedidos
+  return [...b.pedidos
     .filter((p) => ['en_cola', 'imprimiendo', 'acabados'].includes(p.estado))
-    .flatMap((p) => piezasDe(p).filter((z) => z.estado === 'en_cola').map((z) => ({ ...z, pedido: p })))
+    .flatMap((p) => piezasDe(p).filter((z) => z.estado === 'en_cola').map((z) => ({ ...z, pedido: p }))), ...(b.sueltas || []).filter((z) => z.estado === 'en_cola').map(suelta)]
 }
-export const enMaquina = (b) => b.pedidos.flatMap((p) => piezasDe(p).filter((z) => z.estado === 'imprimiendo').map((z) => ({ ...z, pedido: p })))[0] || null
+export const enMaquina = (b) => b.pedidos.flatMap((p) => piezasDe(p).filter((z) => z.estado === 'imprimiendo').map((z) => ({ ...z, pedido: p })))[0] || (b.sueltas || []).filter((z) => z.estado === 'imprimiendo').map(suelta)[0] || null
 
 /** La cola que piensa: junta por color para cambiar menos rollos, primero lo que sale con lo que ya está puesto,
     y sin dejar que un pedido viejo se quede esperando. */
@@ -28,11 +30,11 @@ export function cola(b, ahora = new Date()) {
     grupos.get(k).piezas.push(z)
   }
   const G = [...grupos.values()].map((g) => {
-    g.piezas.sort((x, y) => new Date(x.pedido.pagado_en || x.pedido.creado_en) - new Date(y.pedido.pagado_en || y.pedido.creado_en))
+    g.piezas.sort((x, y) => new Date(desdeCuando(x)) - new Date(desdeCuando(y)))
     g.puesto = g.colores.every((c) => c === COLOR_BASE || puestos.has(c))
     g.gramos = g.piezas.reduce((s, z) => s + z.gramos, 0)
     g.minutos = g.piezas.reduce((s, z) => s + z.minutos, 0)
-    g.espera = dias(g.piezas[0].pedido.pagado_en || g.piezas[0].pedido.creado_en, ahora)
+    g.espera = dias(desdeCuando(g.piezas[0]), ahora)
     // cada día de espera pesa más que ahorrarse un cambio de rollo a partir del cuarto
     g.peso = (g.puesto ? 4 : 0) + g.espera + Math.min(2, g.piezas.length * 0.4) - (g.clave === COLOR_BASE ? 3 : 0)
     return g

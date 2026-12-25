@@ -304,8 +304,11 @@ async function chica(archivo) {
 const ped = (i) => B.pedidos.find((p) => p.id === i) || no('Ese pedido no existe')
 const pieza = (i) => {
   for (const p of B.pedidos) for (const q of p.partidas) for (const z of q.piezas) if (z.id === i) return { p, q, z }
-  no('Esa pieza no existe')
+  const z = B.sueltas.find((k) => k.id === i) || no('Esa pieza no existe')
+  return { p: null, q: { piezas: B.sueltas }, z } // no es de ningún pedido
 }
+/** ¿Hay algo en la cama? */
+const hayUna = () => B.sueltas.some((z) => z.estado === 'imprimiendo') || B.pedidos.some((p) => piezasDe(p).some((z) => z.estado === 'imprimiendo'))
 const regresa = (p) => p.partidas.forEach((q) => {
   const m = q.de_existencia && B.modelos.find((k) => k.id === q.modelo_id)
   if (m && m.existencias !== null) m.existencias += q.cantidad
@@ -333,6 +336,9 @@ export const panel = {
       p.cliente = r.clientes.find((c) => c.id === p.cliente_id)
       p.partidas.forEach((q) => q.piezas.forEach((z) => (z.capa = capaDe(z))))
     })
+    r.sueltas = r.sueltas.filter((z) => ['en_cola', 'imprimiendo'].includes(z.estado)).map((z) => ({ ...z, capa: capaDe(z) }))
+    // la computadora del estudio de este ejemplo siempre está prendida
+    for (const k of r.puentes) if (k.ejemplo) Object.assign(k, { visto_en: ahora(), estado: { como: hayUna() ? 'imprimiendo' : 'libre', boquilla: hayUna() ? 255 : 26, cama: hayUna() ? 70 : 24 } })
     r.demo = true
     return r
   },
@@ -352,12 +358,12 @@ export const panel = {
   }),
   empieza: con((i, rollo) => {
     const { p, z } = pieza(i)
-    if (!['en_cola', 'imprimiendo', 'acabados'].includes(p.estado)) no('Ese pedido todavía no está en la cola')
-    if (B.pedidos.some((q) => q.partidas.some((k) => k.piezas.some((w) => w.estado === 'imprimiendo')))) no('La impresora todavía tiene otra pieza, dinos primero cómo salió')
+    if (p && !['en_cola', 'imprimiendo', 'acabados'].includes(p.estado)) no('Ese pedido todavía no está en la cola')
+    if (hayUna()) no('La impresora todavía tiene otra pieza, dinos primero cómo salió')
     const r = B.rollos.find((k) => k.id === rollo)
     if (r && r.quedan < z.gramos) no(`A ese rollo le quedan ${Math.round(r.quedan)} g y la pieza lleva ${Math.round(z.gramos)}`)
     Object.assign(z, { estado: 'imprimiendo', empezo_en: ahora(), rollo_id: rollo || null, capa: 0 })
-    if (p.estado !== 'imprimiendo') cambia(p, 'imprimiendo')
+    if (p && p.estado !== 'imprimiendo') cambia(p, 'imprimiendo')
   }),
   termina: con((i) => {
     const { p, z } = pieza(i)
@@ -365,6 +371,10 @@ export const panel = {
     Object.assign(z, { estado: 'lista', termino_en: ahora(), capa: z.capas })
     const r = B.rollos.find((k) => k.id === z.rollo_id)
     if (r) mueveRollo(r, -z.gramos, 'impresion')
+    if (!p) {
+      const m = z.modelo_id && !B.sueltas.some((k) => k.lote === z.lote && ['en_cola', 'imprimiendo'].includes(k.estado)) && B.modelos.find((k) => k.id === z.modelo_id)
+      return void (m && m.existencias !== null && m.existencias++)
+    }
     if (!piezasDe(p).some((k) => ['en_cola', 'imprimiendo'].includes(k.estado)) && ['en_cola', 'imprimiendo'].includes(p.estado)) cambia(p, 'acabados')
   }),
   falla: con((i, gramos, nota) => {
@@ -374,7 +384,7 @@ export const panel = {
     const r = B.rollos.find((k) => k.id === z.rollo_id)
     if (r && gramos > 0) mueveRollo(r, -Math.min(gramos, z.gramos), 'falla', nota)
     q.piezas.push({ ...z, id: id(), estado: 'en_cola', intento: z.intento + 1, empezo_en: null, termino_en: null, capa: 0, nota: '', creado_en: ahora() })
-    p.historial.push({ id: id(), que: 'fallo', detalle: z.nombre, creado_en: ahora() })
+    p?.historial.push({ id: id(), que: 'fallo', detalle: z.nombre, creado_en: ahora() })
   }),
   cobra: con((i, centavos, forma, nota) => {
     const p = ped(i)
@@ -496,11 +506,36 @@ export const panel = {
   quitaClave: con((forma) => void Object.assign(B.cobros.find((c) => c.forma === forma), { clave_termina: null, clave_desde: null, activo: false, modo: 'prueba', probada_en: null })),
   imprime: con((i, rollo) => {
     const { p, z } = pieza(i)
-    if (B.pedidos.some((q) => piezasDe(q).some((k) => k.estado === 'imprimiendo'))) no('La impresora ya tiene otra pieza')
+    if (hayUna()) no('La impresora ya tiene otra pieza')
     Object.assign(z, { estado: 'imprimiendo', empezo_en: ahora(), rollo_id: rollo || null, capa: 0 })
-    if (p.estado !== 'imprimiendo') cambia(p, 'imprimiendo')
+    if (p && p.estado !== 'imprimiendo') cambia(p, 'imprimiendo')
   }),
   ordena: con(() => {}),
+  imprimeYa: con((x) => {
+    if (!x.forma && x.cama_limpia !== true) no('Primero revisa que la cama esté limpia')
+    let i = x.pieza || null
+    if (!i && !x.pedido) {
+      const lote = uuid()
+      for (const z of x.piezas) B.sueltas.push({ id: id(), partida_id: null, ...z, estado: 'en_cola', capa: 0, intento: 1, nota: '', codigo: x.codigo, titulo: x.titulo || 'Lámpara suelta', lote, modelo_id: x.modelo || null, creado_en: ahora() })
+      i = B.sueltas.find((z) => z.lote === lote).id
+    }
+    const p = x.pedido ? ped(x.pedido) : pieza(i).p
+    if (p?.estado === 'nuevo' && p.forma !== 'efectivo') no('Ese pedido todavía no está pagado')
+    if (p && ['nuevo', 'pagado'].includes(p.estado)) cambia(p, 'en_cola')
+    i ||= piezasDe(p).find((z) => z.estado === 'en_cola')?.id || no('Ese pedido ya no tiene nada por imprimir')
+    if (x.forma) return { pieza: i, puente: false, formada: true }
+    if (hayUna()) no('La impresora todavía tiene otra pieza, dinos primero cómo salió')
+    const { z } = pieza(i)
+    const r = B.rollos.find((k) => k.id === x.rollo)
+    if (r && r.quedan < z.gramos) no(`A ese rollo le quedan ${Math.round(r.quedan)} g y la pieza lleva ${Math.round(z.gramos)}`)
+    Object.assign(z, { estado: 'imprimiendo', empezo_en: ahora(), rollo_id: x.rollo || null, capa: 0 })
+    if (p && p.estado !== 'imprimiendo') cambia(p, 'imprimiendo')
+    return { pieza: i, puente: B.puentes.some((k) => k.ejemplo) }
+  }),
+  quitaSuelta: con((i) => {
+    const z = B.sueltas.find((k) => k.id === i && k.estado === 'en_cola') || no('Esa pieza ya no se puede quitar')
+    z.estado = 'cancelada'
+  }),
   creaPuente: con(() => {
     B.puentes = [{ id: uuid(), nombre: 'Computadora del estudio', visto_en: null, estado: {}, activo: true }]
     return 'puente_de_ejemplo_esto_no_conecta_nada'
@@ -538,7 +573,7 @@ function siembra() {
     modelos: L.MODELOS.map((m, i) => ({ id: m.id, nombre: m.nombre, dice: m.dice, codigo: L.codifica(m.diseno), diseno: m.diseno, centavos: m.precio, colores: m.colores, existencias: null, fotos: m.fotos, activo: true, orden: i + 1, gramos: null, minutos: null, creado_en: ahora() })),
     cobros: copia(COBROS).map((c) => ({ ...c, activo: true, modo: 'prueba', clave_termina: c.forma === 'mercadopago' ? '4821' : null, clave_desde: ahora(), probada_en: ahora(), prueba_dijo: null })),
     disenos: DEL_ESTUDIO.map((x, i) => ({ id: uuid(), codigo: L.codifica(x.diseno), nombre: x.nombre, autor: 'Skullcat Studio', dedicatoria: '', padre: null, puesto: i + 1, del_estudio: true, publico: true, llave: uuid(), visible: true, revisado: true, gustos: 0, reportes: 0, creado_en: ahora() })),
-    gustos: [], clientes: [], pedidos: [], mensajes: [], movimientos: [], gastos: [], puentes: [], equipo: [{ id: 'ejemplo', nombre: 'Taller', rol: 'dueno' }], rollos: [], ligas: [], visitas: [],
+    gustos: [], clientes: [], pedidos: [], mensajes: [], movimientos: [], gastos: [], sueltas: [], puentes: [{ id: uuid(), nombre: 'Computadora de ejemplo', visto_en: ahora(), estado: {}, activo: true, ejemplo: true }], equipo: [{ id: 'ejemplo', nombre: 'Taller', rol: 'dueno' }], rollos: [], ligas: [], visitas: [],
   }
   B.ajustes.capacidad = { por_semana: 12 }
   B.ajustes.textos.trae = 'Trae foco y cable.'

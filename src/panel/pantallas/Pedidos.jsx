@@ -52,7 +52,7 @@ function Tarjeta({ p, onClick }) {
 
 const PASO = { nuevo: null, pagado: ['en_cola', 'Mandar a la cola'], en_cola: null, imprimiendo: null, acabados: ['listo', 'Ya está armada'], listo: ['entregado', 'Se la llevaron'], en_camino: ['entregado', 'Ya le llegó'] }
 export function DetallePedido() {
-  const { b, id, ve, haz, pregunta, di } = useMesa()
+  const { b, id, ve, haz, pregunta, di, imprime } = useMesa()
   const A = useAcciones()
   const p = location.hash.startsWith('#/pedidos/') ? b.pedidos.find((x) => String(x.id) === id) : null
   const [cual, setCual] = useState(0)
@@ -77,7 +77,8 @@ export function DetallePedido() {
     await pintaLamina(c, d, x.nombre, { fecha: new Date(p.creado_en), ruta: '../' })
     c.toBlob((q) => guarda(`${p.folio}-lamina.png`, q))
   }
-  const principal = p.estado === 'listo' && p.entrega === 'envio' ? <Boton tipo="pri" icono="camion" onClick={() => A.guia(p)}>Ya salió</Boton> : PASO[p.estado] ? <Boton tipo="pri" onClick={() => A.pasa(p, PASO[p.estado][0])}>{PASO[p.estado][1]}</Boton> : p.estado === 'nuevo' && p.forma === 'efectivo' ? <Boton tipo="pri" onClick={() => A.pasa(p, 'en_cola')}>Mandar a la cola</Boton> : null
+  const porSalir = (['pagado', 'en_cola', 'imprimiendo'].includes(p.estado) || (p.estado === 'nuevo' && p.forma === 'efectivo')) && p.partidas.some((q) => q.piezas.some((z) => z.estado === 'en_cola')) && !p.partidas.some((q) => q.piezas.some((z) => z.estado === 'imprimiendo'))
+  const principal = p.estado === 'listo' && p.entrega === 'envio' ? <Boton tipo="pri" icono="camion" onClick={() => A.guia(p)}>Ya salió</Boton> : porSalir ? <Boton tipo="pri" icono="impresora" onClick={() => imprime({ pedido: p })}>Imprimir</Boton> : PASO[p.estado] ? <Boton tipo="pri" onClick={() => A.pasa(p, PASO[p.estado][0])}>{PASO[p.estado][1]}</Boton> : p.estado === 'nuevo' && p.forma === 'efectivo' ? <Boton tipo="pri" onClick={() => A.pasa(p, 'en_cola')}>Mandar a la cola</Boton> : null
   const manda = { nuevo: 'cobro', pagado: 'recibido', en_cola: 'recibido', imprimiendo: 'imprimiendo', acabados: 'imprimiendo', listo: 'listo', en_camino: 'en_camino', entregado: 'resena' }[p.estado]
   return (
     <Cajon abierto onCierra={cierra} titulo={`Pedido ${p.folio}`} ancho={620}>
@@ -85,7 +86,7 @@ export function DetallePedido() {
         <div className="escenario">{d ? <Lampara3D codigo={x.codigo} alto={330} abre={abre} zoom={abre ? 0.8 : 0.98} /> : <Mini codigo={x.codigo} w={160} h={190} />}
           <div className="titulo"><span className="folio">{p.folio}</span><h1>{x.nombre}</h1><p>{ESTADOS[p.estado].nombre}{ESTADOS[p.estado].dice ? `. ${ESTADOS[p.estado].dice}.` : '.'}</p></div></div>
         {p.partidas.length > 1 && <div className="cuales">{p.partidas.map((q, i) => <button key={q.id} type="button" className="chip" aria-pressed={i === cual} onClick={() => setCual(i)}>{q.nombre}{q.cantidad > 1 ? ` × ${q.cantidad}` : ''}</button>)}</div>}
-        <div className="fila">{principal}{d && <Boton tipo={principal ? '' : 'pri'} icono="baja" onClick={baja}>Descargar para imprimir</Boton>}{manda && p.cliente && <Boton icono="wa" onClick={() => A.manda(p, manda)}>WhatsApp</Boton>}</div>
+        <div className="fila">{principal}{porSalir && ['nuevo', 'pagado'].includes(p.estado) && <Boton onClick={() => A.pasa(p, 'en_cola')}>Mandar a la cola</Boton>}{d && <Boton tipo={principal ? '' : 'pri'} icono="baja" onClick={baja}>Descargar para imprimir</Boton>}{manda && p.cliente && <Boton icono="wa" onClick={() => A.manda(p, manda)}>WhatsApp</Boton>}</div>
 
         {rev && <section className="tarjeta aviso"><h2>Mandó su comprobante</h2><p>{pesos(rev.centavos)}, {cuando(rev.creado_en)}.</p><Comprobante ruta={rev.comprobante} /><div className="fila"><Boton tipo="pri" onClick={() => haz(() => datos.revisaComprobante(rev.id, true), 'Pago aprobado.')}>Sí cayó</Boton><Boton onClick={() => pregunta({ titulo: 'El pago no cayó', dice: 'El pedido sigue abierto y puede mandar otro comprobante.', campo: '¿Qué pasó?', boton: 'Rechazarlo', peligro: true, si: (t) => haz(() => datos.revisaComprobante(rev.id, false, t), 'Comprobante rechazado.') })}>No cayó</Boton></div></section>}
 
@@ -100,7 +101,7 @@ export function DetallePedido() {
           <div className="fila">{plan.piezas.length > 1 && <Boton tipo="chico" onClick={() => setAbre(!abre)}>{abre ? 'Armarla' : 'Ver cómo se arma'}</Boton>}<Boton tipo="chico" onClick={lamina}>Lámina</Boton><Boton tipo="chico" onClick={() => etiqueta(p, x, sitio)}>Etiqueta</Boton><Boton tipo="chico" icono="copia" onClick={() => navigator.clipboard.writeText(x.codigo).then(() => di('Código copiado.'))}>Código</Boton></div></section>}
 
         {Z.length > 0 && <section><h2>Piezas</h2><ul className="piezas">{Z.map((z) => <li key={z.id} className={z.estado}><span className="n"><b>{z.nombre}{z.intento > 1 ? `, intento ${z.intento}` : ''}</b><small>{Math.round(z.gramos)} g, {dura(z.minutos)}{z.estado === 'fallo' && z.nota ? `. ${z.nota}` : ''}</small></span>
-          {z.estado === 'imprimiendo' ? <><Medidor de={z.capa} total={z.capas || 1} tono="luz" /><Boton tipo="chico" onClick={() => A.termina({ ...z, partida: x })}>Ya salió</Boton><Boton tipo="chico" onClick={() => A.falla({ ...z, partida: x })}>Falló</Boton></> : z.estado === 'en_cola' ? (['en_cola', 'imprimiendo', 'acabados'].includes(p.estado) ? <Boton tipo="chico" onClick={() => A.empieza({ ...z, partida: x, pedido: p })}>Empezar</Boton> : <span className="estado">Espera</span>) : <span className="estado">{z.estado === 'lista' ? 'Lista' : 'Falló'}</span>}</li>)}</ul></section>}
+          {z.estado === 'imprimiendo' ? <><Medidor de={z.capa} total={z.capas || 1} tono="luz" /><Boton tipo="chico" onClick={() => A.termina({ ...z, partida: x })}>Ya salió</Boton><Boton tipo="chico" onClick={() => A.falla({ ...z, partida: x })}>Falló</Boton></> : z.estado === 'en_cola' ? (['en_cola', 'imprimiendo', 'acabados'].includes(p.estado) ? <Boton tipo="chico" onClick={() => A.empieza({ ...z, partida: x, pedido: p })}>Imprimir</Boton> : <span className="estado">Espera</span>) : <span className="estado">{z.estado === 'lista' ? 'Lista' : 'Falló'}</span>}</li>)}</ul></section>}
         {x.de_existencia && <p>Esta sale del estante, no hay que imprimirla.</p>}
 
         <section><h2>Dinero</h2><dl className="datos cuenta"><dt>Lámparas</dt><dd>{pesos(p.subtotal_centavos)}</dd>{p.envio_centavos > 0 && <><dt>Envío</dt><dd>{pesos(p.envio_centavos)}</dd></>}{p.descuento_centavos > 0 && <><dt>Descuento</dt><dd>−{pesos(p.descuento_centavos)}</dd></>}<dt><b>Total</b></dt><dd><b>{pesos(p.total_centavos)}</b></dd>
