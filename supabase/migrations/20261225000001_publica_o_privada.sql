@@ -3,7 +3,9 @@
 
 alter table public.disenos add column publico boolean not null default true;
 alter table public.disenos add column llave uuid not null default gen_random_uuid(); -- con esta, quien la hizo la puede volver a guardar
+alter table public.disenos add column partida_id bigint references public.partidas on delete set null; -- la que salió de un pedido: solo quien lo tiene la guarda
 alter table public.partidas add column publica boolean not null default false;
+create index disenos_partida on public.disenos (partida_id) where partida_id is not null;
 create index disenos_repisa on public.disenos (gustos desc, creado_en desc) where visible and publico and not del_estudio;
 create index disenos_codigo on public.disenos (codigo) where publico;
 
@@ -41,8 +43,8 @@ begin
     if v.puesto is not null then return; end if; -- ya tiene su luz
     update public.disenos set puesto = privado.siguiente_luz() where id = v.id;
   elsif x.publica then
-    insert into public.disenos (codigo, diseno, nombre, autor, padre, puesto)
-    values (x.codigo, coalesce(x.diseno, '{}'), left(x.nombre, 24), p_apodo, x.diseno_id, privado.siguiente_luz()) returning * into v;
+    insert into public.disenos (codigo, diseno, nombre, autor, padre, puesto, partida_id)
+    values (x.codigo, coalesce(x.diseno, '{}'), left(x.nombre, 24), p_apodo, x.diseno_id, privado.siguiente_luz(), x.id) returning * into v;
   else return; end if;
   update public.partidas set luz_id = v.id where id = x.id;
 end $$;
@@ -79,8 +81,15 @@ begin
   return privado.para_quien_pide(v);
 end $$;
 
-/* Cambiar de opinión desde tu pedido: enseñarla o guardarla. */
-create function public.ensena(p_token uuid, p_partida bigint, p_si boolean) returns void
+/* La que alguien escogió de la repisa no es suya: ni la esconde ni la vuelve a enseñar. */
+create function privado.es_de_otro(x public.partidas) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.disenos d where d.id = x.diseno_id and d.codigo = x.codigo)
+$$;
+revoke all on function privado.es_de_otro(public.partidas) from public, anon, authenticated;
+
+/* Con la liga de su pedido, quien la dibujó cambia de opinión. Si la había puesto antes en la repisa, trae además la llave de esa vez. */
+create function public.ensena(p_token uuid, p_partida bigint, p_si boolean, p_llave uuid default null) returns void
 language plpgsql security definer set search_path = '' as $$
 declare v public.pedidos; x public.partidas;
 begin
@@ -89,13 +98,16 @@ begin
   select * into x from public.partidas where id = p_partida and pedido_id = v.id and tipo = 'medida' for update;
   if x.id is null then raise exception 'Esa lámpara no es de este pedido' using errcode = 'P0404'; end if;
   if v.estado = 'cancelado' then raise exception 'Ese pedido se canceló' using errcode = 'P0409'; end if;
+  if privado.es_de_otro(x) then raise exception 'Esa lámpara la dibujó otra persona' using errcode = 'P0403'; end if;
   update public.partidas set publica = p_si where id = x.id returning * into x;
   if p_si then
+    update public.disenos set publico = true where codigo = x.codigo and not del_estudio and (partida_id = x.id or llave = p_llave); -- la misma de antes, con los gustos que ya tenía
     if v.pagado_en is not null or v.estado = 'entregado' then perform privado.prende_partida(x, v.apodo); end if;
-  elsif x.luz_id is not null then -- deja libre su lugar, y lo toma quien sigue
-    update public.disenos set puesto = null, publico = false where id = x.luz_id;
-    update public.partidas set luz_id = null where id = x.id;
+    return;
   end if;
+  -- deja libre su lugar, y lo toma quien sigue
+  update public.partidas set luz_id = null where luz_id in (select id from public.disenos where codigo = x.codigo and (partida_id = x.id or llave = p_llave));
+  update public.disenos set puesto = null, publico = false where codigo = x.codigo and not del_estudio and (partida_id = x.id or llave = p_llave);
 end $$;
 
 -- ── La repisa ───────────────────────────────────────────────────────────────────────────────
@@ -113,7 +125,9 @@ language plpgsql security definer set search_path = '' as $$
 begin
   perform privado.limita('esconde:' || privado.origen(), 30, 3600);
   update public.disenos set publico = false where id = p_id and llave = p_llave and puesto is null and not del_estudio;
-  if not found then raise exception 'Esa lámpara no se puede guardar desde aquí' using errcode = 'P0409'; end if;
+  if found then return; end if;
+  if exists (select 1 from public.disenos where id = p_id and llave = p_llave and puesto is not null) then raise exception 'Esa ya prendió su luz en el Skullcat, se guarda desde la página de su pedido' using errcode = 'P0409'; end if;
+  raise exception 'Esa lámpara no se puede guardar desde aquí' using errcode = 'P0409';
 end $$;
 
 create or replace function public.gato(p_desde int default 0, p_limite int default 1000) returns jsonb
@@ -170,7 +184,7 @@ language sql stable security definer set search_path = '' as $$
     'banco', case when p.forma = 'transferencia' and p.estado = 'nuevo' then (select k.publico from public.cobros k where k.forma = 'transferencia' and k.activo) end,
     'prometido', p.prometido, 'paqueteria', p.paqueteria, 'guia', p.guia, 'regalo', p.regalo is not null,
     'creado_en', p.creado_en, 'pagado_en', p.pagado_en, 'listo_en', p.listo_en, 'entregado_en', p.entregado_en,
-    'partidas', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'publica', case when x.tipo = 'medida' then x.publica or x.luz_id is not null end, 'nombre', x.nombre, 'codigo', x.codigo, 'colores', x.colores, 'cantidad', x.cantidad, 'precio', x.precio_centavos, 'modelo', x.modelo_id, 'luz', (select d.puesto from public.disenos d where d.id = x.luz_id and d.visible),
+    'partidas', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'publica', case when x.tipo = 'medida' and not privado.es_de_otro(x) then x.publica end, 'nombre', x.nombre, 'codigo', x.codigo, 'colores', x.colores, 'cantidad', x.cantidad, 'precio', x.precio_centavos, 'modelo', x.modelo_id, 'luz', (select d.puesto from public.disenos d where d.id = x.luz_id and d.visible),
       'capas', z.capas, 'capa', z.capa, 'piezas', z.n, 'listas', z.listas, 'imprimiendo', z.imprimiendo) order by x.id), '[]')
       from public.partidas x
       left join lateral (select sum(q.capas) as capas, sum(q.capa) as capa, count(*) as n, count(*) filter (where q.estado = 'lista') as listas, bool_or(q.estado = 'imprimiendo') as imprimiendo
@@ -180,5 +194,13 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 revoke all on function privado.prende_partida(public.partidas, text) from public, anon, authenticated;
-revoke all on function public.ensena(uuid, bigint, boolean), public.repisa(text, int, int), public.esconde(uuid, uuid), public.busca_pedido(text, text) from public;
-grant execute on function public.ensena(uuid, bigint, boolean), public.repisa(text, int, int), public.esconde(uuid, uuid), public.busca_pedido(text, text) to anon, authenticated;
+revoke all on function public.ensena(uuid, bigint, boolean, uuid), public.repisa(text, int, int), public.esconde(uuid, uuid), public.busca_pedido(text, text) from public;
+grant execute on function public.ensena(uuid, bigint, boolean, uuid), public.repisa(text, int, int), public.esconde(uuid, uuid), public.busca_pedido(text, text) to anon, authenticated;
+
+-- ── Las dudas de la página: cómo se vuelve a un pedido, y qué se le hace a un dibujo. Si el estudio ya cambió la suya, se queda como la dejó ──
+update public.ajustes set valor = jsonb_set(valor, '{dudas}', (
+  select jsonb_agg(case when d ->> 'r' = 'Se imprime raro. Si hace falta la hacemos en piezas y la armamos, la forma no se toca.'
+    then jsonb_set(d, '{r}', to_jsonb('Se imprime raro. Nomás le quitamos el temblor del dedo y le dejamos lugar al foco.'::text)) else d end order by i)
+  from jsonb_array_elements(valor -> 'dudas') with ordinality as t(d, i))
+  || jsonb_build_array(jsonb_build_object('p', '¿Cómo veo mi pedido?', 'r', 'La página se acuerda: toca la cajita de arriba y te dice cómo va. Desde otro celular, toca «Ver mi pedido» hasta abajo y pon tu folio y tu WhatsApp.')))
+where clave = 'textos' and jsonb_typeof(valor -> 'dudas') = 'array' and jsonb_array_length(valor -> 'dudas') > 0;

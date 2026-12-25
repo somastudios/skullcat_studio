@@ -53,7 +53,11 @@ Con `?ejemplo` nada sale del navegador ni se cobra nada. Con `?intro` se vuelve 
 - **La de hoy.** El taller inventa una lámpara cada día y a la medianoche ya es otra. El panel arma su historia para Instagram en video.
 - **Mándala apagada.** Quien la recibe la prende, y hasta que hay luz no lee lo que le escribiste.
 - **Se moldea con el dedo.** En «Cámbiale algo» la agarras de donde sea y la jalas, como barro, o le pones ondas. Al soltarla el motor la deja imprimible.
-- **El gato de luz.** Cada lámpara dibujada que alguien compra prende una de las 729 luces que forman el sello, con su apodo. Cuando se llene empieza el segundo Skullcat y el primero se queda completo, con quienes estuvieron.
+- **El gato de luz.** Las primeras cinco luces son las cinco lámparas del estudio. De ahí en adelante, cada lámpara dibujada que alguien compra prende la que sigue de las 729 que forman el sello, con su apodo. Cuando se llene empieza el segundo Skullcat y el primero se queda completo, con quienes estuvieron.
+- **La repisa.** Las que la gente hace públicas salen apagadas en una tabla, y cada quien le prende la luz a las que le gustan. Cualquiera se puede pedir, o partir de ella para hacer otra. Desde el panel, en El gato, se revisan y se esconden.
+- **Pública o privada.** Lo decide quien la dibujó, en el taller, al pedirla o después desde su pedido.
+- **Tu pedido no se pierde.** La página se acuerda y la cajita de arriba dice cómo va. Desde otro celular se busca con el folio y el WhatsApp.
+- **El precio de las dibujadas** se cambia en Lámparas, por tamaño, y ahí mismo dice cuánto deja cada una.
 - **Hoy.** El panel abre con lo que toca, en orden, cada cosa con su botón. Lo de diario está a la vista y lo demás en «Más».
 - **La cola que piensa.** Junta los pedidos por color para cambiar menos rollos y dice a qué hora acaba.
 - **La impresora se conecta con doble clic.** Baja un zip del panel, ábrelo y escribe el código que sale en su pantalla. Usa los perfiles oficiales de la Centauri 2 y cambia de rollo sola en las de dos colores.

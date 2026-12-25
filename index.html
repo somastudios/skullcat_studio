@@ -179,6 +179,7 @@
         <p id="gato-van"></p>
         <p id="otro-gato"></p>
         <div class="fila"><button class="sello" type="button" id="poner-mia">Prender la mía</button><button class="raya" type="button" id="recorrer">Ver las que hay</button></div>
+        <p><a class="liga" href="#repisa">Ver la repisa, con lo que ha hecho la gente</a></p>
       </div>
       <div id="etiqueta-gato" hidden></div>
       <div id="ficha-gato" hidden></div>
@@ -188,10 +189,10 @@
 
   <section id="repisa" aria-labelledby="t-repisa">
     <div class="ancho"><h2 id="t-repisa">La repisa</h2><p id="repisa-dice" role="status">Estas las dibujó la gente. Toca la que te guste y préndele la luz.</p></div>
-    <h3 hidden>Las más prendidas</h3>
+    <div class="ancho de-la-tabla"><h3 hidden>Las más prendidas</h3><span class="flechas" data-de="repisa-queridas" hidden><button type="button" data-corre="-1" aria-label="Ver las de antes">‹</button><button type="button" data-corre="1" aria-label="Ver las que siguen">›</button></span></div>
     <ol class="tabla" id="repisa-queridas" tabindex="0" aria-label="Las más prendidas"></ol>
-    <div id="repisa-otra" hidden><h3 hidden>Las nuevas</h3><ol class="tabla" id="repisa-nuevas" tabindex="0" aria-label="Las nuevas"></ol></div>
-    <div class="ancho"><div class="fila"><button class="sello" type="button" id="a-la-repisa">Poner la mía</button></div></div>
+    <div id="repisa-otra" hidden><div class="ancho de-la-tabla"><h3 hidden>Las nuevas</h3><span class="flechas" data-de="repisa-nuevas" hidden><button type="button" data-corre="-1" aria-label="Ver las de antes">‹</button><button type="button" data-corre="1" aria-label="Ver las que siguen">›</button></span></div><ol class="tabla" id="repisa-nuevas" tabindex="0" aria-label="Las nuevas"></ol></div>
+    <div class="ancho"><div class="fila"><button class="sello" type="button" id="a-la-repisa">Dibujar la mía</button></div></div>
   </section>
 
   <section id="llega" class="pliego" aria-labelledby="t-dudas">
@@ -231,7 +232,7 @@
 <dialog id="pedido" class="cajon" aria-labelledby="t-pedido"></dialog>
 <dialog id="manda" aria-labelledby="t-manda"></dialog>
 <dialog id="fotos" aria-label="Fotos de la lámpara"></dialog>
-<dialog id="de-repisa" aria-label="Una lámpara de la repisa"></dialog>
+<dialog id="de-repisa" aria-labelledby="t-de-repisa"></dialog>
 <dialog id="publica" aria-labelledby="t-publica"></dialog>
 
 <div id="arriba" hidden>

@@ -52,7 +52,7 @@ export const pagina = {
   publica: (x) => servidor('publicar', x),
   esconde: (id, llave) => rpc('esconde', { p_id: id, p_llave: llave }),
   repisa: (orden = 'gustos', salta = 0, limite = 24) => rpc('repisa', { p_orden: orden, p_salta: salta, p_limite: limite }, { intentos: 2 }),
-  ensena: (token, partida, si) => rpc('ensena', { p_token: token, p_partida: partida, p_si: si }),
+  ensena: (token, partida, si, llave = null) => rpc('ensena', { p_token: token, p_partida: partida, p_si: si, p_llave: llave }),
   busca: (folio, telefono) => rpc('busca_pedido', { p_folio: folio, p_telefono: telefono }),
   // la llave hace que un reintento sea el mismo pedido
   pide: (x) => servidor('pedir', { ...x, sitio: sitio() }, { intentos: 3, ms: 25000 }),

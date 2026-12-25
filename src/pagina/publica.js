@@ -20,7 +20,7 @@ function repinta() {
     b.setAttribute('aria-checked', suya)
     b.tabIndex = suya ? 0 : -1
   })
-  $('#quien-dice').textContent = si ? 'Está en la repisa, la ven todos.' : 'Nomás la ves tú.'
+  $('#quien-dice').innerHTML = si ? 'Está en <a href="#repisa">la repisa</a>, la ven todos.' : 'Nomás la ves tú.'
 }
 oye('mio', () => setTimeout(repinta))
 
@@ -53,6 +53,7 @@ d.addEventListener('submit', async (e) => {
     const c = codigo()
     const r = await datos.publica({ codigo: c, nombre, autor: apodo, padre: app.padre || null })
     memoria.pon('publicas', { ...mias(), [c]: { id: r.id, llave: r.llave } })
+    memoria.pon('ve', 'publica')
     if (apodo) memoria.pon('apodo', apodo)
     if (nombre && nombre !== app.nombre) {
       app.nombre = nombre
@@ -65,7 +66,7 @@ d.addEventListener('submit', async (e) => {
     suena.sello()
     vibra([20, 30, 40])
     if (raiz.classList.contains('con-taller')) app.cierraTaller()
-    avisa('Ya está en la repisa, hasta abajo.')
+    avisa('Ya está en la repisa.')
   } catch (x) {
     $('.error', f).textContent = x.message
     b.disabled = false
@@ -73,22 +74,26 @@ d.addEventListener('submit', async (e) => {
   }
 })
 
-async function guardala() {
-  const c = codigo()
+/** La vuelve a guardar. Regresa si se pudo. */
+async function guardala(c = codigo()) {
   const x = publicada(c)
-  if (!x) return
+  if (!x) return false
   try {
     await datos.esconde(x.id, x.llave)
     const quedan = { ...mias() }
     delete quedan[c]
     memoria.pon('publicas', quedan)
+    memoria.pon('ve', 'privada')
     di('publicada', null)
+    repinta()
     avisa('Guardada, ya nadie más la ve.')
+    return true
   } catch (e) {
     avisa(e.message)
+    return false
   }
-  repinta()
 }
+app.guardala = guardala
 document.addEventListener('click', (e) => {
   const v = e.target.closest('[data-ve]')?.dataset.ve
   if (!v || (v === 'publica') === Boolean(publicada())) return

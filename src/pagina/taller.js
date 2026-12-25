@@ -6,7 +6,7 @@ import { repon } from './coreografia.js'
 import { denuevo, nace } from './dibujo.js'
 import { laDeHoy } from './hoy.js'
 import { mini, miniPlanta, pintaLamina, trazaDibujo } from './lamina.js'
-import { botonTinta, nombreColor, parteDe } from './modelos.js'
+import { botonTinta, laMia, nombreColor, parteDe } from './modelos.js'
 import { abreManda, empiezaDuo } from './manda.js'
 import { abrePedido, alaCaja } from './pedido.js'
 import { suena } from './sonido.js'
@@ -436,7 +436,7 @@ $('#nombre').oninput = (e) => {
 }
 document.addEventListener('click', (e) => {
   if (!e.target.closest('[data-pedir]')) return
-  alaCaja({ tipo: 'medida', codigo: L.codifica(app.mio), nombre: app.nombre.trim(), diseno_id: app.padre, autores: app.autores })
+  alaCaja(laMia())
   abrePedido()
 })
 $('#mandar').onclick = () => abreManda()

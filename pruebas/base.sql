@@ -271,6 +271,12 @@ select capa from public.piezas z join public.partidas x on x.id = z.partida_id w
 do $$ begin perform public.puente_cuenta((select v from public.apuntes where k = 'puente'), 1, 'terminada', 850, 850); end $$;
 select (select estado from public.pedidos where id = 2) || '|' || (select estado from public.ordenes where id = 1);
 
+-- ═══ Las dudas ═══
+-- como: anonimo
+-- prueba: la página dice cómo volver a ver un pedido, una sola vez
+-- espera: 5|1
+select jsonb_array_length(t -> 'textos' -> 'dudas') || '|' || (select count(*) from jsonb_array_elements(t -> 'textos' -> 'dudas') d where d ->> 'p' = '¿Cómo veo mi pedido?') from public.tienda() t;
+
 -- ═══ El gato y la repisa ═══
 -- como: service
 insert into public.apuntes select k, r ->> k from public.publica('{"codigo":"SK2-X","diseno":{"a":1},"nombre":"Mía","autor":"Yo"}') r, unnest(array['id', 'llave']) k;
@@ -357,6 +363,30 @@ delete from public.disenos where codigo = 'SK2-LLENO';
 select privado.siguiente_luz();
 
 -- ═══ Volver a tu pedido ═══
+-- como: service
+select public.crea_pedido(jsonb_set(soma.pedido(43), '{partidas}', jsonb_build_array(jsonb_build_object('tipo', 'medida', 'precio', 55000, 'codigo', 'SK2-X', 'nombre', 'Mía', 'colores', '["rosa"]'::jsonb, 'diseno', '{"a":1}'::jsonb, 'diseno_id', (select v from public.apuntes where k = 'id')))), 'lab-gato');
+-- como: admin
+insert into public.apuntes select k, v from (select p.token::text as t, x.id::text as x from public.partidas x join public.pedidos p on p.id = x.pedido_id where x.codigo = 'SK2-X' and x.diseno_id is not null) q, lateral (values ('token-otro', q.t), ('partida-otro', q.x)) e (k, v);
+insert into public.apuntes select k, v from (select p.token::text as t, x.id::text as x from public.partidas x join public.pedidos p on p.id = x.pedido_id where x.codigo = 'SK2-X' and x.luz_id is not null) q, lateral (values ('token-mio', q.t), ('partida-mia', q.x)) e (k, v);
+-- como: anonimo
+-- prueba: quien escogió una de la repisa no decide por quien la dibujó
+-- espera: nada
+select coalesce(public.seguir((select v::uuid from public.apuntes where k = 'token-otro')) #>> '{partidas,0,publica}', 'nada');
+-- falla: ni la esconde desde su pedido
+-- error: P0403
+select public.ensena((select v::uuid from public.apuntes where k = 'token-otro'), (select v::bigint from public.apuntes where k = 'partida-otro'), false);
+-- prueba: sin la llave de cuando la puso en la repisa, desde un pedido no se esconde la de nadie
+-- espera: true
+do $$ begin perform public.ensena((select v::uuid from public.apuntes where k = 'token-mio'), (select v::bigint from public.apuntes where k = 'partida-mia'), false); end $$;
+select exists (select 1 from jsonb_array_elements(public.repisa() -> 'lamparas') l where l ->> 'c' = 'SK2-X');
+-- prueba: con su llave sí, y se va también del gato
+-- espera: false|false
+do $$ begin perform public.ensena((select v::uuid from public.apuntes where k = 'token-mio'), (select v::bigint from public.apuntes where k = 'partida-mia'), false, (select v::uuid from public.apuntes where k = 'llave')); end $$;
+select exists (select 1 from jsonb_array_elements(public.repisa() -> 'lamparas') l where l ->> 'c' = 'SK2-X') || '|' || exists (select 1 from jsonb_array_elements(public.gato()) l where l ->> 'c' = 'SK2-X');
+-- prueba: si cambia de opinión regresa la misma, con los gustos que ya tenía
+-- espera: 1|true
+do $$ begin perform public.ensena((select v::uuid from public.apuntes where k = 'token-mio'), (select v::bigint from public.apuntes where k = 'partida-mia'), true, (select v::uuid from public.apuntes where k = 'llave')); end $$;
+select (select l ->> 'g' from jsonb_array_elements(public.repisa() -> 'lamparas') l where l ->> 'c' = 'SK2-X') || '|' || exists (select 1 from jsonb_array_elements(public.gato()) l where l ->> 'c' = 'SK2-X');
 -- como: anonimo
 -- prueba: con el folio y el WhatsApp con que se pidió, escritos como sea, regresa a su pedido
 -- espera: true|true

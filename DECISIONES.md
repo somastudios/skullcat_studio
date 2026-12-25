@@ -4,6 +4,14 @@ Lo difícil de cambiar o lo que sorprendería sin contexto. La más nueva, arrib
 
 | Fecha | Decisión | Por qué | Qué perdió |
 |---|---|---|---|
+| 25 dic 2026 | El primer Skullcat empieza con cinco luces, una por cada lámpara que de verdad ha sacado el estudio | Decir «soy la 6» solo vale si las cinco de antes existen | Las que había inventado el taller para que no se viera vacío |
+| 25 dic 2026 | Quien dibuja una lámpara decide si es pública o privada. En el taller nace privada; al pedirla se propone pública y se ve claro qué cambia | La pública sale en la repisa y, pagada, prende su luz. Lo que alguien dibujó para otra persona no tiene por qué verlo nadie | Que todo lo comprado saliera solo |
+| 25 dic 2026 | Para volver a guardar una lámpara hace falta su llave o la liga del pedido donde nació. Quien compra la de otra persona no la puede esconder | Sin cuentas ni contraseñas, eso es lo único que solo tiene quien la hizo | Pedir que se registren |
+| 25 dic 2026 | Un «me gusta» es prenderle la luz a la lámpara, y la repisa se ilumina con las que prendiste | Se entiende sin leer y es el mismo gesto de toda la página | Un corazón con un número |
+| 25 dic 2026 | Los retratos de la repisa se pintan en el procesador, en otro hilo, y lo que sale de la vista suelta su memoria (`src/pagina/retrato.js`) | Otro motor 3D por lámpara es justo lo que cerraba la aplicación en el celular. Así también salen sin tarjeta de video | Un lienzo 3D por tarjeta |
+| 25 dic 2026 | Un pedido se vuelve a encontrar con su folio y el WhatsApp con que se hizo. En el mismo celular la página se acuerda sola | Nadie quiere otra cuenta para comprar una lámpara. Después de diez intentos en una hora deja de contestar | Usuario y contraseña |
+| 25 dic 2026 | El foco siempre cabe y se puede meter. Si la cintura es más delgada que eso, se abre lo que haga falta y nada más | Se veía el foco salirse por los lados, y esa lámpara no se puede hacer | Dejar la cintura como se dibujó, que era la regla del 23 |
+| 25 dic 2026 | De lo que se dibuja se respeta la silueta, no el pulso: el temblor del dedo y los escalones se quitan (`acomoda`, en `motor/trazo.js`) | La línea se veía bonita y la lámpara salía abollada, porque le copiaba cada temblor | Copiar el trazo punto por punto |
 | 24 dic 2026 | El panel usa un solo motor 3D que va de pantalla en pantalla (`src/panel/Lampara3D.jsx`) | Cada pantalla abría el suyo y tiraba el anterior. En un celular, con la página también abierta, eso acababa con la memoria y cerraba la aplicación | Una lámpara por pantalla con su propio motor |
 | 24 dic 2026 | Si el teléfono le quita la gráfica a la página tres veces, sigue en fotos | Pedirla otra vez sin límite es lo que hace que parpadee | Insistir |
 | 24 dic 2026 | Del gato se guarda lo que cambia entre una postura y otra, no la foto | Pesa de 70 a 145 KB por hoja en vez de 216 a 484, y lo quieto conserva su detalle | Un video, o 32 fotos completas |
@@ -47,6 +55,6 @@ Lo difícil de cambiar o lo que sorprendería sin contexto. La más nueva, arrib
 | 23 dic 2026 | La galería es el gato del sello hecho de 729 luces, y cada lámpara publicada prende una | Funciona con tres lámparas o con setecientas: lo apagado también cuenta algo, y no hay que inventar usuarios | Una lista de tarjetas, una ciudad sin forma |
 | 23 dic 2026 | Shopify se sustituye por completo: catálogo, pedidos, cobros y clientes viven en el panel | Es lo que se pidió en el último mensaje | Leer el catálogo de Shopify |
 | 23 dic 2026 | La forma se guarda como puntos de una curva libre, no como 16 radios | Permite hongos, ganchos, esquinas y regresos. El 99 % queda a menos de 2 % de lo dibujado | Corregir la forma hasta que se pueda imprimir |
-| 23 dic 2026 | Si el foco no cabe, cambia el foco o sube, no la lámpara | La persona dibujó esa cintura a propósito | Ensanchar la cintura |
+| 23 dic 2026 | Si el foco no cabe, cambia el foco o sube, no la lámpara. **Ya no: ver el 25** | La persona dibujó esa cintura a propósito | Ensanchar la cintura |
 | 23 dic 2026 | La forma vive en texturas de la tarjeta de video | Cambiar de lámpara es mover un número | Mover vértices desde JavaScript |
 | 23 dic 2026 | El precio es uno por tamaño, más un extra por color | Jugar no debe sentirse como cotizar | Precio que cambia con cada control |

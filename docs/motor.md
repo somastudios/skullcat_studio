@@ -2,7 +2,7 @@
 
 `motor/` convierte un trazo en lámpara y la lámpara en archivos para imprimir. No usa librerías ni toca la página: el mismo código corre en el navegador, en las funciones del servidor, en el puente y en las pruebas.
 
-**La regla que manda: la forma no se corrige, se resuelve cómo imprimirla.**
+**La regla que manda: se respeta la silueta, no el pulso.** A lo que dibuja un dedo se le quita el temblor, se le vuelven rampa los escalones y se le abre lugar al foco. Lo demás no se toca: 16 de 18 trazos de prueba se mueven menos de 3 %.
 
 ## El diseño
 
@@ -35,7 +35,7 @@
 `planea` lo intenta en este orden y se queda con lo primero que alcanza:
 
 1. Capas más finas donde cuelga, de 0.24 a 0.08 mm.
-2. Otro foco, o el foco más arriba en un poste. La cintura que dibujó la persona no se toca.
+2. Otro foco, o el foco más arriba en un poste. Tiene que caber con aire alrededor y haber por dónde meterlo: por arriba, por abajo o por donde se unen dos piezas. Si solo le cabe una tira de LED, la cintura se engorda unos milímetros para que entre un foco tubular, de los que venden en cualquier ferretería.
 3. Partirla en piezas, cada una en su mejor postura, unidas con un anillo por dentro.
 4. Soporte por dentro, donde no se ve.
 5. Contrapeso en la base si se ladea.
@@ -62,7 +62,7 @@ Desde el panel, en Filamento. El código guarda el número del color, no su nomb
 
 | Comando | Qué revisa |
 |---|---|
-| `node pruebas/motor.mjs` | 330 trazos raros, códigos, piezas cerradas, precios y la de hoy. 5 segundos |
+| `node pruebas/motor.mjs` | 330 trazos raros y 18 como los que hace un dedo: que se parezcan a lo dibujado, que el foco quepa y se pueda meter, códigos, piezas cerradas, precios y la de hoy. 5 segundos |
 | `node pruebas/laminar.mjs 30 0 96` | 30 lámparas por PrusaSlicer. Cambia el 0 para seguir con otras |
 | `node pruebas/centauri.mjs` | Lo que se le manda a la Centauri 2, con los perfiles oficiales de Elegoo: gramos, minutos y cambios de rollo |
 | `node herramientas/muestrario.mjs dias.png 1 32 dias` | Las lámparas de los próximos 32 días |

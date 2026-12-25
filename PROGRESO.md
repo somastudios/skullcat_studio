@@ -13,7 +13,7 @@ La memoria del proyecto. Si una sesión se corta, la siguiente empieza aquí.
 - [x] Página: portada, las cinco, la tuya, taller, pedido, regalo, entre dos, en tu cuarto, el gato de luz
 - [x] Seguimiento del pedido, capa por capa
 - [x] Panel: hoy, pedidos, impresora, filamento, lámparas, clientes, dinero, el gato, contenido, cobros, ajustes, venta
-- [x] Base, permisos y funciones en el Supabase de Skullcat (diez migraciones, cuatro funciones)
+- [x] Base, permisos y funciones en el Supabase de Skullcat (doce migraciones, cuatro funciones)
 - [x] De dónde llegan, ligas con nombre y letrero con QR
 - [x] Respaldo desde el panel y su camino de regreso
 - [x] Las letras chicas, la página que no existe, robots y mapa del sitio
@@ -22,7 +22,11 @@ La memoria del proyecto. Si una sesión se corta, la siguiente empieza aquí.
 - [x] «De los dos lados», para enseñarlo
 - [x] El sitio, público en GitHub Pages. El panel abre en `/studio`
 - [x] El gato en 32 posturas por hoja y la sombra que pasa por la pared
-- [x] El gato de luces se prende con lámparas compradas, y al llenarse empieza el segundo
+- [x] El gato de luces se prende con lámparas compradas, y al llenarse empieza el segundo. Arranca con las cinco del estudio
+- [x] La repisa de la gente, pública o privada, y prenderle la luz a la que te gusta
+- [x] Volver a tu pedido: la página se acuerda, y desde otro celular se busca con folio y WhatsApp
+- [x] El precio de las que dibuja la gente, en Lámparas y con lo que deja cada tamaño
+- [x] El foco siempre cabe y se puede meter, y lo dibujado sale sin temblor
 - [x] Moldear la lámpara con el dedo, y ondas
 - [x] Pulido a 320, 390, 768 y 1440, teclado, sin 3D y con menos movimiento
 
@@ -45,7 +49,7 @@ El detalle y quién hace cada cosa: `ENTREGA.md`.
 |---|---|
 | `npm run dev` | Todo, en `localhost:5173` |
 | `npm run pruebas` | Motor, fluidez, panel, puente, base, respaldo y servidor. 20 segundos, sin navegador |
-| `npm run pruebas:navegador` | El escenario, lo que pasa en la calle, sin internet, la página, el teclado, las historias y el modo de verdad. Necesita `npm run dev` corriendo y Playwright |
+| `npm run pruebas:navegador` | El escenario, lo que pasa en la calle, sin internet, la página, el teclado, las historias, el modo de verdad y la repisa. Necesita `npm run dev` corriendo y Playwright |
 | `npm run pruebas:completa` | De un trazo a un archivo que el laminador abre |
 | `npm run pruebas:impresora` | El puente contra una impresora de mentiras |
 | `node herramientas/recorre-pagina.mjs capturas 390x844` | Capturas de toda la página a un ancho, y qué se sale o queda chico |
@@ -55,6 +59,7 @@ El detalle y quién hace cada cosa: `ENTREGA.md`.
 | `node blender/exporta.mjs` | Lo que Blender necesita del motor. Va antes de rendir |
 | `python blender/rinde.py faro 294 432 16` | Una hoja en chico, para ver antes de rendir: `portada`, `faro`, `globos`, `fondo`, `volcan`, `azotea`, `blanca`, `pueblo` o `caja`. Si es más ancha que alta sale la de compu |
 | `python blender/rinde.py faro 1176 1728 26 hojas/alta todo` | La misma en grande, con su día, qué tan lejos está cada cosa y por dónde va el cable |
+| `python blender/repisa.py fondo 96` | La repisa: `fondo`, `luz` o `gato`. Después, `python herramientas/empaca.py repisa` |
 | `python herramientas/empaca.py fotos --lado alta` | De ahí a `public/cuaderno`. Con `cables` se escribe `src/cuaderno/cables.js` |
 | `blender/apertura/LEEME.md` | Cómo se rinde la apertura, en orden |
 | `?a-mano` en la dirección | La escena no se mueve sola: `demo.app.escena.cuadroManual(1/60, 10)` avanza diez cuadros |

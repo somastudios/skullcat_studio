@@ -38,6 +38,14 @@ La lámpara va hasta enfrente y completa. Nada del lugar le puede quedar encima.
 
 Las lámparas que el estudio agregue después salen en la hoja del pueblo, con el motor en vivo. No hay que rendir nada.
 
+## La repisa
+
+Abajo del gato de luces hay una tabla de madera con las lámparas que la gente hizo públicas. Están apagadas, y cada quien le prende la luz a las que le gustan. Las que más han prendido se quedan con un rescoldo aunque tú no las toques, y la tuya siempre está prendida en tu celular. Ahí está el gato, sentado, viéndolas.
+
+- **La pared es una foto y la luz es otra.** `blender/repisa.py` rinde la pared casi a oscuras y, aparte, lo que alumbra una sola lámpara, sin color. La página suma las que estén prendidas, cada una del suyo, y por eso una le pega a la de junto.
+- **Las lámparas las pinta el procesador** (`src/pagina/retrato.js`), con la misma cuenta de luz que lo demás: un foco adentro, una pared que lo deja pasar según qué tan de lado la ves, y el color de las fotos del estudio.
+- **Donde va la tuya ya está su luz**, nomás falta la lámpara. Si no hay ninguna, eso y el gato esperando es lo único que se ve.
+
 ## Después de los créditos
 
 Hasta abajo, pasando el pie de página, está otra vez la mesa del taller. El foco se mueve con el dedo, y solo desde un lugar la sombra de la impresión que salió mal es el gato. Al encontrarlo muerde el cable y se va la luz. «Prender la luz» vuelve a empezar desde la portada, letra por letra.

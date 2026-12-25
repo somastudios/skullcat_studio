@@ -6,7 +6,7 @@ Está hecho y apagado. Se prende con un solo dato: el dominio de la tienda.
 
 1. La persona escoge o dibuja su lámpara aquí, con todo lo que ya hace la página.
 2. «Ir a pagar» arma el carrito en Shopify y la manda allá. Shopify pregunta la dirección, cobra, calcula el envío y manda los correos.
-3. El dibujo viaja pegado a su renglón, en el dato `_diseno`. Quien compra no lo ve, el estudio sí.
+3. El dibujo viaja pegado a su renglón, en el dato `_diseno`, y en `_publica` si la puede ver la gente. Quien compra no los ve, el estudio sí.
 
 Los precios que enseña la página se leen de Shopify, para que nunca cobre otra cosa.
 

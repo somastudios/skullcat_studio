@@ -130,10 +130,12 @@ function prendePartida(q, apodo) {
   if (q.tipo !== 'medida' || q.luz_id) return
   let d = B.disenos.find((x) => x.codigo === q.codigo && x.publico && x.visible && !x.del_estudio)
   if (d?.puesto || (!d && !q.publica)) return
-  if (!d) B.disenos.push((d = nuevoDiseno({ codigo: q.codigo, nombre: q.nombre, autor: apodo, padre: q.diseno_id })))
+  if (!d) B.disenos.push((d = { ...nuevoDiseno({ codigo: q.codigo, nombre: q.nombre, autor: apodo, padre: q.diseno_id }), partida_id: q.id }))
   d.puesto = siguienteLuz()
   q.luz_id = d.id
 }
+/** La que alguien escogió de la repisa no es suya: ni la esconde ni la vuelve a enseñar. */
+const esDeOtro = (q) => B.disenos.some((d) => d.id === q.diseno_id && d.codigo === q.codigo)
 const nuevoDiseno = (x) => ({ id: uuid(), llave: uuid(), codigo: x.codigo, nombre: (x.nombre || '').slice(0, 24), autor: (x.autor || '').slice(0, 20), dedicatoria: (x.dedicatoria || '').slice(0, 140), padre: x.padre || null, puesto: null, publico: true, del_estudio: false, visible: true, revisado: false, gustos: 0, reportes: 0, creado_en: ahora() })
 function revisaPagado(p) {
   if (p.estado === 'nuevo' && pagado(p) >= Math.ceil((p.total_centavos * (B.ajustes.cobro.anticipo_pct ?? 100)) / 100)) cambia(p, 'pagado')
@@ -196,7 +198,8 @@ export const pagina = {
   },
   async esconde(i, llave) {
     abre()
-    const d = B.disenos.find((x) => x.id === i && x.llave === llave && !x.puesto) || no('Esa lámpara no se puede guardar desde aquí')
+    const d = B.disenos.find((x) => x.id === i && x.llave === llave) || no('Esa lámpara no se puede guardar desde aquí')
+    if (d.puesto) no('Esa ya prendió su luz en el Skullcat, se guarda desde la página de su pedido')
     d.publico = false
     guarda()
   },
@@ -205,15 +208,19 @@ export const pagina = {
     const l = B.disenos.filter((d) => d.visible && d.publico && !d.del_estudio).sort((a, b) => (orden === 'nuevas' ? 0 : b.gustos - a.gustos) || new Date(b.creado_en) - new Date(a.creado_en))
     return lento({ hay: l.length, lamparas: l.slice(salta, salta + limite).map((d) => ({ id: d.id, n: d.nombre, a: d.autor, c: d.codigo, g: d.gustos, p: d.puesto })) })
   },
-  async ensena(token, partida, si) {
+  async ensena(token, partida, si, llave = null) {
     abre()
     const p = B.pedidos.find((q) => q.token === token)
     const q = p?.partidas.find((x) => x.id === partida && x.tipo === 'medida') || no('Esa lámpara no es de este pedido')
+    if (esDeOtro(q)) no('Esa lámpara la dibujó otra persona')
     q.publica = si
-    if (si) luces(p)
-    else if (q.luz_id) {
-      Object.assign(B.disenos.find((d) => d.id === q.luz_id), { puesto: null, publico: false })
-      q.luz_id = null
+    const suyas = B.disenos.filter((x) => x.codigo === q.codigo && !x.del_estudio && (x.partida_id === q.id || (llave && x.llave === llave)))
+    if (si) {
+      for (const d of suyas) d.publico = true // la misma de antes, con los gustos que ya tenía
+      luces(p)
+    } else for (const d of suyas) {
+      Object.assign(d, { puesto: null, publico: false })
+      for (const o of B.pedidos.flatMap((z) => z.partidas)) if (o.luz_id === d.id) o.luz_id = null
     }
     guarda()
     return lento(null)
@@ -255,7 +262,7 @@ export const pagina = {
       forma: p.forma, banco: p.forma === 'transferencia' && p.estado === 'nuevo' ? B.cobros.find((k) => k.forma === 'transferencia').publico : null, prometido: p.prometido, paqueteria: p.paqueteria, guia: p.guia, regalo: !!p.regalo, creado_en: p.creado_en, pagado_en: p.pagado_en, listo_en: p.listo_en, entregado_en: p.entregado_en,
       partidas: p.partidas.map((q) => {
         const z = q.piezas.filter((k) => ['en_cola', 'imprimiendo', 'lista'].includes(k.estado))
-        return { id: q.id, publica: q.tipo === 'medida' ? q.publica || !!q.luz_id : null, luz: B.disenos.find((d) => d.id === q.luz_id && d.visible)?.puesto || null, nombre: q.nombre, codigo: q.codigo, colores: q.colores, cantidad: q.cantidad, precio: q.precio_centavos, modelo: q.modelo_id, capas: z.reduce((s, k) => s + k.capas, 0), capa: z.reduce((s, k) => s + capaDe(k), 0), piezas: z.length, listas: z.filter((k) => k.estado === 'lista').length, imprimiendo: z.some((k) => k.estado === 'imprimiendo') }
+        return { id: q.id, publica: q.tipo === 'medida' && !esDeOtro(q) ? !!q.publica : null, luz: B.disenos.find((d) => d.id === q.luz_id && d.visible)?.puesto || null, nombre: q.nombre, codigo: q.codigo, colores: q.colores, cantidad: q.cantidad, precio: q.precio_centavos, modelo: q.modelo_id, capas: z.reduce((s, k) => s + k.capas, 0), capa: z.reduce((s, k) => s + capaDe(k), 0), piezas: z.length, listas: z.filter((k) => k.estado === 'lista').length, imprimiendo: z.some((k) => k.estado === 'imprimiendo') }
       }),
     })
   },

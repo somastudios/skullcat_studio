@@ -156,7 +156,7 @@ export function aplica({ ya = false } = {}) {
   const v = tope(0.35 + (0.65 * (scrollY - (gato.y - innerHeight))) / (1.9 * innerHeight), 0, 1)
   const vuelo = q > 0 ? (calma ? 1 : v) : 0
   if (vuelo !== aplica.vuelo) {
-    aplica.vuelo = vuelo
+    app.vuelo = aplica.vuelo = vuelo
     di('vuelo', vuelo)
     app.ciudad?.vuela(vuelo, { ya: true })
   }

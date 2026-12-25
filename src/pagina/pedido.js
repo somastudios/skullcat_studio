@@ -82,7 +82,7 @@ function pinta() {
       <div><h3>${escapa(r.titulo)}</h3><p>${escapa(r.abajo)}</p>
       <div class="cuantas" role="group" aria-label="Cuántas ${escapa(r.titulo)}"><button type="button" data-menos="${i}" aria-label="${x.cantidad > 1 ? 'Una menos' : 'Quitar'}">−</button><output>${x.cantidad}</output><button type="button" data-mas="${i}" aria-label="Una más"${r.hay !== null && r.hay !== undefined && x.cantidad >= r.hay ? ' disabled' : ''}>+</button></div></div>
       <p class="precio">${pesos(r.centavos * x.cantidad)}</p></li>`).join('')}</ul>`
-  forma.ve ||= 'publica'
+  forma.ve ||= memoria.lee('ve') || 'publica' // si en el taller ya dijo que privada, se respeta
   const apodo = mias.length ? `<fieldset class="quien"><legend>¿Quién ${mias.length > 1 ? 'las' : 'la'} puede ver?</legend><div class="opciones2">
       ${opcion('ve', 'publica', 'Todos', `Sale en la repisa, y al pagarla prende su luz en el Skullcat.`)}
       ${opcion('ve', 'privada', 'Nomás yo', 'No sale en ningún lado. Lo puedes cambiar después.')}
@@ -102,7 +102,7 @@ function pinta() {
   </form>` : `<button class="cierra" type="button" aria-label="Cerrar" data-cierra>×</button>
   <form class="orden" novalidate>
     <h2 id="t-pedido" tabindex="-1" autofocus>Tu pedido</h2>
-    ${renglones}
+    ${yaTienes()}${renglones}
     <fieldset><legend>¿Cómo la recibes?</legend><p class="tarda">Prepararla toma de ${T.tiempos.min} a ${T.tiempos.max} días hábiles${forma.entrega === 'envio' ? ', después sigue la paquetería' : ''}.</p><div class="opciones2">
       ${recoger ? opcion('entrega', 'recoger', 'Paso por ella', escapa(T.envio.donde)) : ''}
       ${opcion('entrega', 'envio', 'Mándenmela', c.sub >= T.envio.gratis_desde ? 'Gratis, a todo México' : `${pesos(T.envio.centavos)}, a todo México. Te faltan ${pesos(c.falta)} para que sea gratis.`)}
@@ -177,6 +177,8 @@ export async function preguntaPedidos() {
   if (d.open && $('.orden.vacia', d)) pinta()
 }
 const misPedidos = () => (ya.length ? `<ul class="mis-pedidos">${ya.map((x) => `<li><a href="${escapa(ligaSigue(x.token, { mas: EJEMPLO ? '&ejemplo' : '' }))}"><b>${escapa(x.folio)}</b><span>${escapa(x.p ? x.p.partidas.map((q) => q.nombre).join(', ') : '')}</span><i style="--va:${x.va.cuanto}"></i><small>${escapa(x.va.dice)}</small></a></li>`).join('')}</ul>` : hayPedidos() ? '<p>Preguntando cómo va…</p>' : '')
+/** Con algo en la caja, lo que ya pediste va en un renglón. */
+const yaTienes = () => { const V = ya.filter((x) => x.va.vivo && x.p); return V.length ? `<p class="ya-tienes">${V.map((x) => `<a href="${escapa(ligaSigue(x.token, { mas: EJEMPLO ? '&ejemplo' : '' }))}">${escapa(x.folio)}</a>, ${escapa(x.va.dice[0].toLowerCase() + x.va.dice.slice(1))}`).join('<br>')}</p>` : '' }
 const buscador = () => `<form class="busca-pedido" novalidate><h3>¿Pediste desde otro lado?</h3><div class="campos"><label class="campo" for="b-folio"><span>Tu folio</span><input id="b-folio" name="folio" autocomplete="off" maxlength="10" placeholder="SK-0021"></label><label class="campo" for="b-tel"><span>Tu WhatsApp</span><input id="b-tel" name="tel" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="16"></label></div><p class="error" role="alert">${escapa(buscando)}</p><button class="raya" type="submit">Buscar mi pedido</button></form>`
 d.addEventListener('submit', async (e) => {
   if (!e.target.matches('.busca-pedido')) return
@@ -278,7 +280,7 @@ d.addEventListener('submit', async (e) => {
       cuenta('pide')
       return void (location.href = await aPagar({
         llave, llego, apodo: forma.apodo.trim(), regalo: forma.regalo ? { para: forma.para.trim(), mensaje: forma.mensaje.trim() } : null,
-        partidas: vivos().map(({ x, r }) => ({ tipo: x.tipo, modelo_id: x.modelo, color: x.color, codigo: x.codigo, cantidad: x.cantidad, titulo: r.titulo, centavos: r.centavos })),
+        partidas: vivos().map(({ x, r }) => ({ tipo: x.tipo, modelo_id: x.modelo, color: x.color, codigo: x.codigo, publica: x.tipo !== 'modelo' && !x.ajena && forma.ve === 'publica', cantidad: x.cantidad, titulo: r.titulo, centavos: r.centavos })),
       }))
     }
     const r = await datos.pide({
@@ -293,6 +295,7 @@ d.addEventListener('submit', async (e) => {
       partidas: vivos().map(({ x }) => (x.tipo === 'modelo' ? { tipo: 'modelo', modelo_id: x.modelo, color: x.color, cantidad: x.cantidad } : { tipo: 'medida', publica: !x.ajena && forma.ve === 'publica', codigo: x.codigo, nombre: x.nombre, cantidad: x.cantidad, diseno_id: x.diseno_id || null })),
     })
     enviando = false
+    if (forma.ve === 'privada') for (const { x } of vivos()) if (x.tipo !== 'modelo' && !x.ajena) app.guardala?.(x.codigo) // la había puesto en la repisa y cambió de opinión
     await listo(r)
   } catch (x) {
     enviando = false
@@ -312,12 +315,13 @@ async function listo(r) {
   <div class="orden hecha"><p class="folio">${escapa(r.folio)}</p><h2 id="t-pedido" tabindex="-1">Quedó tu pedido</h2><p class="que-llevas">${escapa(llevas)}</p>
     <canvas id="orden-dibujo" width="420" height="440" aria-hidden="true"></canvas>
     <svg class="estampa" viewBox="0 0 400 345" aria-hidden="true"><path d="${SELLO}" fill-rule="evenodd"/></svg>
-    <div class="que-sigue">${queSigue(r, liga)}</div></div>`
+    <div class="que-sigue">${queSigue(r, liga)}<p class="chico">Si cierras la página no se pierde: la cajita de arriba te dice cómo va. Desde otro celular lo buscas con tu folio, ${escapa(r.folio)}.</p></div></div>`
   if (primera?.r.diseno) mini($('#orden-dibujo'), primera.r.diseno, { gruesa: 2.4, fina: 0.8, meridianos: 22 })
   d.scrollTop = 0
   caja = []
   llave = null
   guarda()
+  preguntaPedidos()
   await espera(520)
   $('.estampa', d)?.classList.add('cae')
   setTimeout(() => {

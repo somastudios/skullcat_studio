@@ -83,6 +83,9 @@ class Pelon:
     def __init__(self):
         F=Foco(0,LX,-LY,260,KL); F.raiz.matrix_world=Matrix.Translation((LX,LY,0)); F.raiz.scale=(KL,)*3; F.luz.data.energy=260; self.luz=F.luz; F.brilla.inputs[0].default_value=(0,1,0,1); F.mh.node_tree.nodes['Emission'].inputs[0].default_value=(0,1,0,1)
 L=Pelon() if not I['lampara'] else lampara2(I['lampara'],ella_=I.get('ella',1.0),gira=I.get('gira',.5),rayas=I.get('rayas',(.02,2.4)),watts=I.get('watts',270)); g_,boca=gato2(**I.get('gato',{})); CA=cable2(boca,I.get('cae'))
+if cual=='pueblo': # alumbra, pero no sale en la foto: si no, se asoma detrás de una lámpara delgada
+    for o in O:
+        if o.name.startswith(('Rosca','Bombilla','HiloF')): o.visible_camera=False
 def de_dia():
     """La misma hoja con su lámpara apagada. También son tres luces sin color, pero dicen otra cosa: rojo es lo que el sol le da al papel, verde lo que
     le da el cielo, y azul los dos juntos con lo que pasa por el plástico. Al restar queda la lámpara sola, y la página la pinta de su color."""

@@ -5,7 +5,7 @@ import { TOTAL, ZONAS, cualGato, enSuGato, lugar, nombreGato } from '../escena/p
 import { app, di, oye } from './app.js'
 import { irA, repon } from './coreografia.js'
 import { abreManda } from './manda.js'
-import { parteDe } from './modelos.js'
+import { laMia, parteDe } from './modelos.js'
 import { abrePedido, alaCaja } from './pedido.js'
 import { suena } from './sonido.js'
 import { $, avisa, calma, escapa, espera, memoria, pide, raiz, vibra, visitante } from './util.js'
@@ -48,7 +48,10 @@ export async function cargaGato() {
 const siguiente = () => Math.max(0, ...luces.map((l) => l.puesto)) + 1
 function cuenta() {
   const n = luces.length
-  $('#gato-van').textContent = n >= TOTAL ? `El ${nombreGato(cual)} ya está completo: ${TOTAL} lámparas, ninguna igual.` : `Van ${n} de ${TOTAL} en el ${nombreGato(cual)}. ${cual === 1 ? 'Las primeras son nuestras. ' : ''}Cada lámpara dibujada que alguien se lleva prende la que sigue.`
+  const nuestras = luces.filter((l) => l.estudio).length
+  $('#gato-van').textContent = n >= TOTAL ? `El ${nombreGato(cual)} ya está completo: ${TOTAL} lámparas, ninguna igual.`
+    : n && n === nuestras ? `Van ${n} de ${TOTAL}, las que ha hecho el estudio. La ${n + 1} la prende quien dibuje la suya y se la lleve.`
+    : `Van ${n} de ${TOTAL} en el ${nombreGato(cual)}. Cada lámpara dibujada que alguien se lleva prende la que sigue.`
 }
 
 oye('vuelo', (p) => {
@@ -63,7 +66,7 @@ oye('llega', (id) => {
 // ── Prender la mía: cada luz es una lámpara que alguien se llevó ──
 $('#poner-mia').onclick = () => {
   if (!app.dibujada) return irA('tuya')
-  alaCaja({ tipo: 'medida', codigo: L.codifica(app.mio), nombre: app.nombre, diseno_id: app.padre || null })
+  alaCaja(laMia())
   abrePedido()
 }
 
@@ -127,7 +130,7 @@ ficha.addEventListener('click', async (e) => {
   const l = viendo
   if (!q || !l) return
   if (q === 'pedir') {
-    alaCaja({ tipo: 'medida', codigo: l.codigo, nombre: l.nombre, diseno_id: l.id })
+    alaCaja({ tipo: 'medida', codigo: l.codigo, nombre: l.nombre, diseno_id: l.id, ajena: true })
     abrePedido()
   }
   if (q === 'parte') {

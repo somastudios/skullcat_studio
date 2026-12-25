@@ -159,6 +159,7 @@ export async function recibe() {
     return false
   }
   dis = L.resuelve(dis)
+  app.codigoPadre = app.padre ? L.codifica(dis) : null
   yaTocaron()
   app.modo = 'regalo'
   raiz.dataset.modo = 'regalo'

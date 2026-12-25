@@ -37,7 +37,7 @@ vec3 foto(sampler2D s, vec2 p, float filo) {
 vec3 conGato(vec3 e, sampler2D g, vec2 p, vec4 caja, vec4 pose) {
   vec2 q = (p - caja.xy) / caja.zw, o = min(q, 1. - q);
   if (pose.z < 1. || o.x < 0. || o.y < 0.) return e;
-  vec3 d = (foto(g, (pose.xy + clamp(q, .006, .994)) / pose.zw, uFilo * .72) * 255. - 128.) / 127.; // con el mismo filo que la foto: si no, queda la orilla de donde estaba
+  vec3 d = (foto(g, (pose.xy + clamp(q, .006, .994)) / pose.zw, uFilo) * 255. - 128.) / 127.; // con el mismo filo que la foto: si no, queda la orilla de donde estaba
   return clamp(e + d * step(.012, max(abs(d.x), max(abs(d.y), abs(d.z)))), 0., 1.);
 }
 // La sombra del gato que pasa por la pared: le quita al papel la luz de la lámpara y le deja la de la luna. Se dobla sobre lo que está más cerca

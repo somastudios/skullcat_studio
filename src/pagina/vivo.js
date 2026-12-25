@@ -23,6 +23,7 @@ export function traeMotor() {
     e.sitio(donde())
     e.pausa(true)
     app.ciudad = hazCiudad(e)
+    app.ciudad.vuela(app.vuelo || 0, { ya: true }) // si tocaste la pestaña del gato, llegaste antes que ella
     await Promise.race([e.compila(), espera(5000)])
     di('motor', e)
     return e

@@ -5,6 +5,7 @@ import { datos, EJEMPLO } from '../../comun/datos/panel.js'
 import { ligaLetras } from '../../comun/ligas.js'
 import * as L from '../../../motor/index.js'
 import { useMesa } from '../App.jsx'
+import { PreciosMedida } from '../Medida.jsx'
 import { apaga, faltaInstalar, prende, prendidos, puede } from '../avisos.js'
 import { Boton, Campo, Interruptor, centavos, cuando, guarda } from '../piezas.jsx'
 
@@ -71,10 +72,7 @@ export default function Ajustes() {
       <div className="ajustes"><nav className="indice" aria-label="Ajustes">{SECC.map(([k, t]) => <a key={k} href={`#/ajustes/${k}`} aria-current={k === s ? 'page' : undefined}>{t}</a>)}</nav>
         <div className="hoja-a">
           {!dueno && <p className="mal">Tu cuenta puede verlos, pero solo quien administra los cambia.</p>}
-          {s === 'precios' && <><h2>A la medida</h2><p>Un precio por tamaño, contando solo la pantalla. La página escoge sola según el alto.</p>
-            {A.tarifas.tamanos.map((t, i) => <div className="dos" key={t.id}>{C({ etiqueta: t.nombre, unidad: '$', inputMode: 'decimal', valor: String(t.centavos / 100), onListo: (v) => pon('tarifas', { tamanos: A.tarifas.tamanos.map((x, j) => (j === i ? { ...x, centavos: centavos(v) } : x)), ejemplo: false }, 'La página ya trae ese precio.') })}{i < A.tarifas.tamanos.length - 1 ? C({ etiqueta: 'Hasta', unidad: 'cm', inputMode: 'decimal', valor: String(t.hasta / 10), onListo: (v) => pon('tarifas', { tamanos: A.tarifas.tamanos.map((x, j) => (j === i ? { ...x, hasta: num(v, 9, 24) * 10 } : x)) }) }) : <p className="de-ahi">De ahí hasta 24.5 cm</p>}</div>)}
-            {C({ etiqueta: 'Cada color extra', unidad: '$', inputMode: 'decimal', valor: String((A.tarifas.colorExtra || 0) / 100), onListo: (v) => pon('tarifas', { colorExtra: centavos(v), ejemplo: false }) })}
-            {A.tarifas.ejemplo && <div className="tarjeta aviso"><p>Estos precios son de ejemplo y la página lo dice. Cuando los cambies, el letrero se quita solo.</p><Boton disabled={!dueno} onClick={() => pon('tarifas', { ejemplo: false }, 'La página ya no dice que son de ejemplo.')}>Estos son los buenos</Boton></div>}
+          {s === 'precios' && <><h2>Las que dibuja la gente</h2><PreciosMedida />
             <p>El precio de las que ya tienes hechas se cambia en <a href="#/lamparas">Lámparas</a>.</p></>}
           {s === 'envio' && <><h2>Envío</h2><div className="dos">{C({ etiqueta: 'Cuesta', unidad: '$', inputMode: 'decimal', valor: String(A.envio.centavos / 100), onListo: (v) => pon('envio', { centavos: centavos(v), ejemplo: false }) })}{C({ etiqueta: 'Gratis desde', unidad: '$', inputMode: 'decimal', valor: String(A.envio.gratis_desde / 100), onListo: (v) => pon('envio', { gratis_desde: centavos(v) }) })}</div>
             <Interruptor si={A.envio.recoger !== false} disabled={!dueno} onCambia={(v) => pon('envio', { recoger: v })}>Pueden pasar por ella</Interruptor>{C({ etiqueta: 'Dónde', valor: A.envio.donde, onListo: (v) => pon('envio', { donde: v }) })}

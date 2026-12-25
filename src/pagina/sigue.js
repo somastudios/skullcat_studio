@@ -7,7 +7,7 @@ import { datos, EJEMPLO } from '../comun/datos/index.js'
 import { crea } from '../escena/index.js'
 import { alumbra, buscaLetras } from './letras.js'
 import { bancos } from './banco.js'
-import { $, ancha, avisa, calma, duracion, escapa, manual, pesos, pide } from './util.js'
+import { $, ancha, avisa, calma, duracion, escapa, manual, memoria, pesos, pide } from './util.js'
 import { ligaInicio } from '../comun/ligas.js'
 
 const token = pide.get('t')
@@ -61,6 +61,13 @@ function titulo() {
   }
 }
 
+/** Solo de las que dibujó quien pidió: qué pasa con ella y cómo cambiarlo. */
+function quienLaVe(q) {
+  if (q.publica === null || q.publica === undefined || p.estado === 'cancelado') return ''
+  const dice = !q.publica ? 'Tu lámpara es privada, nomás tú la ves. ' : q.luz ? '' : 'Tu lámpara es pública, al pagarla prende su luz en el Skullcat. '
+  return `<p class="su-luz${q.luz ? ' sigue' : ' apagada'}">${dice}<button class="liga" type="button" data-ensena="${q.publica ? '' : '1'}">${q.publica ? 'Hacerla privada' : 'Hacerla pública'}</button></p>`
+}
+
 function pinta() {
   const [t, s] = titulo()
   const k = orden[p.estado] ?? -1
@@ -77,6 +84,7 @@ function pinta() {
       <dl class="cuenta"><dt>${p.pagado >= p.total ? 'Pagaste' : 'Total'}</dt><dd>${pesos(p.total)}</dd>${p.pagado && p.pagado < p.total ? `<dt>Falta</dt><dd>${pesos(falta)}</dd>` : ''}${p.prometido && !['entregado', 'cancelado', 'en_camino'].includes(p.estado) ? `<dt>A más tardar</dt><dd>${fecha(p.prometido)}</dd>` : ''}</dl>
       <div class="fila"><button class="raya" type="button" id="compartir">Compartir cómo va</button><a class="liga" href="${ligaInicio(`?de=${pide.has('qr') ? 'etiqueta' : 'seguimiento'}${EJEMPLO ? '&ejemplo' : ''}`)}">Hacer otra</a></div>
       ${p.partidas[cual].luz ? `<p class="su-luz">Tu lámpara prendió <b>la luz ${enSuGato(p.partidas[cual].luz)} del ${nombreGato(cualGato(p.partidas[cual].luz))}</b>, es parte ${`de ${ZONAS[lugar(p.partidas[cual].luz).zona]}`.replace('de el ', 'del ')}. <a href="${ligaInicio(`?gato=${cualGato(p.partidas[cual].luz)}${EJEMPLO ? '&ejemplo' : ''}#gato`)}">Verla en el gato</a></p>` : ''}
+      ${quienLaVe(p.partidas[cual])}
       ${EJEMPLO ? '<p class="chico">Esto es un ejemplo: no se cobra ni se imprime nada.</p>' : ''}</div>`
   if (html === puesto) return
   puesto = html
@@ -135,6 +143,24 @@ main.addEventListener('click', async (e) => {
   if (b) {
     cual = +b.dataset.cual
     pinta()
+  }
+  if (e.target.dataset.ensena !== undefined) {
+    const q = p.partidas[cual]
+    const si = !!e.target.dataset.ensena
+    e.target.disabled = true
+    try {
+      const mias = memoria.lee('publicas', {}) || {}
+      await datos.ensena(token, q.id, si, mias[q.codigo]?.llave || null)
+      if (!si && mias[q.codigo]) {
+        delete mias[q.codigo]
+        memoria.pon('publicas', mias)
+      }
+      avisa(si ? 'Ya la pueden ver todos.' : 'Guardada, ya nadie más la ve.')
+      await trae()
+    } catch (x) {
+      avisa(x.message)
+      e.target.disabled = false
+    }
   }
   if (e.target.id === 'pagar') {
     e.target.disabled = true

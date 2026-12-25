@@ -1,5 +1,5 @@
 /* Las lámparas del estudio: qué es, cuánto cuesta, de qué color y un botón para llevársela */
-import { ALTO_BASE, COLORES, altoDe, dibujo, radioBase } from '../../motor/index.js'
+import { ALTO_BASE, COLORES, altoDe, codifica, dibujo, radioBase } from '../../motor/index.js'
 import { app, cambiaMia, di, disenoDe, modeloDe, oye } from './app.js'
 import { abrePedido, alaCaja } from './pedido.js'
 import { abreFotos } from './fotos.js'
@@ -66,10 +66,17 @@ import { chicaDe, fotoDe } from '../comun/fotos.js'
 /** Parte de una lámpara que ya existe y la lleva al taller. */
 export function parteDe(d, { nombre = '', padre = null, mueve = true } = {}) {
   app.padre = padre
+  app.codigoPadre = padre ? codifica(d) : null
   app.autores = ''
   cambiaMia(d, { de: 'parte' })
   di('parte', d)
   if (mueve) irA('tuya')
+}
+
+/** La que está en el taller, para la caja. Si salió de la de alguien y no se le movió nada, sigue siendo de quien la dibujó. */
+export function laMia() {
+  const codigo = codifica(app.mio)
+  return { tipo: 'medida', codigo, nombre: app.nombre.trim(), diseno_id: app.padre || null, autores: app.autores, ajena: Boolean(app.padre) && codigo === app.codigoPadre }
 }
 
 /** El mundo entero toma el color de la lámpara, desde el foco hacia afuera. */

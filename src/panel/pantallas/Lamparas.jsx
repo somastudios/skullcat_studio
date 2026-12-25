@@ -5,18 +5,23 @@ import { datos } from '../../comun/datos/panel.js'
 import { fotoDe } from '../../comun/fotos.js'
 import { sitio, useMesa } from '../App.jsx'
 import { Lampara3D } from '../Lampara3D.jsx'
+import { LaMuestra, PreciosMedida, desde } from '../Medida.jsx'
 import { Boton, Cajon, Campo, Interruptor, Mini, Punto, centavos, cerca, dura, pesos } from '../piezas.jsx'
 
 export default function Lamparas() {
   const { b, haz, ve } = useMesa()
   const [x, setX] = useState(null)
+  const [medida, setMedida] = useState(false)
   return (
     <div className="pantalla">
       <header className="tope"><h1>Lámparas</h1><p>{b.modelos.filter((m) => m.activo).length} a la venta. Lo que cambies se ve en la página en cuanto lo guardas.</p><Boton tipo="pri" icono="mas" onClick={() => setX({ nuevo: true, nombre: '', dice: '', centavos: 0, colores: [], fotos: [], existencias: null, activo: true })}>Lámpara nueva</Boton></header>
-      <div className="modelos">{b.modelos.map((m) => <button key={m.id} type="button" className={`tarjeta ${m.activo ? '' : 'apagada'}`} onClick={() => setX({ ...m })}>
+      <div className="modelos">
+        <button type="button" className="tarjeta de-la-gente" onClick={() => setMedida(true)}><LaMuestra w={130} h={150} /><b>Las que dibuja la gente</b><span>{desde(b.ajustes.tarifas)}</span><small>{b.ajustes.tarifas.ejemplo ? 'Son precios de ejemplo, pon los tuyos' : 'Según el tamaño'}</small></button>
+        {b.modelos.map((m) => <button key={m.id} type="button" className={`tarjeta ${m.activo ? '' : 'apagada'}`} onClick={() => setX({ ...m })}>
         {m.diseno ? <Mini d={m.diseno} w={130} h={150} /> : m.fotos[0] ? <img src={fotoDe(m.fotos[0], '../')} alt="" /> : <span className="sin-foto" />}
         <b>{m.nombre}</b><span>{pesos(m.centavos)}</span><span className="puntos">{m.colores.map((c) => <Punto key={c} c={b.colores.find((k) => k.id === c)?.plastico} />)}</span>
         <small>{!m.activo ? 'No se ve en la página' : m.existencias === null ? 'Se imprime cuando la piden' : m.existencias === 0 ? 'Se acabó' : `${m.existencias} en el estante`}</small></button>)}</div>
+      <Cajon abierto={medida} onCierra={() => setMedida(false)} titulo="Las que dibuja la gente" ancho={600}><div className="detalle"><h1>Las que dibuja la gente</h1><PreciosMedida /></div></Cajon>
       <Cajon abierto={!!x} onCierra={() => setX(null)} titulo="Lámpara" ancho={600}>{x && <Editor x={x} setX={setX} b={b} haz={haz} ve={ve} />}</Cajon>
     </div>
   )

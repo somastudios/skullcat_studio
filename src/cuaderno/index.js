@@ -175,6 +175,11 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     if (pueblo?.meta) trae('pueblo')
     if (dia?.meta) trae(CON_DIA[dia.i] + '.dia')
     const orden = HOJAS.map((_, k) => k).sort((a, b) => Math.abs(a - i - 0.1) - Math.abs(b - i - 0.1))
+    // las posturas del gato son siete megas por hoja: las de las que quedaron lejos se sueltan, y si regresas vuelven del caché
+    if (!cambio) for (const k of orden.slice(5)) {
+      const n = HOJAS[k] + '.gato'
+      if (tiene(n)) v.suelta(tiene(n)), fotos.delete(n)
+    }
     if (orden.some((k) => fotos.has(HOJAS[k]) && !tiene(HOJAS[k]))) return // de a una: la que sigue no compite con las demás
     const falta = orden.find((k) => !tiene(HOJAS[k]) && yaToca(HOJAS[k]))
     if (falta !== undefined) return void trae(HOJAS[falta], Math.abs(falta - i) < 2 ? 'auto' : 'low')

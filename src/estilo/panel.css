@@ -298,6 +298,12 @@ dialog:focus { outline: none; }
 
 /* ── Lámparas, el gato y la venta ── */
 .modelos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(172px, 45%), 1fr)); gap: 14px; }
+.de-la-gente { border-style: dashed; border-color: rgb(255 180 90 / 0.5); }
+.tamanos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 12px; }
+.tamanos > .tarjeta { display: grid; gap: 10px; grid-template-rows: 150px auto auto; align-content: start; padding: 14px 12px; }
+.tamanos .mini { justify-self: center; align-self: end; }
+.tamanos .de-ahi { margin: 0; align-self: end; }
+.tamanos small { font-size: 15px; line-height: 1.3; color: var(--c2); }
 .modelos > * { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 16px 12px 14px; text-align: center; transition: border-color 0.2s, transform 0.14s var(--sale); }
 .modelos > button:active { transform: translateY(2px); }
 .modelos img, .sin-foto { width: 100%; height: 150px; object-fit: cover; border-radius: 14px; background: #0f0a06; }

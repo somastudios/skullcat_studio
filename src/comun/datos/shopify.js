@@ -53,7 +53,7 @@ export async function aPagar({ partidas, regalo, apodo, llave, llego }) {
     if (!v) throw new Error(`${x.titulo} todavía no se puede pagar aquí, escríbenos por Instagram.`)
     if (!v.hay) throw new Error(`Ya no queda ${x.titulo}, quítala para seguir.`)
     // lo que empieza con guion bajo no lo ve quien compra, solo el estudio
-    return { merchandiseId: v.id, quantity: x.cantidad, attributes: x.tipo === 'modelo' ? [] : [{ key: 'Nombre', value: x.titulo }, { key: '_diseno', value: x.codigo }] }
+    return { merchandiseId: v.id, quantity: x.cantidad, attributes: x.tipo === 'modelo' ? [] : [{ key: 'Nombre', value: x.titulo }, { key: '_diseno', value: x.codigo }, { key: '_publica', value: x.publica ? 'si' : 'no' }] }
   })
   const datos = { _pedido: llave, _llego: llego, _apodo: apodo, 'Es para': regalo?.para, 'En la lámina': regalo?.mensaje }
   const { cartCreate: r } = await pide(CARRITO, { carrito: { lines, buyerIdentity: { countryCode: 'MX' }, attributes: Object.entries(datos).filter(([, v]) => v).map(([key, value]) => ({ key, value: String(value) })) } })

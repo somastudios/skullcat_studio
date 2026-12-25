@@ -15,7 +15,8 @@ export const AJUSTES = {
       trae: '', // material, foco, cable: solo el estudio lo sabe. Mientras no lo escriba, la página no lo dice
       dudas: [
         { p: '¿Hacen envíos?', r: 'Sí, a todo México. De $1,000 para arriba el envío va gratis.' },
-        { p: '¿Y si mi dibujo queda muy raro?', r: 'Se imprime raro. Si hace falta la hacemos en piezas y la armamos, la forma no se toca.' },
+        { p: '¿Y si mi dibujo queda muy raro?', r: 'Se imprime raro. Nomás le quitamos el temblor del dedo y le dejamos lugar al foco.' },
+        { p: '¿Cómo veo mi pedido?', r: 'La página se acuerda: toca la cajita de arriba y te dice cómo va. Desde otro celular, toca «Ver mi pedido» hasta abajo y pon tu folio y tu WhatsApp.' },
         { p: '¿Puedo cambiar mi pedido?', r: 'Sí, mientras no te la hayamos mandado. Entre más pronto nos escribas, mejor.' },
         { p: '¿Y si algo llega dañado?', r: 'Te hacemos otra o te regresamos tu dinero, tú escoges. Mándanos una foto en cuanto la abras.' },
       ],
