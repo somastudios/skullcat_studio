@@ -16,7 +16,7 @@ let mal = 0
 const bien = (si, que) => (console.log(si ? '  ✓' : '  ✗', que), si || mal++)
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const c = await b.newContext({ viewport: { width: 1024, height: 680 }, acceptDownloads: true })
-await c.addInitScript(() => localStorage.setItem('sk-cuaderno', '1'))
+await c.addInitScript(() => localStorage.setItem('sk-sin-apertura', '1'))
 const fallas = []
 const nueva = async () => {
   const p = await c.newPage()

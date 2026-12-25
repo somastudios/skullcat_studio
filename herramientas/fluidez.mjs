@@ -11,7 +11,7 @@ const BASE = process.env.BASE || 'http://localhost:5173'
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const c = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true })
 await c.addInitScript(() => {
-  localStorage.setItem('sk-cuaderno', '1')
+  localStorage.setItem('sk-sin-apertura', '1')
   window.__t = []
   new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__t.push([e.startTime, e.duration]))).observe({ type: 'longtask', buffered: true })
   window.__f = 0

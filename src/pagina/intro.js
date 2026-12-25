@@ -5,7 +5,7 @@
 import { app } from './app.js'
 import { repon } from './coreografia.js'
 import { suena } from './sonido.js'
-import { $, memoria, raiz } from './util.js'
+import { $, raiz } from './util.js'
 
 /** Desde qué segundo la lámpara ya cae donde va a estar en la página. Lo dice `python blender/apertura/apertura.py --tiempos`. */
 const CUARTOS = 9.45
@@ -36,7 +36,6 @@ export async function intro() {
     v.load()
     app.ocupada = false
   }
-  memoria.pon('cuaderno', 1)
   raiz.classList.remove('intro')
   repon({ ya: true })
   return true

@@ -14,7 +14,7 @@ mkdirSync(carpeta, { recursive: true })
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const c = await b.newContext({ viewport: { width, height }, deviceScaleFactor: +process.env.DPR || 1, hasTouch: width < 1000, isMobile: width < 1000 })
 await c.addInitScript(() => {
-  localStorage.setItem('sk-cuaderno', '1') // la apertura ya se vio
+  localStorage.setItem('sk-sin-apertura', '1') // la apertura ya se vio
   localStorage.setItem('sk-foco', '1')
 })
 const p = await c.newPage()

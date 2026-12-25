@@ -7,7 +7,7 @@ const ruta = process.argv[2] || '/?ejemplo'
 const s = await preview({ preview: { port: 4179 }, logLevel: 'silent' })
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
-if (!ruta.includes('intro')) await c.addInitScript(() => localStorage.setItem('sk-cuaderno', '1'))
+if (!ruta.includes('intro')) await c.addInitScript(() => localStorage.setItem('sk-sin-apertura', '1'))
 await c.addInitScript(() => {
   window.__v = { lcp: 0, cls: 0, largas: 0 }
   new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__v = { ...window.__v, lcp: e.startTime, que: e.element?.tagName + '#' + (e.element?.id || e.element?.className || '') } }).observe({ type: 'largest-contentful-paint', buffered: true })

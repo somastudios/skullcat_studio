@@ -12,7 +12,7 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 const fallas = []
 async function abre(ruta, [width, height] = [390, 844], { conApertura = false, antes, listo = true } = {}) {
   const c = await b.newContext({ viewport: { width, height }, hasTouch: width < 900, isMobile: width < 900 })
-  if (!conApertura) await c.addInitScript(() => localStorage.setItem('sk-cuaderno', '1'))
+  if (!conApertura) await c.addInitScript(() => localStorage.setItem('sk-sin-apertura', '1'))
   const p = await c.newPage()
   p.on('pageerror', (e) => fallas.push(`${ruta}: ${e.message}`))
   await antes?.(c, p)
@@ -82,6 +82,23 @@ async function apertura() {
   bien(L[0] < 0.03 && L.every((x, i) => !i || x >= L[i - 1] - 0.05), `al acabar sigue negro y de ahí se prende, sin asomarse antes (${L.map((x) => x.toFixed(2)).join(' ')})`)
   bien((await enLaPagina(p)) && (await claro(p)) > 0.12, 'y queda en la portada, prendida')
   await cierra(p)
+}
+/** Sale cada vez que alguien abre la página, no solo la primera. */
+async function aperturaSiempre() {
+  const mira = (c) => c.addInitScript(() => addEventListener('DOMContentLoaded', () => (window.salio = document.documentElement.classList.contains('intro'))))
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  await mira(c)
+  const p = await c.newPage()
+  const ve = async (ruta, mas) => (await p.goto(BASE + ruta, { waitUntil: 'domcontentloaded', ...mas }), p.evaluate(() => window.salio))
+  const [una, dos] = [await ve('/?ejemplo'), await ve('/?ejemplo&otra')]
+  await p.waitForFunction(() => window.listo, null, { timeout: 30000 })
+  await p.reload({ waitUntil: 'domcontentloaded' })
+  bien(una && dos && (await p.evaluate(() => window.salio)), 'la apertura sale cada vez que abres la página, y también si la recargas')
+  bien(!(await ve('/?ejemplo', { referer: BASE + '/sigue/?t=x' })) && !(await ve('/?ejemplo&de=x#tuya')), 'si regresas de ver tu pedido, o vienes a algo, no te la vuelve a poner')
+  bien(await ve('/?ejemplo&de=volante', { referer: 'https://www.instagram.com/' }), 'desde Instagram sí')
+  await c.close()
+  const con = async (red) => { const c = await b.newContext({ viewport: { width: 390, height: 844 } }); await mira(c); await c.addInitScript((r) => Object.defineProperty(Navigator.prototype, 'connection', { get: () => r }), red); const p = await c.newPage(); await p.goto(BASE + '/?ejemplo', { waitUntil: 'domcontentloaded' }); const si = await p.evaluate(() => window.salio); await c.close(); return si }
+  bien((await con({ effectiveType: '3g' })) && (await con({ effectiveType: '2g', saveData: true })), 'y con cualquier señal')
 }
 /** El teléfono que no deja correr un video solo, y el que no sabe pedirlo por pedazos. */
 async function aperturaTerca() {
@@ -528,7 +545,7 @@ async function cambiaDeIdea() {
 }
 
 const solo = process.argv[2]
-const casos = { apertura, amanecer, sinAmanecer, amanecerQuieto, cambiaDeIdea, regaloSinMotor, girarAMedias, apagadas, soloFotos, sinPortada, sinTarjeta, saltarColgada, aperturaTerca, buscaAlGato, gatito, dedo, gira, regresa, teclado, sinFotos, pierdeTarjeta }
+const casos = { apertura, aperturaSiempre, amanecer, sinAmanecer, amanecerQuieto, cambiaDeIdea, regaloSinMotor, girarAMedias, apagadas, soloFotos, sinPortada, sinTarjeta, saltarColgada, aperturaTerca, buscaAlGato, gatito, dedo, gira, regresa, teclado, sinFotos, pierdeTarjeta }
 for (const [n, f] of Object.entries(casos)) if (!solo || solo === n) await f().catch((e) => bien(false, `${n}: ${e.message.split('\n')[0]}`))
 bien(!fallas.length, 'sin errores' + (fallas.length ? ': ' + fallas[0] : ''))
 await b.close()

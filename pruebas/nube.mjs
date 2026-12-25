@@ -21,7 +21,7 @@ const fallas = []
 const PASAN = ['apikey', 'authorization', 'content-type', 'accept', 'prefer', 'origin', 'x-client-info', 'range']
 async function ventana(tam) {
   const c = await b.newContext({ viewport: tam })
-  await c.addInitScript(() => localStorage.setItem('sk-cuaderno', '1'))
+  await c.addInitScript(() => localStorage.setItem('sk-sin-apertura', '1'))
   await c.route(/supabase\.co|mp\.ejemplo/, async (ruta) => {
     const q = ruta.request()
     if (q.url().startsWith('https://mp.ejemplo')) {
