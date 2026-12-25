@@ -12,7 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        # dos Mac distintas: con chip de Apple y con Intel, que todavía hay muchas
+        os: [windows-latest, macos-14, macos-15-intel, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
