@@ -9,7 +9,7 @@ Sitio, panel y motor de lámparas de Skullcat Studio. Si vas a seguir el trabajo
 | `src/escena/` | La lámpara en vivo: la que dibujas y las que suba el estudio |
 | `index.html`, `src/pagina/` | El sitio público |
 | `sigue/`, `l/`, `letras/` | El pedido de cada quien, la lámpara que te mandan y las letras chicas |
-| `panel/`, `src/panel/` | El panel del estudio, en React |
+| `studio/`, `panel/`, `src/panel/` | El panel del estudio, en React. Las dos direcciones abren lo mismo |
 | `presenta/` | La página y el panel lado a lado, para enseñarlo |
 | `src/comun/` | Lo que comparten: datos, ligas y reglas. `datos/local.js` es el negocio de ejemplo, `nube*.js` el de verdad |
 | `supabase/` | Migraciones y funciones del servidor |

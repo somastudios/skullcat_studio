@@ -8,6 +8,8 @@ export const FILAS = 30
 export const LUNA = 18
 /** De cuántos puntos es la cola de la luz que corre por el cable. */
 export const COLA = 9
+/** Cuántos renglones de una foto se suben por cuadro. */
+const TIRA = 144
 
 const VERT = `#version 300 es
 in vec2 aP; void main() { gl_Position = vec4(aP, 0., 1.); }`
@@ -120,8 +122,8 @@ void main() {
 }`
 
 const MENOR_F = `#version 300 es
-precision highp float; uniform sampler2D uDe; uniform vec2 uMide; out vec4 sale;
-void main() { sale = vec4(texture(uDe, gl_FragCoord.xy / uMide).r); }`
+precision highp float; uniform sampler2D uDe; uniform vec2 uMide; uniform float uDesde; out vec4 sale;
+void main() { sale = vec4(texture(uDe, vec2(gl_FragCoord.x, gl_FragCoord.y - uDesde) / uMide).r); }`
 
 /** El programa y sus texturas. Regresa null si el aparato no puede: entonces la página enseña fotos. */
 export function vidrio(canvas, { manual = false } = {}) {
@@ -165,6 +167,23 @@ export function vidrio(canvas, { manual = false } = {}) {
     gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, w, h)
     return t
   }
+  /** Pasa un pedazo de imagen a su lugar, ya en un solo tono. */
+  const copia = (t, que, y, w, h) => {
+    gl.activeTexture(gl.TEXTURE15)
+    gl.bindTexture(gl.TEXTURE_2D, paso)
+    suaves()
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, que)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, marco)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0)
+    gl.viewport(0, y, w, h)
+    gl.useProgram(M.p)
+    gl.uniform1i(M.u.uDe, 15)
+    gl.uniform2f(M.u.uMide, w, h)
+    gl.uniform1f(M.u.uDesde, y)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null) // la de paso ya no hace falta
+  }
   const arma = () => {
     G = hace(VERT, FRAG)
     M = hace(VERT, MENOR_F)
@@ -189,18 +208,19 @@ export function vidrio(canvas, { manual = false } = {}) {
     /** Guarda una foto en un solo tono: ocupa la cuarta parte. */
     guarda(que, w, h) {
       const t = una(w, h)
-      gl.bindTexture(gl.TEXTURE_2D, paso)
-      suaves()
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, que)
-      gl.bindFramebuffer(gl.FRAMEBUFFER, marco)
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0)
-      gl.viewport(0, 0, w, h)
-      gl.useProgram(M.p)
-      gl.uniform1i(M.u.uDe, 15)
-      gl.uniform2f(M.u.uMide, w, h)
-      gl.drawArrays(gl.TRIANGLES, 0, 3)
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null) // la de paso ya no hace falta
+      copia(t, que, 0, w, h)
+      return t
+    },
+    /** Lo mismo, de a tiritas: `turno` dice cuándo va la que sigue. Una imagen grande de un jalón le quita varios cuadros a la página. */
+    async guardaDePoco(que, w, h, turno) {
+      const t = una(w, h)
+      for (let y = 0; y < h; y += TIRA) {
+        const alto = Math.min(TIRA, h - y)
+        const tira = await createImageBitmap(que, 0, y, w, alto, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
+        await turno()
+        copia(t, tira, y, w, alto)
+        tira.close?.()
+      }
       return t
     },
     rampas(pixeles) {

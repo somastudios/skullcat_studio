@@ -20,12 +20,15 @@ La memoria del proyecto. Si una sesión se corta, la siguiente empieza aquí.
 - [x] Mercado Pago, transferencia y efectivo. Devoluciones y avisos al celular
 - [x] Puente a la impresora: se baja del panel, se abre con doble clic y usa los perfiles oficiales de la Centauri 2
 - [x] «De los dos lados», para enseñarlo
+- [x] El sitio, público en GitHub Pages. El panel abre en `/studio`
+- [x] El gato en 32 posturas por hoja y la sombra que pasa por la pared
+- [x] El gato de luces se prende con lámparas compradas, y al llenarse empieza el segundo
+- [x] Moldear la lámpara con el dedo, y ondas
 - [x] Pulido a 320, 390, 768 y 1440, teclado, sin 3D y con menos movimiento
 
 ## Falta
 
-- [ ] Publicar el sitio
-- [ ] Que Shopify cobre y esta página sea la cara. Falta saber qué plan tiene la tienda: en su comunidad dicen que se necesita mínimo el Basic
+- [ ] Shopify: la página ya arma el carrito y manda a pagar allá (apagado, `docs/shopify.md`). Falta que el pedido pagado caiga en el panel, probarlo con una tienda de verdad y saber qué plan tiene
 - [ ] La apertura acostada, para compu. Hoy ahí sale parada, en medio
 - [ ] Confirmar el puente con la Centauri 2 de verdad
 - [ ] Un pago con la clave de prueba de Mercado Pago del negocio

@@ -10,6 +10,9 @@ main > * { pointer-events: auto; }
 .dice { padding: 18px var(--margen) 0; pointer-events: none; }
 .dice > :is(.fila, .cuales) { pointer-events: auto; }
 .dice h1 { font-size: clamp(38px, 10.6vw, 84px); line-height: 0.98; letter-spacing: -0.012em; }
+.su-luz { position: relative; margin-top: 20px; padding-left: 30px; font-size: 17px; }
+.su-luz::before { content: ''; position: absolute; left: 6px; top: 0.42em; width: 9px; height: 9px; border-radius: 50%; background: #fff3d2; box-shadow: 0 0 5px 2px #ffc46b, 0 0 18px 6px rgb(255 140 40 / 0.55); } /* la suya, prendida */
+.su-luz a { color: inherit; font-weight: 700; }
 .dice p { margin-top: 10px; font-size: 20px; line-height: 1.35; max-width: 24em; }
 .cargando { padding: 40px var(--margen); font-size: 20px; }
 .cuales { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }

@@ -4,6 +4,12 @@ Lo difícil de cambiar o lo que sorprendería sin contexto. La más nueva, arrib
 
 | Fecha | Decisión | Por qué | Qué perdió |
 |---|---|---|---|
+| 24 dic 2026 | El panel usa un solo motor 3D que va de pantalla en pantalla (`src/panel/Lampara3D.jsx`) | Cada pantalla abría el suyo y tiraba el anterior. En un celular, con la página también abierta, eso acababa con la memoria y cerraba la aplicación | Una lámpara por pantalla con su propio motor |
+| 24 dic 2026 | Si el teléfono le quita la gráfica a la página tres veces, sigue en fotos | Pedirla otra vez sin límite es lo que hace que parpadee | Insistir |
+| 24 dic 2026 | Del gato se guarda lo que cambia entre una postura y otra, no la foto | Pesa de 70 a 145 KB por hoja en vez de 216 a 484, y lo quieto conserva su detalle | Un video, o 32 fotos completas |
+| 24 dic 2026 | Una luz del gato se prende cuando la lámpara se paga, no al publicarla | Ser parte del primer Skullcat vale porque no se regala | Que cualquiera prenda una |
+| 24 dic 2026 | Shopify, si se usa, entra por una sola puerta y con un solo dato: el dominio | El pago es lo único que cambia de casa; la página, el taller y la impresora se quedan igual | Un tema de Shopify, que obliga a rehacer todo en sus plantillas |
+| 24 dic 2026 | El panel vive en `/studio`. `/panel` sigue abriendo | Es la dirección que se va a decir en voz alta, y las ligas que ya existían no se rompen | Mover la carpeta |
 | 24 dic 2026 | La apertura y la página no llevan música, solo lo que de verdad sonaría ahí: switches, tubos que zumban, plástico, un gato | Tuvo unos acordes cuando se prendía el nombre y sonaban a comercial hecho por una máquina. Un switch viejo por letra cuenta lo mismo y es de este lugar | Los acordes, y una canción con licencia |
 | 24 dic 2026 | Ir de una hoja a otra ya no es video. Cada hoja es una foto con tres luces, y la luz corre por el cable del gato | En un teléfono de verdad las cintas se trababan, y no hay modo de saber cómo lee video cada aparato. Con fotos, lo que se mueve es una cuenta. Además el cable une todo: la luz se va de una lámpara y llega a la otra | Las hojas que se volteaban solas, cuadro por cuadro. Se veían muy bien donde corrían |
 | 24 dic 2026 | La apertura es un video que acaba a oscuras, y la página se prende en vivo desde una chispa | El cambio pasa en lo negro, que ya es parte de la historia. Saltarla o que falle termina igual: se va la luz | Una película adentro del mismo lienzo, que si no llegaba a tiempo cortaba a la portada |

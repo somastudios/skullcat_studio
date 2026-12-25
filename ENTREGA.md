@@ -1,8 +1,19 @@
 # Entrega
 
-La página, el panel, la base, los cobros y el puente con la impresora están hechos y probados. La base y las funciones ya viven en el Supabase de Skullcat, vacías y listas para el primer pedido. Falta publicar el sitio y que el estudio ponga sus datos, su clave de cobro y su impresora.
+La página, el panel, la base, los cobros y el puente con la impresora están hechos y probados. El sitio ya es público, y la base y las funciones viven en el Supabase de Skullcat, vacías y listas para el primer pedido. Falta que el estudio ponga sus datos, su clave de cobro y su impresora.
 
-## Verlo en 30 segundos
+## Dónde está
+
+| Dirección | Qué es |
+|---|---|
+| [somastudios.github.io/skullcat_studio](https://somastudios.github.io/skullcat_studio/) | La página |
+| [/studio](https://somastudios.github.io/skullcat_studio/studio/) | El panel. Se entra con cuenta |
+| [/studio/?ejemplo](https://somastudios.github.io/skullcat_studio/studio/?ejemplo) | El panel con un negocio inventado, para enseñarlo |
+| [/presenta](https://somastudios.github.io/skullcat_studio/presenta/) | La página y el panel lado a lado |
+
+Cada vez que algo llega a `main`, GitHub corre las pruebas y publica solo.
+
+## Verlo en tu computadora
 
 ```bash
 npm install
@@ -13,8 +24,8 @@ npm run dev
 |---|---|
 | `localhost:5173/presenta/` | La página y el panel lado a lado. **Es la que hay que enseñar**: abre con la película, se pide de un lado y cae del otro. «Verla en grande» la pone a toda pantalla |
 | `localhost:5173/?ejemplo` | La página, con datos de ejemplo |
-| `localhost:5173/panel/?ejemplo` | El panel, con un negocio inventado |
-| `localhost:5173/` y `/panel/` | Lo mismo, contra el Supabase de verdad |
+| `localhost:5173/studio/?ejemplo` | El panel, con un negocio inventado |
+| `localhost:5173/` y `/studio/` | Lo mismo, contra el Supabase de verdad |
 
 Con `?ejemplo` nada sale del navegador ni se cobra nada. Con `?intro` se vuelve a ver la apertura.
 
@@ -26,7 +37,8 @@ Con `?ejemplo` nada sale del navegador ni se cobra nada. Con `?intro` se vuelve 
 - **La luz corre por el cable.** Mientras jalas, la lámpara se va bajando. Pasando de cierto punto, la luz se va por el cable, pasa por el hocico del gato y prende la hoja que sigue.
 - **El color cambia el lugar entero.** No hay una foto por color: Blender rindió tres luces sin color y la página se lo pone en vivo. Tocas otro carrete y el mundo se tiñe desde el foco hacia afuera.
 - **Apágala y amanece.** Tocas la lámpara, entra el sol por la ventana y la ves del color de su plástico. La que dibujaste tú también: su sombra se calcula ahí mismo y se dobla del piso a la pared.
-- **Un gato de cartulina** anda en todas las hojas. Su cabeza es el sello del estudio. Si lo acaricias ronronea, y en Android el celular ronronea en la mano.
+- **Un gato de cartulina** anda en todas las hojas. Su cabeza es el sello del estudio. Menea la cola, voltea, y jala el cable cuando le llega la luz. Si lo acaricias ronronea, y en Android el celular ronronea en la mano.
+- **La sombra de la apertura sigue ahí.** De rato en rato cruza la pared de cada hoja, detrás de la lámpara, y el gato de cartulina la ve pasar.
 - **Sin música.** Cada cosa que se prende truena como switch viejo, los tubos del letrero zumban, y ese zumbido acaba en ronroneo.
 - **Después de los créditos** se vuelve a la mesa del taller, y ahí tú mueves el foco hasta encontrar al gato en la sombra.
 - **La tuya.** Dibujas una línea sobre la hoja en blanco, da la vuelta, se imprime, y un pueblo de papel se prende a su alrededor.
@@ -40,7 +52,8 @@ Con `?ejemplo` nada sale del navegador ni se cobra nada. Con `?intro` se vuelve 
 - **Dibujas una línea y se vuelve lámpara.** También con la voz, desde arriba, o entre dos personas sin que ninguna vea la mitad de la otra.
 - **La de hoy.** El taller inventa una lámpara cada día y a la medianoche ya es otra. El panel arma su historia para Instagram en video.
 - **Mándala apagada.** Quien la recibe la prende, y hasta que hay luz no lee lo que le escribiste.
-- **El gato de luz.** Cada lámpara que alguien publica prende una de las 729 luces que forman el sello.
+- **Se moldea con el dedo.** En «Cámbiale algo» la agarras de donde sea y la jalas, como barro, o le pones ondas. Al soltarla el motor la deja imprimible.
+- **El gato de luz.** Cada lámpara dibujada que alguien compra prende una de las 729 luces que forman el sello, con su apodo. Cuando se llene empieza el segundo Skullcat y el primero se queda completo, con quienes estuvieron.
 - **Hoy.** El panel abre con lo que toca, en orden, cada cosa con su botón. Lo de diario está a la vista y lo demás en «Más».
 - **La cola que piensa.** Junta los pedidos por color para cambiar menos rollos y dice a qué hora acaba.
 - **La impresora se conecta con doble clic.** Baja un zip del panel, ábrelo y escribe el código que sale en su pantalla. Usa los perfiles oficiales de la Centauri 2 y cambia de rollo sola en las de dos colores.
@@ -54,23 +67,25 @@ Y lo que Shopify sí hacía, resuelto: clientes, pedidos, existencias, etiquetas
 
 | Qué | Con qué | Cómo salió |
 |---|---|---|
-| El motor, el panel, la base, el respaldo y el servidor | `npm run pruebas` | 260 bien. 97 son de la base, entrando como cada tipo de usuario |
+| El motor, el panel, la base, el respaldo y el servidor | `npm run pruebas` | 269 bien. 104 son de la base, entrando como cada tipo de usuario |
 | Que lo que se lee no tape la lámpara, en ocho pantallas | `pruebas/escenario.mjs` | 70 bien |
-| Lo que pasa en la calle: la apertura completa, saltarla o que el teléfono no la deje correr, sin tarjeta de video, con poca memoria, si giras el celular, si no llega un archivo, y con el dedo. Que amanezca del color correcto y que el gato se deje acariciar | `pruebas/calle.mjs` | 70 bien |
+| Lo que pasa en la calle: la apertura completa, saltarla o que el teléfono no la deje correr, sin tarjeta de video, con poca memoria, si giras el celular, si no llega un archivo, y con el dedo. Que amanezca del color correcto y que el gato se deje acariciar | `pruebas/calle.mjs` | 71 bien |
 | Escoger, dibujar, pedir y regalar | `pruebas/pagina.mjs` | 30 bien |
 | Teclado y lector de pantalla | `pruebas/accesible.mjs` | 14 bien |
 | Sin internet, después de la primera visita | `pruebas/sin-red.mjs` | 16 bien |
 | Las historias para Instagram | `pruebas/historia.mjs` | 3 bien |
 | La página contra una nube de mentiras, con cobro y todo | `pruebas/nube.mjs` | 14 bien |
 | El puente contra una impresora de mentiras | `pruebas/puente.mjs` | 23 bien |
+| El panel en un celular: quince cambios de pantalla con un solo motor 3D | `pruebas/unmotor.mjs` | 4 bien. Contra el panel de antes falla, con 4 motores |
+| Cobrar con Shopify, contra una tienda de mentiras | `pruebas/shopify.mjs` | 10 bien |
 | De un trazo a un archivo que el laminador abre | `pruebas/completa.mjs` | 9 bien |
 | Los perfiles oficiales de la Centauri 2 | `pruebas/centauri.mjs` | 11 bien |
 | Sesenta lámparas al azar por el laminador | `pruebas/laminar.mjs 60` | Las 103 piezas salen |
 
 | Medida | Resultado |
 |---|---|
-| Qué tan fluida va, con el procesador cuatro veces más lento | 1.9 ms por cuadro quieta, 7.9 al voltear hojas, 8.6 al cambiar de color y 4.1 mientras amanece. Para ir a 60 cuadros por segundo alcanzan 16.6 |
-| La peor traba | 185 ms, una vez: cuando se abre el motor 3D para dibujar la tuya |
+| Qué tan fluida va, con el procesador cuatro veces más lento | 2.9 ms por cuadro quieta, 8.9 al recorrer las hojas, 6.4 al cambiar de color y 3.8 mientras amanece. No cuenta lo que tarda la tarjeta de video, que aquí no hay. Para ir a 60 cuadros por segundo alcanzan 16.6 |
+| La peor traba, igual de frenado | 278 ms, una vez: cuando se abre el motor 3D para dibujar la tuya |
 | Qué tan rápido abre, en un celular de gama media con 4G | 0.74 segundos, con 436 KB |
 
 Las del navegador necesitan `npm run dev` corriendo y Playwright.
@@ -90,15 +105,15 @@ Capturas en `pulido/`. Cómo se decidió, qué se descartó y las rondas de puli
 
 **SOMA**
 
-1. Publicar. En GitHub, Settings, Pages, Source, escoger «GitHub Actions», y luego unir esta rama a `main`. En ese orden: al revés, la dirección pública enseña una página sin construir. Desde ese momento recibe pedidos de verdad.
+1. Decidir cuándo se avisa a la gente. El sitio ya recibe pedidos de verdad, por ahora solo en efectivo y con precios de ejemplo.
 2. En Supabase, Authentication, apagar «Allow new users to sign up». Quien se registre por su cuenta no ve nada, pero así ni lo intenta.
 3. **Decidir el plan de Supabase antes de vender.** Hoy es el gratis: [se pausa si pasa una semana casi sin uso](https://supabase.com/docs/guides/platform/free-project-pausing) y [no hace copias](https://supabase.com/docs/guides/platform/backups). El de paga quita las dos cosas. Mientras, el panel recuerda cada mes bajar el respaldo.
 4. Que alguien que sepa de leyes lea `letras/`. Está escrito con lo que el sistema de verdad hace y con lo que pide la ley de datos personales, pero no lo revisó un abogado. La duda más importante: si una lámpara hecha a la medida se puede devolver nomás por cambiar de opinión.
-5. Decidir qué pasa con el dominio actual y cuándo se apaga Shopify.
+5. Si Shopify va a cobrar, seguir `docs/shopify.md`: la página ya sabe mandar a pagar allá y falta que el pedido pagado regrese solo al panel.
 
 **El estudio**
 
-1. Entrar a `/panel/#arranque` con el código de arranque. Solo sirve una vez y no está en este repositorio.
+1. Entrar a `/studio/#arranque` con el código de arranque. Solo sirve una vez y no está en este repositorio.
 2. **Decir qué trae cada lámpara**: material, foco y cable. No lo sabíamos y no lo inventamos. Es lo primero que pregunta quien va a comprar, y el panel lo recuerda hasta que se escriba.
 3. En Ajustes: precios, envío, tiempos, WhatsApp, domicilio y lo que cuesta cada cosa. Mientras sean de ejemplo, la página lo dice.
 4. En Clientes, «Traer de Shopify», con el archivo que da Shopify al exportar.

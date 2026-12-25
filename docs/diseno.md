@@ -114,6 +114,8 @@ A la lámpara en vivo le pega el mismo sol. `src/escena/glsl.js` repite la venta
 
 El camino es `blender/rinde.py`, `herramientas/empaca.py`, `public/cuaderno/` y `src/cuaderno/`. El de la apertura está en `blender/apertura/LEEME.md`.
 
+El gato se mueve a doce por segundo, como la sombra de la apertura. `blender/anima.py` rinde sus 32 posturas en cada hoja (veinte de estar y doce de jalar el cable) y `herramientas/empaca.py gatos` guarda solo lo que cambia contra la foto: pesa la mitad y lo quieto no tiembla. La sombra que pasa por la pared sale de `blender/apertura/camina.py`. En la página le quita al papel la luz de la lámpara y le deja la de la luna, y se dobla sobre lo que está más cerca.
+
 ## Textos
 
 Voz de quien hace las cosas con las manos: corta, literal y sin presumir. Pasan por `soma-copywriting`.

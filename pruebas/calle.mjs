@@ -389,6 +389,18 @@ async function pierdeTarjeta() {
     return demo.app.cuaderno.lista
   })
   bien(r, 'si el celular le quita la tarjeta de video a la página, el cuaderno se vuelve a armar solo')
+  // y si se la sigue quitando, no se pelea: pedirla sin parar es lo que hace que parpadee y que se cierre la aplicación
+  await p.evaluate(async () => {
+    localStorage.setItem('sk-caja', JSON.stringify([{ tipo: 'modelo', modelo: 'mod-01', color: 'rosa', cantidad: 1 }]))
+    const e = document.querySelector('#cuaderno').getContext('webgl2').getExtension('WEBGL_lose_context')
+    e.loseContext()
+    await new Promise((q) => setTimeout(q, 300))
+    e.restoreContext()
+    await new Promise((q) => setTimeout(q, 1200))
+    e.loseContext()
+  })
+  const fotos = await p.waitForFunction(() => window.listo && document.body.classList.contains('sin-3d'), null, { timeout: 15000 }).then(() => true, () => false)
+  bien(fotos && (await p.evaluate(() => !document.querySelector('#abre-caja').hidden)), 'a la tercera sigue en fotos, con su carrito como estaba')
   await cierra(p)
 }
 

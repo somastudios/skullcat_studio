@@ -112,6 +112,13 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
   const falla = (n) => fallo.set(n, { veces: (fallo.get(n)?.veces || 0) + 1, hora: performance.now() })
   // lo que no llegó se vuelve a pedir, cada vez con más calma: a los 2 segundos, a los 4, a los 8…
   const yaToca = (n) => !fallo.has(n) || performance.now() - fallo.get(n).hora > 1000 * 2 ** Math.min(6, fallo.get(n).veces)
+  /** Lo que no urge espera a un cuadro en que la hoja esté quieta. Si ya vas para allá, va de corrido. */
+  async function turno(nombre) {
+    do {
+      if (cambio && HOJAS[cambio.a] === nombre) return
+      await new Promise(requestAnimationFrame)
+    } while (cambio)
+  }
   function trae(nombre, priority = 'auto') {
     if (fotos.has(nombre) || !yaToca(nombre)) return fotos.get(nombre)
     const q = { t: null }
@@ -122,8 +129,10 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
       if (!r.ok) throw new Error(nombre + ' ' + r.status)
       const b = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
       if (fotos.get(nombre) !== q) return
-      q.t = v.guarda(b, b.width, b.height)
+      const t = priority === 'high' ? v.guarda(b, b.width, b.height) : await v.guardaDePoco(b, b.width, b.height, () => turno(nombre))
       b.close?.()
+      if (fotos.get(nombre) !== q) return void v.suelta(t)
+      q.t = t
       pide()
     })().catch(() => {
       falla(nombre)
@@ -169,6 +178,8 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     if (orden.some((k) => fotos.has(HOJAS[k]) && !tiene(HOJAS[k]))) return // de a una: la que sigue no compite con las demás
     const falta = orden.find((k) => !tiene(HOJAS[k]) && yaToca(HOJAS[k]))
     if (falta !== undefined) return void trae(HOJAS[falta], Math.abs(falta - i) < 2 ? 'auto' : 'low')
+    // lo que sigue es adorno: si la red está fallando, se espera a que se componga
+    if ([...fallo.values()].some((f) => performance.now() - f.hora < 1600)) return
     if (!quieto && !poca) for (const k of orden.slice(0, 3)) if (GATOS[lado][HOJAS[k]] && !fotos.has(HOJAS[k] + '.gato') && yaToca(HOJAS[k] + '.gato')) return void trae(HOJAS[k] + '.gato', 'low')
     if (!quieto && !poca && !fotos.has('pasa') && yaToca('pasa')) return void trae('pasa', 'low')
     if (!quieto && !poca) for (const k of orden) if (!fotos.has(HOJAS[k] + '.fondo') && yaToca(HOJAS[k] + '.fondo')) return void trae(HOJAS[k] + '.fondo', 'low')
