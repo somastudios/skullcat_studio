@@ -43,6 +43,7 @@ Las lámparas que el estudio agregue después salen en la hoja del pueblo, con e
 Abajo del gato de luces hay una tabla de madera con las lámparas que la gente hizo públicas. Están apagadas, y cada quien le prende la luz a las que le gustan. Las que más han prendido se quedan con un rescoldo aunque tú no las toques, y la tuya siempre está prendida en tu celular. Ahí está el gato, sentado, viéndolas.
 
 - **La pared es una foto y la luz es otra.** `blender/repisa.py` rinde la pared casi a oscuras y, aparte, lo que alumbra una sola lámpara, sin color. La página suma las que estén prendidas, cada una del suyo, y por eso una le pega a la de junto.
+- **Prender una es subirle la opacidad.** Cada lámpara son dos dibujos, apagada y prendida, encima de un pedazo de pared. Lo único que se vuelve a pintar es la pared de junto, a media resolución (`src/pagina/vitrina.js`). Con el procesador cuatro veces más lento, correr la tabla cuesta 12 ms por cuadro.
 - **Las lámparas las pinta el procesador** (`src/pagina/retrato.js`), con la misma cuenta de luz que lo demás: un foco adentro, una pared que lo deja pasar según qué tan de lado la ves, y el color de las fotos del estudio.
 - **Donde va la tuya ya está su luz**, nomás falta la lámpara. Si no hay ninguna, eso y el gato esperando es lo único que se ve.
 

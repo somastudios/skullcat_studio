@@ -349,12 +349,14 @@ dd { margin: 0; }
 @media (hover: hover) and (pointer: fine) { .flechas:not([hidden]) { display: flex; gap: 8px; } }
 .flechas button { width: 44px; height: 44px; padding: 0 0 5px; border: 2px solid currentColor; background: none; color: inherit; font: 400 30px/1 Texto, sans-serif; border-radius: 15px 12px 16px 13px / 13px 16px 12px 15px; cursor: pointer; }
 .flechas button:hover { background: var(--crema); color: #14080a; }
-.tabla { --lugar: clamp(142px, 38vw, 178px); display: flex; margin: 0; padding: 0; list-style: none; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity; opacity: 0; transition: opacity 0.7s; }
+.tabla { --lugar: clamp(142px, 38vw, 178px); min-height: calc(var(--lugar) * 2.195 + 46px); /* su lugar ya está apartado: al llegar no empuja nada */ display: flex; margin: 0; padding: 0; list-style: none; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity; opacity: 0; transition: opacity 0.7s; }
 .lista .tabla { opacity: 1; }
 .tabla::-webkit-scrollbar { display: none; }
 .tabla:focus-visible { outline: 3px solid var(--crema); outline-offset: -4px; }
 .lugar { position: relative; flex: 0 0 var(--lugar); scroll-snap-align: start; padding-bottom: 46px; }
-.lugar canvas { display: block; width: calc(100% + 1px); max-width: none; aspect-ratio: 2.7333 / 6; } /* pisa tantito a la que sigue: si no, se ve la raya */
+.vitrina { position: relative; aspect-ratio: 2.7333 / 6; }
+.vitrina > canvas:first-child { display: block; width: calc(100% + 1px); height: 100%; max-width: none; } /* pisa tantito a la que sigue: si no, se ve la raya */
+.parada { position: absolute; max-width: none; height: auto; pointer-events: none; }
 .prende { position: absolute; left: 6%; right: 6%; top: 18%; height: 52%; padding: 0; border: 0; background: none; border-radius: 24px; cursor: pointer; }
 .prende:focus-visible { outline: 3px solid var(--crema); }
 /* el papelito cuelga de la orilla de la tabla */

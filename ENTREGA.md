@@ -71,10 +71,11 @@ Y lo que Shopify sí hacía, resuelto: clientes, pedidos, existencias, etiquetas
 
 | Qué | Con qué | Cómo salió |
 |---|---|---|
-| El motor, el panel, la base, el respaldo y el servidor | `npm run pruebas` | 269 bien. 104 son de la base, entrando como cada tipo de usuario |
+| El motor, el panel, la base, el respaldo y el servidor | `npm run pruebas` | 296 bien. 120 son de la base, entrando como cada tipo de usuario |
 | Que lo que se lee no tape la lámpara, en ocho pantallas | `pruebas/escenario.mjs` | 70 bien |
 | Lo que pasa en la calle: la apertura completa, saltarla o que el teléfono no la deje correr, sin tarjeta de video, con poca memoria, si giras el celular, si no llega un archivo, y con el dedo. Que amanezca del color correcto y que el gato se deje acariciar | `pruebas/calle.mjs` | 71 bien |
 | Escoger, dibujar, pedir y regalar | `pruebas/pagina.mjs` | 30 bien |
+| La repisa, pública o privada, volver a tu pedido y el precio de las dibujadas | `pruebas/repisa.mjs` | 31 bien |
 | Teclado y lector de pantalla | `pruebas/accesible.mjs` | 14 bien |
 | Sin internet, después de la primera visita | `pruebas/sin-red.mjs` | 16 bien |
 | Las historias para Instagram | `pruebas/historia.mjs` | 3 bien |
@@ -90,6 +91,7 @@ Y lo que Shopify sí hacía, resuelto: clientes, pedidos, existencias, etiquetas
 |---|---|
 | Qué tan fluida va, con el procesador cuatro veces más lento | 2.9 ms por cuadro quieta, 8.9 al recorrer las hojas, 6.4 al cambiar de color y 3.8 mientras amanece. No cuenta lo que tarda la tarjeta de video, que aquí no hay. Para ir a 60 cuadros por segundo alcanzan 16.6 |
 | La peor traba, igual de frenado | 278 ms, una vez: cuando se abre el motor 3D para dibujar la tuya |
+| La repisa, igual de frenada | De 6 a 12 ms por cuadro al llegar, correrla de lado y prender una |
 | Qué tan rápido abre, en un celular de gama media con 4G | 0.74 segundos, con 436 KB |
 
 Las del navegador necesitan `npm run dev` corriendo y Playwright.
@@ -102,6 +104,7 @@ Capturas en `pulido/`. Cómo se decidió, qué se descartó y las rondas de puli
 - **ElegooSlicer.** Se laminó con OrcaSlicer 2.3.2, que es el mismo programa por dentro, y los perfiles de Elegoo.
 - **Un cobro real.** Se probó contra una imitación de Mercado Pago, con la firma revisada por su propia librería. Falta un pago con la clave de prueba del negocio.
 - **Los avisos en un teléfono real.** Que vayan bien cifrados se comprobó abriéndolos con otra librería.
+- **Lo nuevo contra el Supabase de verdad.** La base ya tiene los cambios y la función que recibe pedidos ya está arriba, pero desde donde se construyó no hay red hacia allá: se probó el mismo código contra una base igual. Un pedido de prueba en efectivo desde la página pública lo confirma en un minuto.
 - **Un celular de verdad y el navegador de Instagram.** La apertura corrió completa en el motor de Safari para Linux, sin perder un cuadro, pero no en un iPhone. Aquí no hay tarjeta de video: lo que gasta nuestro código se midió, lo que tarda la tarjeta de cada aparato no.
 - **La apertura en compu** sale parada, en medio, con su luz derramada a los lados. Una acostada son otras dos horas de render.
 

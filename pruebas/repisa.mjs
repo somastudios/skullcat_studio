@@ -49,7 +49,7 @@ const CASOS = {
     await p.fill('#p-nombre', 'La de mi buró')
     await p.fill('#p-apodo', 'Toro')
     await p.click('#publica .sello')
-    await p.waitForFunction(() => demo.app.repisa.tablas.some((t) => t.lugares.some((q) => q.l?.n === 'La de mi buró' && q.ve && q.luz === 1 && q.r)), null, { timeout: 20000 })
+    await p.waitForFunction(() => demo.app.repisa.tablas.some((t) => t.lugares.some((q) => q.l?.n === 'La de mi buró' && q.ve && q.luz === 1 && q.clara)), null, { timeout: 20000 })
     bien((await lamparas(p, '#repisa-nuevas'))[0] === 'La de mi buró', 'al hacerla pública la página te lleva y la ves prendida, la primera de las nuevas')
     bien((await p.textContent('#a-la-repisa')) === 'Dibujar otra', 'ya no te pide poner la misma')
     await p.locator('#repisa-nuevas .papelito').first().click()
@@ -79,13 +79,20 @@ const CASOS = {
     await p.keyboard.press('Enter')
     await p.waitForTimeout(700)
     bien((await p.locator('#repisa-queridas .prende[aria-pressed=true]').count()) === 0, 'con el teclado se apaga')
+    const [quieta, gira] = await p.evaluate(async () => {
+      const L = () => demo.app.repisa.tablas[0].lugares.filter((q) => q.oscura).map((q) => q.oscura)
+      const antes = L()
+      dispatchEvent(new Event('resize')) // la barra del navegador que se esconde
+      return [antes.length > 0 && L().every((c, i) => c === antes[i]), antes.length]
+    })
+    bien(quieta, `cuando se esconde la barra del navegador no se vuelve a armar nada (${gira} a la vista)`)
     await p.locator('#repisa-queridas .papelito').nth(1).click()
     await p.waitForSelector('#de-repisa[open]')
     await p.click('#de-repisa [data-r=quiero]')
     await p.waitForSelector('#pedido[open] form')
     bien((await p.locator('.quien').count()) === 0, 'si pides la de otra persona no te pregunta quién la puede ver: eso ya lo decidió quien la dibujó')
-    const memoria = await p.evaluate(() => { scrollTo(0, 0); return new Promise((r) => setTimeout(() => r(demo.app.repisa.tablas.flatMap((t) => t.lugares).filter((q) => q.c.width || q.r).length), 700)) })
-    bien(memoria === 0, 'fuera de la vista suelta toda su memoria')
+    await p.evaluate(() => scrollTo(0, 0))
+    bien(await p.waitForFunction(() => !demo.app.repisa.tablas.flatMap((t) => t.lugares).some((q) => q.c.width || q.oscura || q.anima), null, { timeout: 8000 }).then(() => true, () => false), 'fuera de la vista suelta toda su memoria')
     return p
   },
   async vacia(bien) {
@@ -93,7 +100,11 @@ const CASOS = {
     await p.abre('/?ejemplo&sin3d')
     await p.evaluate(() => { const k = Object.keys(localStorage).find((k) => k.startsWith('skullcat-ejemplo')); const B = JSON.parse(localStorage[k]); B.disenos = B.disenos.filter((d) => d.del_estudio); localStorage[k] = JSON.stringify(B) })
     await p.abre('/?ejemplo&sin3d')
+    const alto = () => p.evaluate(() => Math.round(document.querySelector('#repisa').offsetHeight))
+    const antes = await alto()
     await p.repisa()
+    const crece = (await alto()) - antes
+    bien(Math.abs(crece) < 30, `su lugar ya estaba apartado: al llegar crece ${crece} pixeles`)
     bien((await p.textContent('#repisa-dice')).includes('la primera puede ser la tuya') && (await p.locator('.libre').count()) === 1, 'vacía invita a poner la primera')
     bien(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'a 320 pixeles no empuja la página')
     await p.click('.aqui-va')

@@ -1,8 +1,7 @@
 /* La repisa: las lámparas que la gente hizo públicas. Están apagadas, y cada quien le prende la luz a las que le gustan.
-   La pared y la tabla son una foto; lo que alumbra una lámpara es otra, sin color, y aquí se suman las que estén prendidas, cada una del suyo. */
+   Aquí está lo que se trae y lo que se toca; cómo se pinta está en vitrina.js. */
 import * as L from '../../motor/index.js'
 import { datos } from '../comun/datos/index.js'
-import { P, RAMPAS, S, papelDe, rampaDe } from '../cuaderno/tinte.js'
 import { app, di, oye } from './app.js'
 import { irA } from './coreografia.js'
 import { abreManda } from './manda.js'
@@ -10,167 +9,20 @@ import { parteDe } from './modelos.js'
 import { abrePedido, alaCaja } from './pedido.js'
 import { suena } from './sonido.js'
 import { $, $$, avisa, calma, escapa, memoria, pesos, vibra, visitante } from './util.js'
+import { K, ajusta, anda, entra, prepara, retrato, revela, sale, traeFotos } from './vitrina.js'
 
 const seccion = $('#repisa')
-const LUGAR = 8.2 / 3 // lo que mide de ancho el lugar de cada lámpara, en decímetros
-const [ABAJO, ARRIBA] = [-1.15, 4.85] // de dónde a dónde llega la foto
-const PISO = -0.18 // dónde se paran
-const FOTO = 110 // pixeles por decímetro en la foto
 const TANDA = 24 // cuántas se piden de una vez
-const K = 1.5 // pixeles por milímetro de cada retrato
-const esperaFoto = (src) => new Promise((ya, no) => { const i = new Image(); i.onload = () => ya(i); i.onerror = no; i.src = src })
 const mios = () => memoria.lee('gustos', []) || []
 /** La del taller, si todavía no está aquí. */
 const hizoUna = () => app.dibujada && Boolean(memoria.lee('mia')?.d)
 const porPoner = () => (hizoUna() && !(memoria.lee('publicas', {}) || {})[L.codifica(app.mio)] ? L.codifica(app.mio) : null)
 const esMia = (l) => Object.values(memoria.lee('publicas', {}) || {}).some((x) => x.id === l.id)
 
-// ── Los retratos: se pintan en otro hilo, y se guardan los últimos ──
-let hilo
-let n = 0
-const espera = new Map()
-function pinta(codigo, k) {
-  return new Promise((ya) => {
-    if (hilo === undefined) {
-      try {
-        hilo = new Worker(new URL('./retratos.js', import.meta.url), { type: 'module' })
-        hilo.onmessage = ({ data }) => { espera.get(data.n)?.ya(data.r); espera.delete(data.n) }
-        hilo.onerror = () => { // sin otro hilo se pintan aquí, de a una
-          hilo = null
-          for (const x of espera.values()) aqui(x.codigo, x.k).then(x.ya)
-          espera.clear()
-        }
-      } catch {
-        hilo = null
-      }
-    }
-    if (!hilo) return void aqui(codigo, k).then(ya)
-    espera.set(++n, { ya, codigo, k })
-    hilo.postMessage({ n, codigo, k })
-  })
-}
-let cola = Promise.resolve()
-const aqui = (codigo, k) => (cola = cola.then(async () => {
-  await new Promise((r) => (globalThis.requestIdleCallback ? requestIdleCallback(r, { timeout: 400 }) : setTimeout(r, 30)))
-  const { retrata } = await import('./retrato.js')
-  const d = L.descifra(codigo)
-  return d && retrata(d, k)
-}))
-const aLienzo = (px, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(px, w, h), 0, 0); return c }
-const guardados = new Map() // código → promesa. Del más viejo al más nuevo, y nada más los que caben en un teléfono
-function retrato(codigo, k = K) {
-  const cual = codigo + k
-  let r = guardados.get(cual)
-  guardados.delete(cual)
-  r ||= pinta(codigo, k).then((x) => x && { w: x.w, h: x.h, cx: x.cx, pie: x.pie, prendida: aLienzo(x.prendida, x.w, x.h), apagada: aLienzo(x.apagada, x.w, x.h) })
-  guardados.set(cual, r)
-  if (guardados.size > 18) guardados.delete(guardados.keys().next().value)
-  return r
-}
-
-// ── Lo que alumbra cada color ──
-let fondo
-let luz
-let gatito
-const parches = new Map()
-const PASOS = [0, 0.15, 0.35, 0.6, 0.8, 0.93, 1]
-const deDia = (l) => (l / (l + S)) ** P
-function parche(color) {
-  if (parches.has(color)) return parches.get(color)
-  const R = papelDe(RAMPAS[color] || rampaDe(L.colorDe(color).luz))
-  const c = document.createElement('canvas')
-  c.width = luz.width
-  c.height = luz.height
-  const x = c.getContext('2d', { willReadFrequently: true })
-  x.drawImage(luz, 0, 0)
-  const im = x.getImageData(0, 0, c.width, c.height)
-  const T = new Uint8ClampedArray(1024)
-  for (let v = 0; v < 256; v++) {
-    let i = 1
-    while (i < 6 && PASOS[i] < v / 255) i++
-    const f = (v / 255 - PASOS[i - 1]) / (PASOS[i] - PASOS[i - 1])
-    for (let j = 0; j < 3; j++) T[v * 4 + j] = (R[i - 1][j] + (R[i][j] - R[i - 1][j]) * f) * Math.min(1, v / 14)
-  }
-  for (let i = 0; i < im.data.length; i += 4) { const v = im.data[i] * 4; im.data[i] = T[v]; im.data[i + 1] = T[v + 1]; im.data[i + 2] = T[v + 2] }
-  x.putImageData(im, 0, 0)
-  parches.set(color, c)
-  return c
-}
-
 // ── Una tabla ──
 const tablas = []
 const ascua = (l) => (l.g ? Math.min(0.34, 0.07 * Math.log2(1 + l.g)) : 0) // aunque tú no la hayas prendido, se nota cuáles prenden los demás
 const suLuz = (l) => (mios().includes(l.id) || esMia(l) ? 1 : ascua(l))
-function pintaLugar(t, i) {
-  const q = t.lugares[i]
-  if (!q?.ve || !fondo || !q.c.width) return
-  const { c, x } = q
-  const e = c.width / LUGAR // pixeles por decímetro aquí
-  const y = (v) => (ARRIBA - v) * e
-  x.globalCompositeOperation = 'source-over'
-  x.globalAlpha = 1
-  const paso = fondo.width / 6
-  x.drawImage(fondo, ((i + t.corre) % 6) * paso, 0, paso, fondo.height, 0, 0, c.width, c.height)
-  // la de junto también alumbra aquí
-  x.globalCompositeOperation = 'screen'
-  for (let j = Math.max(0, i - 2); j <= Math.min(t.lugares.length - 1, i + 2); j++) {
-    const o = t.lugares[j]
-    if (!o.luz) continue
-    x.globalAlpha = o.luz
-    const w = 10 * e
-    x.drawImage(parche(o.color), (j - i + 0.5) * LUGAR * e - w / 2, 0, w, c.height)
-  }
-  x.globalCompositeOperation = 'source-over'
-  x.globalAlpha = 1
-  // la pared se pierde hacia arriba, en lo oscuro de la sección
-  const sube = x.createLinearGradient(0, 0, 0, c.height * 0.27)
-  sube.addColorStop(0, 'rgb(7 6 10)')
-  sube.addColorStop(1, 'rgb(7 6 10 / 0)')
-  x.fillStyle = sube
-  x.fillRect(0, 0, c.width, c.height * 0.27)
-  if (q.r) {
-    const k = e / 100 / K
-    const s = x.createRadialGradient(0, 0, 0, 0, 0, 1)
-    s.addColorStop(0, `rgb(0 0 0 / ${0.62 * (1 - q.luz) * q.sale})`)
-    s.addColorStop(1, 'rgb(0 0 0 / 0)')
-    x.save()
-    x.translate(c.width / 2, y(PISO) + 0.03 * e)
-    x.scale(0.78 * e, 0.17 * e)
-    x.fillStyle = s
-    x.fillRect(-1, -1, 2, 2)
-    x.restore()
-    const [X, Y] = [c.width / 2 - q.r.cx * k, y(PISO) - q.r.pie * k]
-    x.globalAlpha = q.sale * (q.libre ? 0.6 : 1)
-    x.drawImage(q.r.apagada, X, Y, q.r.w * k, q.r.h * k)
-    x.globalAlpha = q.sale * Math.min(1, q.luz * 1.25)
-    if (q.luz && !q.libre) x.drawImage(q.r.prendida, X, Y, q.r.w * k, q.r.h * k)
-    x.globalAlpha = 1
-  } else if (q.gato) {
-    const [w, h] = [gatito.width / 8, gatito.height / 2]
-    const k = e / FOTO
-    const f = calma ? 0 : Math.floor(performance.now() / 125) % 16
-    x.drawImage(gatito, (f % 8) * w, (f >> 3) * h, w, h, c.width * 0.5 - w * k * 0.44, y(PISO + 0.03) - h * k * 0.955, w * k, h * k)
-  }
-}
-/** Pinta un lugar y a sus vecinos, que es hasta donde llega su luz. */
-const alrededor = (t, i) => { for (let j = i - 2; j <= i + 2; j++) if (t.lugares[j]) pintaLugar(t, j) }
-function anda(t, i, prop, hasta, ms = 420) {
-  const q = t.lugares[i]
-  const de = q[prop]
-  if (calma || Math.abs(hasta - de) < 0.01) return void ((q[prop] = hasta), alrededor(t, i))
-  const t0 = performance.now()
-  const id = (q['va' + prop] = {})
-  const f = (ya) => {
-    if (q['va' + prop] !== id) return
-    const p = Math.min(1, Math.max(0, ya - t0) / ms)
-    // prende como foco viejo: un parpadeo y se queda
-    const s = prop === 'luz' && hasta > de ? (p < 0.16 ? p * 3.4 : p < 0.3 ? 0.2 : 1 - (1 - (p - 0.3) / 0.7) ** 3) : 1 - (1 - p) ** 3
-    q[prop] = de + (hasta - de) * s
-    alrededor(t, i)
-    if (p < 1) requestAnimationFrame(f)
-  }
-  requestAnimationFrame(f)
-}
 const nombreDe = (l) => l.n || 'Sin nombre'
 const cuantos = (g) => (g ? `${g} ${g === 1 ? 'la prendió' : 'la prendieron'}` : 'préndela tú')
 const abajoDe = (l) => (esMia(l) ? (l.g ? `la tuya, ${cuantos(l.g)}` : 'es la tuya') : cuantos(l.g))
@@ -183,11 +35,11 @@ function ponLugar(t, q) {
   li.className = q.libre ? 'lugar libre' : 'lugar'
   const { l } = q
   const quien = l && `${escapa(nombreDe(l))}${l.a ? `, de ${escapa(l.a)}` : ''}`
-  li.innerHTML = `<canvas width="0" height="0" aria-hidden="true"></canvas>${l ? `<button type="button" class="prende" aria-pressed="${suLuz(l) === 1}" aria-label="${esMia(l) ? 'Ver la tuya, ' + quien : 'Prenderle la luz a ' + quien}"></button>
+  li.innerHTML = `<div class="vitrina"><canvas width="0" height="0" aria-hidden="true"></canvas></div>${l ? `<button type="button" class="prende" aria-pressed="${suLuz(l) === 1}" aria-label="${esMia(l) ? 'Ver la tuya, ' + quien : 'Prenderle la luz a ' + quien}"></button>
     <button type="button" class="papelito" data-ver aria-label="Ver de cerca ${quien}"><b>${escapa(nombreDe(l))}</b>${l.a ? `<span>de ${escapa(l.a)}</span>` : ''}<small>${abajoDe(l)}</small></button>` : q.libre ? `<button type="button" class="aqui-va" data-mia>${AQUI_VA}<span></span></button>` : ''}`
   if (!l && !q.libre) li.setAttribute('aria-hidden', 'true')
   // donde va la tuya ya está su luz, nomás falta la lámpara
-  Object.assign(q, { li, c: $('canvas', li), ve: false, luz: l ? suLuz(l) : q.libre ? (t.hay ? 0.4 : 0.85) : 0, sale: 0, r: null, color: 'naranja' })
+  Object.assign(q, { li, c: $('canvas', li), ve: false, luz: l ? suLuz(l) : q.libre ? (t.hay ? 0.4 : 0.85) : 0, color: 'naranja' })
   q.x = q.c.getContext('2d', { alpha: false })
   if (l) {
     const d = L.descifra(l.c)
@@ -214,6 +66,7 @@ function armaTabla(ol, orden, { hay, lamparas }, corre, conGato) {
   const t = { ol, orden, hay, van: 0, lugares: [], corre }
   if (conGato) ponLugar(t, { gato: true })
   siguen(t, lamparas)
+  ajusta(t.lugares[0].li.clientWidth)
   tablas.push(t)
   const f = $(`.flechas[data-de="${ol.id}"]`)
   requestAnimationFrame(() => (f.hidden = ol.scrollWidth < ol.clientWidth + 8))
@@ -235,16 +88,11 @@ const ojo = new IntersectionObserver((E) => {
     if (q.ve === e.isIntersecting) continue
     q.ve = e.isIntersecting
     if (!q.ve) {
-      q.r = null
-      q.sale = 0
-      q.c.width = q.c.height = 0
+      sale(q)
       continue
     }
-    mide(q)
     if (q.libre) invita(q)
-    pintaLugar(t, i)
-    const codigo = q.l ? q.l.c : q.libre ? porPoner() : null
-    if (codigo) retrato(codigo).then((r) => { if (r && q.ve && !q.r) (q.r = r), anda(t, i, 'sale', 1, 360) })
+    entra(t, i, q.l ? q.l.c : q.libre ? porPoner() : null)
     if (q.l && i >= t.lugares.length - 6) masDe(t)
   }
   vigila()
@@ -256,19 +104,22 @@ function invita(q) {
   q.color = si ? suColor(app.mio) : 'naranja'
 }
 const repintaBoton = () => ($('#a-la-repisa').textContent = porPoner() ? 'Poner la mía' : hizoUna() ? 'Dibujar otra' : 'Dibujar la mía')
-function mide(q) {
-  const d = Math.min(2, devicePixelRatio || 1)
-  const [w, h] = [Math.round(q.li.clientWidth * d), Math.round(q.li.clientWidth * d * ((ARRIBA - ABAJO) / LUGAR))]
-  if (q.c.width !== w || q.c.height !== h) (q.c.width = w), (q.c.height = h)
-}
-addEventListener('resize', () => tablas.forEach((t) => t.lugares.forEach((q, i) => q.ve && (mide(q), pintaLugar(t, i)))))
+addEventListener('resize', () => {
+  if (!tablas.length || !ajusta(tablas[0].lugares[0].li.clientWidth)) return
+  for (const t of tablas) t.lugares.forEach((q, i) => {
+    if (!q.ve) return
+    sale(q)
+    entra(t, i, q.l ? q.l.c : q.libre ? porPoner() : null)
+  })
+  vigila()
+})
 // el gato mueve la cola a ocho por segundo, y nada más mientras se ve
 let reloj = 0
 function vigila() {
-  const G = tablas.flatMap((t) => t.lugares.map((q, i) => [t, i, q])).filter(([, , q]) => q.gato && q.ve)
+  const G = tablas.flatMap((t) => t.lugares).filter((q) => q.anima)
   clearInterval(reloj)
   reloj = 0
-  if (G.length && !calma) reloj = setInterval(() => document.hidden || G.forEach(([t, i]) => pintaLugar(t, i)), 125)
+  if (G.length && !calma) reloj = setInterval(() => document.hidden || G.forEach((q) => q.anima?.()), 125)
 }
 
 // ── Traerla ──
@@ -276,15 +127,22 @@ let pedida = null
 const abreRepisa = ({ otra = false } = {}) => (pedida = pedida && !otra ? pedida : trae())
 async function trae() {
   try {
-    ;[fondo, luz, gatito] = await Promise.all(['fondo', 'luz', 'gato'].map((q) => esperaFoto(`./repisa/${q}.webp`)))
+    await traeFotos()
     const A = await datos.repisa('gustos', 0, TANDA)
     const dos = A.hay > 4 // con poquitas, una sola tabla
     const B = dos && (await datos.repisa('nuevas', 0, TANDA))
+    const ol = $('#repisa-queridas')
+    if (!tablas.length) {
+      ol.innerHTML = '<li class="lugar"></li>'
+      const D = [...A.lamparas, ...(B?.lamparas || [])].map((l) => L.descifra(l.c)).filter(Boolean)
+      await prepara(ol.firstChild.clientWidth, new Set(['naranja', ...D.map(suColor)]))
+    }
     tablas.length = 0
     $('#repisa-dice').textContent = A.hay ? 'Estas las dibujó la gente. Toca la que te guste y préndele la luz.' : 'Aquí van las que dibuje la gente. Todavía no hay ninguna, la primera puede ser la tuya.'
     $$('#repisa h3').forEach((h) => (h.hidden = !dos))
     $('#repisa-otra').hidden = !dos
-    armaTabla($('#repisa-queridas'), 'gustos', A, 0, true)
+    armaTabla(ol, 'gustos', A, 0, true)
+    await new Promise(requestAnimationFrame)
     if (dos) armaTabla($('#repisa-nuevas'), 'nuevas', B, 3, false)
     seccion.classList.add('lista')
   } catch (e) {
@@ -301,11 +159,11 @@ oye('publicada', async (r) => {
   await abreRepisa({ otra: true })
   const [t, i, q] = [...tablas].reverse().flatMap((t) => t.lugares.map((q, i) => [t, i, q])).find(([, , q]) => q.l?.id === r.id) || []
   if (!q) return
-  q.luz = 0
+  anda(t, i, 0, 0)
   irA('repisa', { ya: true })
   q.li.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
   setTimeout(() => {
-    anda(t, i, 'luz', 1, 900)
+    anda(t, i, 1, 900)
     suena.luz(1)
     vibra([12, 60, 20])
     $('.papelito', q.li).focus({ preventScroll: true })
@@ -324,7 +182,7 @@ async function prende(l) {
       q.l.g = g
       $('.prende', q.li).setAttribute('aria-pressed', si)
       $('small', q.li).textContent = abajoDe(q.l)
-      anda(t, i, 'luz', suLuz(q.l), si ? 620 : 260)
+      anda(t, i, suLuz(q.l), si ? 620 : 260)
     }
   }
   const antes = l.g
@@ -363,9 +221,7 @@ function escribe(l, d, x) {
   for (const k of [K, 3]) retrato(l.c, k).then((r) => {
     const c = $('canvas', hoja)
     if (!r || !c || hoja.__l !== l || c.width > r.w) return
-    c.width = r.w
-    c.height = r.h
-    c.getContext('2d').drawImage(r.prendida, 0, 0)
+    revela(r.prendida, r, c)
     c.style.setProperty('--luz', L.colorDe(d.colores[0]).luz)
     c.classList.add('ya')
   })
