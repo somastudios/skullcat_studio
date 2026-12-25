@@ -20,11 +20,13 @@
 <link rel="preload" href="./cuaderno/alta/portada.jpg" as="image" media="(max-aspect-ratio: 19/20)" fetchpriority="high">
 <link rel="preload" href="./cuaderno/ancha/portada.jpg" as="image" media="(min-aspect-ratio: 19/20)" fetchpriority="high">
 <script>
-  // La apertura sale sola la primera vez, y nunca si pediste menos movimiento, si la red no da o si ya vienes a algo
+  // La apertura sale cada vez que alguien abre la página, con la señal que tenga. No sale si regresas de adentro del sitio, si el celular volvió a cargar
+  // la pestaña él solo, si pediste menos movimiento o si ya vienes a algo
   try {
-    var q = location.search, h = document.documentElement, red = navigator.connection || {}
-    var lenta = red.saveData || /2g|3g/.test(red.effectiveType || '')
-    if (/[?&]intro/.test(q) || (!localStorage.getItem('sk-cuaderno') && !location.hash && !lenta && !/quieto|a-mano|kiosco|[?&](l|d|duo|pago)=/.test(q) && !matchMedia('(prefers-reduced-motion: reduce)').matches)) h.classList.add('intro')
+    var q = location.search, h = document.documentElement
+    var como = (performance.getEntriesByType('navigation')[0] || {}).type
+    var adentro = como === 'back_forward' || document.wasDiscarded || (como !== 'reload' && document.referrer.indexOf(location.href.split(/[?#]/)[0].replace(/[^/]*$/, '')) === 0)
+    if (/[?&]intro/.test(q) || (!localStorage.getItem('sk-sin-apertura') && !adentro && !location.hash && !/quieto|a-mano|kiosco|[?&](l|d|duo|pago)=/.test(q) && !matchMedia('(prefers-reduced-motion: reduce)').matches)) h.classList.add('intro')
   } catch (e) {}
   // Dónde cae la foto del cuaderno. Vive aquí para que la primera ya salga en su lugar, antes de que llegue lo demás
   function encaja(w, h) {
@@ -60,10 +62,15 @@
 </div>
 <script>
   // El video se pide desde aquí para que empiece sin esperar a lo demás. Va parado porque así se graba con un celular; en compu queda en medio
+  // Hay dos: la grande y una ligera, para cuando la señal no da
+  function cualPeli(poca) {
+    var red = navigator.connection || {}
+    return './cuaderno/apertura' + (poca || red.saveData || /2g|3g/.test(red.effectiveType || '') || red.downlink < 3 ? '-ligera' : '') + '.mp4'
+  }
   if (document.documentElement.classList.contains('intro')) {
     var peli = document.getElementById('peli')
     peli.preload = 'auto'
-    peli.src = './cuaderno/apertura.mp4'
+    peli.src = cualPeli()
     var va = peli.play()
     if (va) va.catch(function () {})
   }

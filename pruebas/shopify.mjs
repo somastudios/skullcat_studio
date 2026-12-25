@@ -12,7 +12,7 @@ const S = await createServer({ logLevel: 'error', server: { port: 5181, strictPo
 await S.listen()
 const b = await chromium.launch()
 const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
-await c.addInitScript(() => localStorage.setItem('sk-cuaderno', '1'))
+await c.addInitScript(() => localStorage.setItem('sk-sin-apertura', '1'))
 const p = await c.newPage()
 const errores = []
 p.on('pageerror', (e) => errores.push(e.message))

@@ -25,7 +25,7 @@ mkdirSync(fotos, { recursive: true })
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const c = await b.newContext({ viewport: { width: 540, height: 960 }, deviceScaleFactor: mudo ? 0.2 : 2, hasTouch: true, isMobile: true })
 await c.addInitScript(() => {
-  localStorage.setItem('sk-cuaderno', '1') // ya vio la apertura
+  localStorage.setItem('sk-sin-apertura', '1') // ya vio la apertura
   localStorage.setItem('sk-foco', '1')
   // el mismo encuadre con el que acaba la apertura, para poder pegarlas
   Object.defineProperty(window, 'encaja', { get: () => (w, h) => ({ lado: 'alta', x: (w - h * 0.6806) / 2, y: 0, w: h * 0.6806, h }), set() {} })

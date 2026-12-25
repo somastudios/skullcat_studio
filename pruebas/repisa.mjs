@@ -10,7 +10,7 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 
 async function celular([width, height] = [390, 844], antes) {
   const c = await b.newContext({ viewport: { width, height }, hasTouch: width < 900, isMobile: width < 900, reducedMotion: 'reduce' })
-  await c.addInitScript(() => localStorage.setItem('sk-cuaderno', '1'))
+  await c.addInitScript(() => localStorage.setItem('sk-sin-apertura', '1'))
   if (antes) await antes(c)
   const p = await c.newPage()
   p.fallas = []

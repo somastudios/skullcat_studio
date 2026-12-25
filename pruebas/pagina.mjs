@@ -16,7 +16,7 @@ const bien = (si, que) => {
 const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 async function abre(ruta, tam = { width: 390, height: 844 }) {
   const c = await b.newContext({ viewport: tam, hasTouch: tam.width < 800, isMobile: tam.width < 800 })
-  await c.addInitScript(() => localStorage.setItem('sk-cuaderno', '1'))
+  await c.addInitScript(() => localStorage.setItem('sk-sin-apertura', '1'))
   const p = await c.newPage()
   p.fallas = []
   p.on('pageerror', (e) => p.fallas.push(e.message))

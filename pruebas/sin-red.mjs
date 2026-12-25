@@ -36,7 +36,7 @@ bien(!JS.some((f) => /[;{}]static\s*\{/.test(readFileSync(path.join(D, 'assets',
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const c = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true })
-await c.addInitScript(() => { try { localStorage.setItem('sk-cuaderno', '1') } catch {} }) // la página de «no hay internet» no deja
+await c.addInitScript(() => { try { localStorage.setItem('sk-sin-apertura', '1') } catch {} }) // la página de «no hay internet» no deja
 const p = await c.newPage()
 const fallas = []
 p.on('pageerror', (e) => fallas.push(e.message))

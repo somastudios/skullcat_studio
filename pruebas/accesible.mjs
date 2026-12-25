@@ -15,7 +15,7 @@ async function sin3d() {
   const p = await b.newPage({ viewport: { width: 390, height: 844 } })
   const fallas = []
   p.on('pageerror', (e) => fallas.push(e.message))
-  await p.addInitScript(() => localStorage.setItem('sk-cuaderno', '1'))
+  await p.addInitScript(() => localStorage.setItem('sk-sin-apertura', '1'))
   await p.goto(BASE + '/?ejemplo')
   await p.waitForFunction(() => document.body.classList.contains('sin-3d'), null, { timeout: 15000 })
   await p.waitForFunction(() => !document.querySelector('#nota-demo').hidden)

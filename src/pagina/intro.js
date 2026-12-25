@@ -5,11 +5,11 @@
 import { app } from './app.js'
 import { repon } from './coreografia.js'
 import { suena } from './sonido.js'
-import { $, memoria, raiz } from './util.js'
+import { $, raiz } from './util.js'
 
 /** Desde qué segundo la lámpara ya cae donde va a estar en la página. Lo dice `python blender/apertura/apertura.py --tiempos`. */
 const CUARTOS = 9.45
-const PELI = './cuaderno/apertura.mp4'
+const { cualPeli } = window // en index.html: la grande, o la ligera si la señal no da
 const espera = (ms) => new Promise((r) => setTimeout(r, ms))
 
 export async function intro() {
@@ -36,7 +36,6 @@ export async function intro() {
     v.load()
     app.ocupada = false
   }
-  memoria.pon('cuaderno', 1)
   raiz.classList.remove('intro')
   repon({ ya: true })
   return true
@@ -52,7 +51,7 @@ export function otraVez() {
   v.removeAttribute('style')
   v.muted = suena.callado
   $('#con-sonido').textContent = v.muted ? 'Con sonido' : 'Sin sonido'
-  v.src = PELI
+  v.src = cualPeli()
   raiz.classList.add('intro')
   return intro()
 }
@@ -65,10 +64,13 @@ function corre(v, caja, c) {
     let marco = 0
     let espera_ = false // el teléfono no la deja correr sola: hace falta que alguien toque la chispa
     let otro = false // ya se intentó por el otro camino
+    let ligera = v.src.includes('-ligera')
     let y0 = null
     let pinto = 0
     const luz = getComputedStyle($('#derrame')).display !== 'none' && $('#derrame').getContext('2d', { alpha: false })
+    let ya_ = false
     const acaba = (como) => {
+      ya_ = true
       cancelAnimationFrame(marco)
       for (const q in oye) removeEventListener(q, oye[q])
       caja.onclick = v.onended = v.onerror = null
@@ -92,7 +94,7 @@ function corre(v, caja, c) {
       if (otro || vio) return salta()
       otro = true
       try {
-        const r = await fetch(PELI)
+        const r = await fetch(cualPeli(ligera))
         if (!r.ok) throw new Error(r.status)
         v.src = URL.createObjectURL(await r.blob())
         desde = performance.now()
@@ -100,6 +102,15 @@ function corre(v, caja, c) {
       } catch {
         salta()
       }
+    }
+    /** La señal no alcanza: sigue con la ligera, desde el segundo en que iba. Si con esa tampoco, ahí sí se corta. */
+    const aligera = () => {
+      if (ligera || otro) return salta()
+      ligera = true
+      desde = performance.now()
+      v.src = cualPeli(true)
+      v.addEventListener('loadedmetadata', () => (v.currentTime = vio), { once: true })
+      arranca()
     }
     caja.onclick = (e) => {
       const b = e.target.closest('button')
@@ -127,10 +138,10 @@ function corre(v, caja, c) {
         vio = v.currentTime
         desde = ya
       } else if (document.hidden) desde = ya
-      else if (ya - desde > (espera_ ? 15000 : vio ? 2200 : 6000)) return salta()
+      else if (ya - desde > (espera_ ? 15000 : ligera ? 7000 : vio ? 2200 : 6000)) aligera()
       if (luz && vio && ya - pinto > 60) luz.drawImage(v, 0, 0, 9, 16), (pinto = ya) // nueve por dieciséis pixeles alcanzan para saber de qué color alumbra
       if (v.currentTime >= CUARTOS && !('cuartos' in caja.dataset)) empata(v, caja, c)
-      marco = requestAnimationFrame(cuida)
+      if (!ya_) marco = requestAnimationFrame(cuida)
     }
     marco = requestAnimationFrame(cuida)
   })
