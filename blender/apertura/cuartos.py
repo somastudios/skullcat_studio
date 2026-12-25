@@ -72,7 +72,7 @@ def discos():
         def f(u,v,L_=L_): s=v; an=np.sin(np.clip(s,0,1)**.75*math.pi)*.42*L_*(1-.25*s)+.01; c=(u-.5)*2; cort=1-.38*(np.abs(np.sin(s*17))**8)*(np.abs(c)>.35); return c*an*cort,s*L_*1.15,-.20*s**2*L_-.10*c*c*L_
         Q,F,uv=reja(f,15,46); q=objeto('Hoja',malla('Hoja',Q,F,uv),ho); di=(p-me).normalized(); q.location=p; q.rotation_euler=(Vector((di.x,di.y,di.z*.35))).to_track_quat('Y','Z').to_euler()
     curva('Tallo',T,.018,liso('Tallo',(.10,.16,.05),.5),4)
-    return lampara('mod-05','naranja',luz=250,tono=(1,.90,.68),baño=(1,.90,.72),gira=.3,rayas=(.02,1.25),cuerpo=1.05)
+    return lampara('mod-05','naranja',luz=250,tono=(1,.90,.68),baño=(1,.90,.72),gira=.16,rayas=(.02,1.25),cuerpo=1.05)
 
 def bano():
     """El baño: azulejo blanco, y cada uno trae su propio reflejo de la lámpara."""

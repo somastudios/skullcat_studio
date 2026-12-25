@@ -51,7 +51,7 @@ def portada():
         bpy.context.view_layer.update(); re=bpy.data.collections.new('Farol '+t)
         for n_ in [o.name for o in O if o.name not in antes and o.name.startswith('HojaLetra')]: re.objects.link(O[n_])
         l=bpy.data.lights.new('Farol','AREA'); l.shape='RECTANGLE'; l.size=4.6 if not AN else 6.4; l.size_y=al*1.5; l.color=(1,0,0); l.energy=FAROL*al*(1 if not AN else 1.9); o=cuelga(bpy.data.objects.new('Farol',l)); o.location=(0 if not AN else -2.50,-.25,z+al*.42); o.rotation_euler=(math.radians(-90),0,0); o.visible_camera=False; o.light_linking.receiver_collection=re; FAROLES.append(o)
-    return dict(lampara='mod-05',color='naranja',gira=.3,rayas=(.02,1.5))
+    return dict(lampara='mod-05',color='naranja',gira=.16,rayas=(.02,1.5))
 def mueve(dx,dy=0,dz=0,*pre):
     for o in [o for o in O if o.parent is None and any(o.name.startswith(p) for p in pre)]: o.matrix_world=Matrix.Translation((dx,dy,dz))@o.matrix_world
 def faro():
@@ -67,7 +67,7 @@ def fondo():
 def volcan():
     H1.volcan(AN); quita('VolcanC','CasaV','Pino9','Pino10','Palito','Bombon','Gato volcan','Pino6',*(('Pino17','Pino24') if AN else ())); return dict(lampara='mod-04',color='naranja',gira=.95,rayas=(.02,2.4),luces=[o for o in O if o.name.startswith('Foquito')],gato=dict(escala=.60,x=-1.62,y=-3.22,pose='sentado',cola=.4,cabeza=-3),cola=(-1.86+DX,-3.22,.22))
 def azotea():
-    H1.azotea(AN); quita('Gato azotea','CasaC1','Prenda7','Palo'); mueve(DX,0,0,'CasaC0'); quita(*[o.name for o in O if o.name.startswith(('Tendedero','Pinza')) and min((o.matrix_world@Vector(v)).y for v in o.bound_box)<-3.0 and max((o.matrix_world@Vector(v)).x for v in o.bound_box)>.5]); return dict(lampara='mod-05',color='blanco',gira=.3,rayas=(.02,1.5),gato=dict(escala=.56,x=-1.86,y=-3.33,z=.60,paso=.18,cola=.1))
+    H1.azotea(AN); quita('Gato azotea','CasaC1','Prenda7','Palo'); mueve(DX,0,0,'CasaC0'); quita(*[o.name for o in O if o.name.startswith(('Tendedero','Pinza')) and min((o.matrix_world@Vector(v)).y for v in o.bound_box)<-3.0 and max((o.matrix_world@Vector(v)).x for v in o.bound_box)>.5]); return dict(lampara='mod-05',color='blanco',gira=.16,rayas=(.02,1.5),gato=dict(escala=.56,x=-1.94,y=-3.33,z=.60,paso=.18,cola=.1))
 def blanca():
     H1.blanca(AN,LX*15.2/(15.2+LY)); quita('Gato blanca','Bolita'); return dict(lampara=None,color='blanco',gato=dict(escala=.60,x=-1.66,y=-3.10,pose='sentado',cola=.15,cabeza=-3),cola=(-1.90+DX,-3.10,.22))
 def pueblo():
