@@ -1,6 +1,6 @@
 /* Lo que la página pide y no se le puede creer: el precio, la forma y el pago se vuelven a calcular aquí. */
 import * as L from '../../../motor/index.js'
-import { reparo } from '../../../src/comun/palabras.js'
+import { NO_EN_LA_REPISA, reparo } from '../../../src/comun/palabras.js'
 import { ajustes, atiende, Aviso, base, lee, NUBE, origen, rpc } from '../_comun/base.ts'
 import { avisa, despues, pesos } from '../_comun/avisos.ts'
 import { cobro } from '../_comun/mercadopago.ts'
@@ -43,7 +43,9 @@ async function pedir(x: any, req: Request) {
     const d = L.descifra(corto(q?.codigo, 1200))
     if (!d) throw new Aviso('Esa lámpara no se pudo calcular, vuelve a abrirla en el taller')
     for (const c of d.colores) if (!hay.has(c)) throw new Aviso(`Ya no tenemos ${L.colorDe(c).nombre.toLowerCase()}, escoge otro color`, 409)
-    return { tipo: 'medida', publica: q.publica === true, diseno_id: UUID.test(q.diseno_id) ? q.diseno_id : null, nombre: limpio(q.nombre, 24), codigo: L.codifica(d), diseno: d, colores: d.colores, cantidad, precio: L.precio(d, A.tarifas).centavos, ...L.partida(d, A.costos) }
+    const feo = d.grabado?.dice && reparo(d.grabado.dice)
+    if (feo && q.publica === true) throw new Aviso(NO_EN_LA_REPISA)
+    return { tipo: 'medida', publica: q.publica === true, diseno_id: UUID.test(q.diseno_id) ? q.diseno_id : null, nombre: limpio(q.nombre, 24), codigo: L.codifica(d), diseno: feo ? { ...d, sin_ensenar: true } : d, colores: d.colores, cantidad, precio: L.precio(d, A.tarifas).centavos, ...L.partida(d, A.costos) }
   })
   const D = x.direccion || {}
   const r = x.regalo ? { para: limpio(x.regalo.para, 40), mensaje: limpio(x.regalo.mensaje, 140) } : null
@@ -125,6 +127,7 @@ async function publicar(x: any, req: Request) {
   L.ponTopes(A.impresora)
   const d = L.descifra(corto(x.codigo, 1200))
   if (!d) throw new Aviso('Esa lámpara no se pudo leer')
+  if (d.grabado?.dice && reparo(d.grabado.dice)) throw new Aviso(NO_EN_LA_REPISA)
   const nombre = limpio(x.nombre, 24)
   return rpc('publica', { p_origen: await origen(req), p: { codigo: L.codifica(d), diseno: d, nombre, autor: limpio(x.autor, 20), dedicatoria: limpio(x.dedicatoria, 140), padre: UUID.test(x.padre) ? x.padre : null} })
 }

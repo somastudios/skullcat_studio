@@ -13,7 +13,13 @@
      cortes:   [0.4, …]              a qué altura cambia cada color (0 a 1)
      mezcla:   false | true          en vez de franjas, un color se va volviendo el otro
      base
+     vuelta                          cómo se reparte el giro: parejo, va y viene o en remolino
+     baila, seLadea                  milímetros que se corre del centro: en S, o toda para un lado
+     zona                            por dónde va la textura
+     grabado                         una palabra o un dibujo en relieve (grabado.js)
    } */
+
+import { grabadoDe, queda, saneaGrabado, sobresale, trazosPuestos } from './grabado.js'
 
 export const TAU = Math.PI * 2
 export const tope = (x, a, b) => Math.min(b, Math.max(a, x))
@@ -39,7 +45,10 @@ export const TOPES = {
   piezasMax: 8,
 }
 
-export const TEXTURAS = ['lisa', 'costilla', 'gajo', 'tejida', 'olas', 'panal', 'rombo']
+export const TEXTURAS = ['lisa', 'costilla', 'gajo', 'tejida', 'olas', 'panal', 'rombo', 'escama', 'bolita', 'espiga'] // el lugar viaja en el código: las nuevas, al final
+export const VUELTAS = ['pareja', 'vaiven', 'remolino']
+export const ZONAS = ['toda', 'abajo', 'medio', 'arriba', 'orillas']
+export const BAILA_MAX = 28
 export const BASES = ['disco', 'cilindro', 'patas', 'bloque', 'cono']
 export const ALTO_BASE = { disco: 5, cilindro: 50, patas: 58, bloque: 50, cono: 100 }
 export const MARCA_MAX = 0.31 // con marca 1, el radio sube y baja 31 %
@@ -224,6 +233,28 @@ function contorno(d, n, h, X, Z) {
   }
 }
 
+/** Lo que mide la vuelta completa a esa altura, con radio 1. */
+export function contornoMide(d, h) {
+  const n = 240
+  const [X, Z] = [new Float64Array(n), new Float64Array(n)]
+  contorno(d, n, h, X, Z)
+  let l = 0
+  for (let i = 0; i < n; i++) l += Math.hypot(X[(i + 1) % n] - X[i], Z[(i + 1) % n] - Z[i])
+  return l
+}
+
+/** Qué parte del giro lleva a esa altura (0 a 1). El vaivén se tuerce hasta la mitad y se regresa; el remolino se guarda lo más para arriba. */
+export const vueltaEn = (tipo, h) => (tipo === 'vaiven' ? Math.sin(Math.PI * h) ** 2 : tipo === 'remolino' ? h ** 2.2 : h)
+/** Cuánto se corre del centro a esa altura, en mm hacia la derecha. El pie siempre queda sobre su base. */
+export const bailaEn = (d, h) => (d.baila ? d.baila * (d.seLadea ? (1 - Math.cos(Math.PI * h)) / 2 : Math.sin(TAU * h) * suave(h / 0.16)) : 0)
+/** Cuánta textura le toca a esa parte de la línea (0 a 1). */
+export function zonaEn(zona, v) {
+  if (zona === 'abajo') return 1 - suave((v - 0.24) / 0.44)
+  if (zona === 'arriba') return suave((v - 0.32) / 0.44)
+  const medio = suave((v - 0.08) / 0.3) * (1 - suave((v - 0.62) / 0.3))
+  return zona === 'medio' ? medio : zona === 'orillas' ? 1 - medio : 1
+}
+
 /** Lo más lejos y lo más cerca que llega el contorno de su centro, con radio 1. */
 export function alcance(d, h = null) {
   const n = 180
@@ -243,8 +274,29 @@ export function alcance(d, h = null) {
 }
 
 // ── La piel ─────────────────────────────────────────────────────────────────────────────────
-/** Cuánto sobresale la textura (0 a 1). `u`: vuelta (0 a 1). `s`: milímetros recorridos por la línea. */
-export function piel(d, u, s, fila = Math.floor(s / 1.6)) {
+/** Lo grabado y las texturas con orillas piden más detalle que unas costillas: cada cuántos milímetros hay que medir la pared. 0: con lo de siempre alcanza. */
+export const detalle = (d) => (grabadoDe(d) ? 0.6 : ['escama', 'bolita', 'espiga'].includes(d.textura) ? 0.8 : 0)
+/** Cuántas caben alrededor de las que se repiten en cuadros, y cuánto mide cada una en una lámpara de radio 65. */
+export const cuantas = (d) => Math.max(3, Math.round(d.densidad / (d.textura === 'espiga' ? 5 : 3)))
+/** Escamas con la punta hacia arriba, como de alcachofa: cada una sale poco a poco y se mete en su orilla sin dejar nada en el aire. */
+function escama(x, y, orilla) {
+  const r = Math.floor(y)
+  const punta = (q) => {
+    const c = x + (q & 1 ? 0.5 : 0)
+    const e = 2 * (c - Math.floor(c)) - 1
+    return q + 1 - 0.82 * (1 - Math.sqrt(1 - 0.97 * e * e))
+  }
+  let antes = punta(r - 1)
+  for (let q = r; q < r + 3; q++) {
+    const t = punta(q)
+    if (y < t) return mezcla(1, 1 - 0.78 * tope(t - y, 0, 1.2) / 1.2, suave((y - antes) / orilla))
+    antes = t
+  }
+  return 0
+}
+/** Cuánto sobresale la textura (0 a 1). `u`: vuelta (0 a 1). `s`: milímetros recorridos por la línea.
+    `fila`: el renglón en que va, si la malla ya los trae de a uno por línea tejida. */
+export function piel(d, u, s, fila = null) {
   const a = d.densidad * u * TAU
   const k = d.densidad / 200 // para que el dibujo quede tan alto como ancho en una lámpara de radio 65
   switch (d.textura) {
@@ -253,16 +305,69 @@ export function piel(d, u, s, fila = Math.floor(s / 1.6)) {
     case 'gajo':
       return Math.abs(Math.sin(a / 2))
     case 'tejida':
-      return 0.5 + 0.5 * Math.cos(a) * (fila % 2 ? -1 : 1)
+      return 0.5 + 0.5 * Math.cos(a) * (fila === null ? Math.cos((s * Math.PI) / 1.6) : fila % 2 ? -1 : 1)
     case 'olas':
       return 0.5 + 0.5 * Math.cos(a + 2.2 * Math.sin(s * 0.16))
     case 'panal':
       return 0.36 + (Math.cos(a / 2) * Math.cos(s * k * 1.73 * 1.55) * 2 + Math.cos(s * k * 3.1)) * 0.213
     case 'rombo':
       return Math.max(Math.abs(Math.sin(a / 4 + s * k * 0.8)), Math.abs(Math.sin(a / 4 - s * k * 0.8)))
+    case 'escama': {
+      const n = cuantas(d)
+      const alto = 240 / n
+      return escama(u * n, s / alto, Math.max(1.6, d.relieve * 1.2) / alto)
+    }
+    case 'bolita': {
+      const n = cuantas(d)
+      const y = (s * n) / 354
+      const r = Math.floor(y)
+      const x = u * n + (r & 1 ? 0.5 : 0)
+      return suave(1 - Math.hypot(x - Math.floor(x) - 0.5, (y - r - 0.5) * 0.866) / 0.42)
+    }
+    case 'espiga': {
+      const n = cuantas(d)
+      const x = u * n
+      const alto = 150 / n
+      return 0.5 + 0.5 * Math.min(1, (0.28 * alto) / Math.max(0.1, d.relieve)) * Math.cos(TAU * (s / alto - 0.8 * Math.abs(2 * (x - Math.floor(x)) - 1)))
+    }
     default:
       return 0
   }
+}
+
+const MOVIDA = 1.7 // milímetros que la pared se puede correr por cada milímetro que sube: más, y la línea queda en el aire
+const cuantaTextura = new WeakMap()
+/** Cuánta textura lleva cada renglón, de 0 a 1: la zona que se escogió, y menos donde iría tan empinada que no se podría imprimir.
+    Pasa con muchas costillas, muy hondas y con mucho giro. Lo usan la malla y el shader, para que se vea como va a salir. */
+export function texturaEn(d, nv) {
+  let guardadas = cuantaTextura.get(d)
+  if (!guardadas) cuantaTextura.set(d, (guardadas = new Map()))
+  if (guardadas.has(nv)) return guardadas.get(nv)
+  const T = new Float64Array(nv + 1).fill(1)
+  if (d.textura !== 'lisa' && d.relieve > 0) {
+    const c = silueta(d, nv)
+    const alto = c.y1 - c.y0 || 1
+    const g = d.giro / 360
+    const tuerce = (j) => g * vueltaEn(d.vuelta, (c.y[j] - c.y0) / alto)
+    const f = new Float64Array(nv + 1)
+    for (let j = 0; j <= nv; j++) {
+      const [a, b] = [Math.max(0, j - 1), Math.min(nv, j + 1)]
+      const du = ((tuerce(b) - tuerce(a)) / (c.s[b] - c.s[a] || 1)) * 0.4
+      let mueve = 0
+      for (let q = 0; q < 24; q++) {
+        const u = ((q / 24) * 5) / d.densidad
+        mueve = Math.max(mueve, Math.abs(piel(d, u + du, c.s[j] + 0.4) - piel(d, u, c.s[j])))
+      }
+      f[j] = Math.min(1, MOVIDA / Math.max(1e-6, (mueve / 0.4) * d.relieve))
+    }
+    for (let j = 0; j <= nv; j++) {
+      let [s, n] = [0, 0]
+      for (let q = Math.max(0, j - 4); q <= Math.min(nv, j + 4); q++) (s += Math.min(f[q], f[j])), n++
+      T[j] = (s / n) * zonaEn(d.zona, c.s[j] / c.largo)
+    }
+  }
+  guardadas.set(nv, T)
+  return T
 }
 
 /** Qué tanto va parada la pared, de 0 (acostada) a 1. `nr` es lo que su normal mira hacia afuera. Parada, dos paredes miden siempre lo mismo
@@ -282,11 +387,17 @@ export function superficie(d, { nu = 168, nv = 160, relieve = false, cierra = fa
   const Z = new Float64Array(nu)
   const g = (d.giro * Math.PI) / 180
   const piel_ = relieve && d.textura !== 'lisa' && d.relieve > 0
+  const G = relieve ? grabadoDe(d) : null
+  const T = piel_ ? texturaEn(d, nv) : null
+  const tejido = c.largo / nv > 1.3 // un renglón de la malla por cada línea tejida
   for (let j = j0; j <= j1; j++) {
     const h = (c.y[j] - c.y0) / alto
     contorno(d, nu, h, X, Z)
-    const co = Math.cos(g * h)
-    const se = Math.sin(g * h)
+    const tuerce = g * vueltaEn(d.vuelta, h)
+    const co = Math.cos(tuerce)
+    const se = Math.sin(tuerce)
+    const corre = bailaEn(d, h)
+    const toca = piel_ ? d.relieve * T[j] : 0
     const parada = suave((Math.abs(c.nr[j]) - 0.18) / 0.35) // donde la pared va acostada, la piel se alisa
     const par = loParada(c.nr[j])
     const mete = hunde * (par + (1 - par) * (plano ? 1 / Math.max(0.3, Math.abs(c.nr[j])) : Math.abs(c.nr[j])))
@@ -294,7 +405,7 @@ export function superficie(d, { nu = 168, nv = 160, relieve = false, cierra = fa
       const q = i % nu
       let x = c.r[j] * X[q]
       let z = c.r[j] * Z[q]
-      if (piel_ || hunde) {
+      if (piel_ || hunde || G) {
         const a = (q + 1) % nu
         const b = (q + nu - 1) % nu
         let nx = Z[a] - Z[b]
@@ -304,12 +415,17 @@ export function superficie(d, { nu = 168, nv = 160, relieve = false, cierra = fa
         nz /= l
         const lado = Math.sign(c.nr[j] || 1)
         // `plano` mide el grueso acostado en vez de derecho a la pared: así las orillas asientan parejo
-        const fuera = ((piel_ ? piel(d, q / nu, c.s[j], j) * d.relieve * parada : 0) - mete) * lado
+        let sale = toca ? piel(d, q / nu, c.s[j], tejido ? j : null) * toca : 0
+        if (G) {
+          const l = G.lejos(q / nu - 0.25 - tuerce / TAU, c.s[j])
+          sale = sale * queda(G, l) + G.sale * sobresale(G, l)
+        }
+        const fuera = (sale * parada - mete) * lado
         x += nx * fuera
         z += nz * fuera
       }
       const k = ((j - j0) * f + i) * 3
-      pos[k] = x * co + z * se
+      pos[k] = x * co + z * se + corre
       pos[k + 1] = c.y[j] - c.y0 - (plano ? 0 : hunde * (1 - par) * c.ny[j])
       pos[k + 2] = z * co - x * se
     }
@@ -387,6 +503,11 @@ export function sanea(x = {}, T = TOPES) {
     base: BASES.includes(x.base) ? x.base : 'cilindro',
   }
   if (d.lados < 3) d.lados = 0
+  d.vuelta = VUELTAS.includes(x.vuelta) ? x.vuelta : 'pareja'
+  d.baila = Math.round(tope(numero(x.baila, 0), -BAILA_MAX, BAILA_MAX)) + 0
+  d.seLadea = !!d.baila && !!x.seLadea
+  d.zona = ZONAS.includes(x.zona) ? x.zona : 'toda'
+  d.grabado = saneaGrabado(x.grabado)
   // el dibujo da la vuelta completa: hay texturas que se repiten cada dos o cada cuatro líneas
   if (d.textura === 'panal') d.densidad = Math.max(8, paso(d.densidad, 2))
   if (d.textura === 'rombo') d.densidad = Math.max(8, paso(d.densidad, 2))
@@ -413,13 +534,15 @@ export function sanea(x = {}, T = TOPES) {
     ancho = Math.max(ancho, r)
   }
   // Si no cabe en la cama o quedó chiquita, crece o se encoge entera: la proporción es de quien la dibujó.
-  const lejos = alcance(d).max * ancho + d.relieve
+  const lejos = alcance(d).max * ancho + d.relieve + Math.abs(d.baila)
   let k = 1
   const alto = Math.max(1, y1 - y0)
   // (con medio milímetro de gracia: lo que ya quedó a la medida no se vuelve a escalar)
   if (alto < T.altoMin - 0.5) k = T.altoMin / alto
   if (alto * k > T.altoMax + 0.5) k = T.altoMax / alto
-  if (lejos * k > T.radioMax + 0.8) k = T.radioMax / lejos
+  const baila = Math.abs(d.baila)
+  if (baila && (lejos - baila) * k + baila > T.radioMax + 0.8) k = (T.radioMax - baila) / (lejos - baila) // lo que baila no se encoge con ella
+  else if (!baila && lejos * k > T.radioMax + 0.8) k = T.radioMax / lejos
   const medio = (v) => Math.round(v * 2) / 2
   d.linea = L.map(([r, y, e]) => [Math.max(0.5, medio(r * k)), medio((y - y0) * k), e])
   // dos puntos seguidos en el mismo lugar no dicen nada
@@ -457,7 +580,11 @@ export const conAlto = (d, alto) => {
 export function medidas(d) {
   const { pos } = superficie(d, { nu: 72, nv: 80 })
   let ancho = 0
-  for (let i = 0; i < pos.length; i += 3) ancho = Math.max(ancho, Math.hypot(pos[i], pos[i + 2]))
+  if (d.baila) { // ya no es pareja de los dos lados: se mide de orilla a orilla
+    let [a, b] = [Infinity, -Infinity]
+    for (let i = 0; i < pos.length; i += 3) (a = Math.min(a, pos[i])), (b = Math.max(b, pos[i])), (ancho = Math.max(ancho, Math.abs(pos[i + 2])))
+    ancho = Math.max(ancho, (b - a) / 2)
+  } else for (let i = 0; i < pos.length; i += 3) ancho = Math.max(ancho, Math.hypot(pos[i], pos[i + 2]))
   const pantalla = altoDe(d)
   return { ancho: 2 * Math.max(ancho + d.relieve, radioBase(d)), alto: pantalla + ALTO_BASE[d.base], pantalla }
 }
@@ -505,6 +632,27 @@ export function dibujo(d, { meridianos = 26, inclina = 0.16, nv = 84 } = {}) {
     }
     if (medio) p.sort((a, b) => a[0] - b[0])
     return p.map(([x, y]) => [x, y])
+  }
+  // lo grabado, hasta donde se alcanza a ver
+  if (d.grabado) {
+    const grueso = 2 * (grabadoDe(d)?.medio || 0)
+    for (const t of trazosPuestos(d)) {
+      let trozo = []
+      const cierra = () => {
+        if (trozo.length > 1) lineas.push({ tipo: 'grabado', ancho: grueso, pts: trozo })
+        trozo = []
+      }
+      for (const [u, s] of t) {
+        const j = tope((s / c.largo) * nv, 0, nv - 1e-6)
+        const [i0, j0] = [Math.floor(u * nu), Math.floor(j)]
+        const [a, b] = [u * nu - i0, j - j0]
+        const [p, q, r, w] = [pt(i0, j0), pt(i0 + 1, j0), pt(i0, j0 + 1), pt(i0 + 1, j0 + 1)]
+        const v = [0, 1, 2].map((e) => mezcla(mezcla(p[e], q[e], a), mezcla(r[e], w[e], a), b))
+        if (v[2] > 0.5) trozo.push([v[0], v[1]])
+        else cierra()
+      }
+      cierra()
+    }
   }
   lineas.push({ tipo: 'orilla', pts: aro(nv, false) }, { tipo: 'orilla', pts: aro(0, true) })
   return lineas

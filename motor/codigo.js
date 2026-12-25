@@ -1,7 +1,9 @@
 /* El código de una lámpara
    Cabe en una etiqueta, en un mensaje o en una liga. SK1 es el de antes (16 radios) y se sigue leyendo;
-   SK2 guarda la línea completa, la planta y hasta cuatro colores, y mide lo que necesite. */
-import { BASES, COLORES, TEXTURAS, desdeVieja, sanea } from './lampara.js'
+   SK2 guarda la línea completa, la planta y hasta cuatro colores, y mide lo que necesite. Lo que llegó después (el grabado, el baile,
+   las zonas) va al final y solo si lo lleva: así las lámparas de siempre conservan su mismo código. */
+import { SIGNOS } from './grabado.js'
+import { BASES, COLORES, TEXTURAS, VUELTAS, ZONAS, desdeVieja, sanea } from './lampara.js'
 
 const LETRAS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ' // sin I, L, O ni U: nadie las confunde al dictarlas
 
@@ -57,9 +59,48 @@ export function codifica(d) {
   for (const c of d.colores) pon(COLORES.findIndex((k) => k.id === c), 5)
   for (const c of d.cortes) pon(c * 100, 7)
   if (d.colores.length > 1) pon(d.mezcla ? 1 : 0, 1)
+  loDeMas(d, pon)
   while (bits.length % 5) bits.push(0)
   pon(suma(bits), 15)
   return 'SK2-' + aTexto(bits).match(/.{1,6}/g).join('-')
+}
+
+function loDeMas(d, pon) {
+  const g = d.grabado
+  if (d.vuelta === 'pareja' && !d.baila && d.zona === 'toda' && !g) return
+  pon(1, 3) // si un día cabe más, este número lo dice
+  pon(VUELTAS.indexOf(d.vuelta), 2)
+  pon(d.baila + 32, 6)
+  pon(d.seLadea ? 1 : 0, 1)
+  pon(ZONAS.indexOf(d.zona), 3)
+  pon(!g ? 0 : g.dice ? 1 : 2, 2)
+  if (!g) return
+  pon(g.alto, 7)
+  pon(g.donde * 63, 6)
+  pon(g.veces - 1, 4)
+  pon(g.filas - 1, 3)
+  if (g.dice) {
+    const S = [...g.dice]
+    pon(S.length - 1, 5)
+    for (const s of S) pon(SIGNOS.indexOf(s), 6)
+  } else {
+    pon(g.trazos.length - 1, 3)
+    for (const t of g.trazos) {
+      pon(t.length - 1, 6)
+      for (const [x, y] of t) (pon(x, 7), pon(y, 6))
+    }
+  }
+}
+function leeLoDeMas(n) {
+  if (n(3) !== 1) return null
+  const r = { vuelta: VUELTAS[n(2)], baila: n(6) - 32, seLadea: !!n(1), zona: ZONAS[n(3)] }
+  const que = n(2)
+  if (!r.vuelta || !r.zona || que > 2) return null
+  if (!que) return r
+  const g = { alto: n(7), donde: n(6) / 63, veces: n(4) + 1, filas: n(3) + 1 }
+  if (que === 1) g.dice = Array.from({ length: n(5) + 1 }, () => SIGNOS[n(6)] ?? '').join('')
+  else g.trazos = Array.from({ length: n(3) + 1 }, () => Array.from({ length: n(6) + 1 }, () => [n(7), n(6)]))
+  return { ...r, grabado: g }
 }
 
 /** Regresa el diseño, o null si no es de una lámpara o le falta un pedazo. */
@@ -97,6 +138,11 @@ function lee2(bits) {
   d.colores = Array.from({ length: c }, () => COLORES[n(5)]?.id)
   d.cortes = Array.from({ length: c - 1 }, () => n(7) / 100)
   d.mezcla = c > 1 && !!n(1)
+  if (quedan() > 4) {
+    const mas = leeLoDeMas(n)
+    if (!mas) return null
+    Object.assign(d, mas)
+  }
   if (quedan() < 0 || quedan() > 4 || !d.textura || !d.base || d.colores.includes(undefined) || d.linea.length < 2) return null
   return sanea(d)
 }

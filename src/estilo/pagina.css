@@ -233,6 +233,16 @@ input[type='range']:active::-webkit-slider-thumb { transform: scale(1.16); }
 .opciones { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .opciones button { flex: 0 1 auto; min-height: 44px; padding: 4px 12px; border: 2px solid var(--tinta); border-radius: 12px 15px 11px 16px / 15px 11px 16px 12px; background: none; font-weight: 700; }
 .opciones button[aria-checked='true'] { background: var(--tinta); color: var(--crema); }
+/* lo que se le graba: la palabra con sus dibujitos, o el papelito para dibujar */
+#graba-dice { min-height: 1.35em; margin: 8px 0 10px; font-size: 17px; line-height: 1.35; }
+#p-grabado .nombre input { text-transform: uppercase; font: 700 27px/1 Texto, sans-serif; letter-spacing: 0.04em; }
+#p-grabado .nombre input::placeholder { font-weight: 400; }
+.dibujitos { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 0 -8px; }
+.dibujitos button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; }
+.dibujitos svg { height: 26px; fill: none; stroke: var(--sello-hondo); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#garabato { display: block; width: 100%; height: clamp(120px, 20svh, 170px); border: 2px dashed var(--tinta); border-radius: 14px 17px 13px 18px / 17px 13px 18px 14px; background: rgb(255 248 226 / 0.55); cursor: crosshair; touch-action: none; }
+#graba-dibujo .fila { gap: 0 20px; }
+#graba-dibujo .liga:disabled { opacity: 0.45; }
 .miniaturas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .miniaturas button { padding: 4px 0 2px; border: 2px solid transparent; border-radius: 12px; background: none; font-size: 15px; font-weight: 700; line-height: 1; }
 .miniaturas button[aria-pressed='true'] { border-color: var(--tinta); }

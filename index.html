@@ -134,6 +134,7 @@
         <button role="tab" id="l-linea" aria-controls="p-linea" aria-selected="true">Línea</button>
         <button role="tab" id="l-arriba" aria-controls="p-arriba" aria-selected="false" tabindex="-1">Forma</button>
         <button role="tab" id="l-textura" aria-controls="p-textura" aria-selected="false" tabindex="-1">Textura</button>
+        <button role="tab" id="l-grabado" aria-controls="p-grabado" aria-selected="false" tabindex="-1">Grabado</button>
         <button role="tab" id="l-color" aria-controls="p-color" aria-selected="false" tabindex="-1">Color</button>
         <button role="tab" id="l-alto" aria-controls="p-alto" aria-selected="false" tabindex="-1">Tamaño</button>
       </div>
@@ -150,11 +151,27 @@
         <div data-si="lados"><label for="lados">Lados <output id="o-lados"></output></label><input type="range" id="lados" min="2" max="12" step="1"></div>
         <div data-si="marca"><label for="marca">Qué tanto se marcan <output id="o-marca"></output></label><input type="range" id="marca" min="0" max="100" step="1"></div>
         <label for="giro">Giro <output id="o-giro"></output></label><input type="range" id="giro" min="-180" max="180" step="6">
+        <div class="opciones" data-si="giro" id="vueltas" role="radiogroup" aria-label="Cómo gira"></div>
+        <label for="baila">Baile <output id="o-baila"></output></label><input type="range" id="baila" min="-28" max="28" step="2">
+        <div class="opciones" data-si="baila" id="bailes" role="radiogroup" aria-label="Cómo baila"><button type="button" role="radio" data-baile="s">En S</button><button type="button" role="radio" data-baile="lado">De lado</button></div>
       </div>
       <div role="tabpanel" id="p-textura" aria-labelledby="l-textura" hidden>
         <div class="opciones" id="texturas" role="radiogroup" aria-label="Textura"></div>
-        <label for="densidad">Líneas <output id="o-densidad"></output></label><input type="range" id="densidad" min="12" max="120" step="2">
+        <label for="densidad"><span id="que-densidad">Líneas</span> <output id="o-densidad"></output></label><input type="range" id="densidad" min="12" max="120" step="2">
         <label for="relieve">Relieve <output id="o-relieve"></output></label><input type="range" id="relieve" min="3" max="30" step="1">
+        <div data-si="zona"><p class="etiqueta">Por dónde va</p><div class="opciones" id="zonas" role="radiogroup" aria-label="Por dónde va la textura"></div></div>
+      </div>
+      <div role="tabpanel" id="p-grabado" aria-labelledby="l-grabado" hidden>
+        <div class="opciones" id="graba" role="radiogroup" aria-label="Qué le grabas"><button type="button" role="radio" data-graba="nada" aria-checked="true">Nada</button><button type="button" role="radio" data-graba="palabra" aria-checked="false" tabindex="-1">Una palabra</button><button type="button" role="radio" data-graba="dibujo" aria-checked="false" tabindex="-1">Un dibujo mío</button></div>
+        <div id="graba-palabra" hidden><label class="nombre" for="grabado"><span>Lo que dice</span><input id="grabado" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="RENA"></label><div class="dibujitos" id="dibujitos" role="group" aria-label="Agregar un dibujito"></div></div>
+        <div id="graba-dibujo" hidden><canvas id="garabato" role="img" aria-label="Papelito para dibujar con el dedo lo que se va a grabar"></canvas><div class="fila"><button class="liga" type="button" id="garabato-quita" disabled>Quitar el último trazo</button><button class="liga" type="button" id="garabato-limpia" disabled>Empezar otra vez</button></div></div>
+        <p id="graba-dice" role="status"></p>
+        <div id="graba-como" hidden>
+          <label for="g-alto">Tamaño <output id="o-g-alto"></output></label><input type="range" id="g-alto" min="12" max="64" step="1">
+          <label for="g-donde">Altura <output id="o-g-donde"></output></label><input type="range" id="g-donde" min="8" max="92" step="1">
+          <label for="g-veces">Cuántas veces <output id="o-g-veces"></output></label><input type="range" id="g-veces" min="1" max="12" step="1">
+          <label for="g-filas">Renglones <output id="o-g-filas"></output></label><input type="range" id="g-filas" min="1" max="6" step="1">
+        </div>
       </div>
       <div role="tabpanel" id="p-color" aria-labelledby="l-color" hidden>
         <div class="franjas" id="franjas" role="group" aria-label="Colores de tu lámpara, de abajo hacia arriba"></div>

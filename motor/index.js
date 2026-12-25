@@ -1,5 +1,6 @@
 /* El motor completo. Sin librerías y sin página: igual en el navegador, en Node y en el servidor. */
 export * from './lampara.js'
+export * from './grabado.js'
 export * from './trazo.js'
 export * from './codigo.js'
 export * from './plan.js'

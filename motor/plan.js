@@ -6,7 +6,7 @@
      4. soporte por dentro, donde no se nota
      5. contrapeso en la base si se ladea
    Nada de eso le quita un milímetro al dibujo. */
-import { ALTO_BASE, TAU, TOPES, alcance, cambiosDeColor, cuelloDe, elMayor, franjas, hoyoDe, loParada, radioBase, sanea, superficie, tope } from './lampara.js'
+import { ALTO_BASE, TAU, TOPES, alcance, cambiosDeColor, cuelloDe, elMayor, franjas, hoyoDe, loParada, radioBase, sanea, superficie, tope, texturaEn } from './lampara.js'
 
 /** Focos con los que se puede armar, del preferido al que cabe en cualquier lado. Editables en Ajustes. */
 export const FOCOS = [
@@ -191,7 +191,9 @@ function acomodaFoco(A, d, T, focos, uniones = []) {
 /** Cuánto alarga el camino cada textura: entre más hondos y más juntos los dientes, más. Se midió con los archivos que escribe gcode.js,
     que gastan y tardan lo mismo que los del laminador de Elegoo. `m` es qué tan empinada va la onda en ese radio. */
 const ALARGA = { lisa: 0, costilla: 0.42, gajo: 0.42, olas: 0.4, tejida: 0.2, rombo: 0.11, panal: 0.05 }
-const camino = (d, r) => Math.sqrt(1 + (ALARGA[d.textura] ?? 0.4) * ((d.relieve * d.densidad) / 2 / Math.max(12, r)) ** 2)
+/** Estas se repiten en cuadros, no en dientes: lo que alargan depende solo de qué tanto salen. */
+const ALARGA_CUADROS = { escama: 0.03, bolita: 0.009, espiga: 0.024 }
+const camino = (d, r) => d.textura in ALARGA_CUADROS ? 1 + ALARGA_CUADROS[d.textura] * d.relieve : Math.sqrt(1 + (ALARGA[d.textura] ?? 0.4) * ((d.relieve * d.densidad) / 2 / Math.max(12, r)) ** 2)
 
 /** Lo que pesa y tarda la base: su techo (seis capas macizas y lo demás al 15 %) y su pared de cinco líneas. Las patas son macizas y tan
     delgadas que cada capa tiene que esperar a enfriarse. */
@@ -242,6 +244,7 @@ export function planea(d, T = TOPES, focos = FOCOS) {
   const lleno = florero ? 0.885 : 0.95
   const avisos = []
 
+  const toca = texturaEn(d, NV)
   const piezas = partes.map(({ a, b, m }) => {
     let y0 = Infinity
     let y1 = -Infinity
@@ -262,7 +265,7 @@ export function planea(d, T = TOPES, focos = FOCOS) {
       const ds = Math.hypot(c.r[j + 1] - c.r[j], c.y[j + 1] - c.y[j])
       const par = florero ? 1 : loParada(c.nr[j])
       const area = vuelta[j] * (par * (zb - za) + (1 - par) * ds)
-      const textura = camino(d, c.r[j])
+      const textura = 1 + (camino(d, c.r[j]) - 1) * toca[j] ** 2
       volumen += area * pared * textura * lleno
       if (!dificil[j]) peor = Math.max(peor, vuelo[j])
       const pide = dificil[j] ? 0.12 : (T.linea * T.encima) / Math.max(0.01, vuelo[j])
@@ -394,7 +397,7 @@ export function resuelve(x, T = TOPES, focos = FOCOS) {
 export function precio(d, tarifas = TARIFAS) {
   const alto = Math.max(...d.linea.map((p) => p[1]))
   const t = tarifas.tamanos.find((x) => alto <= x.hasta) || tarifas.tamanos[tarifas.tamanos.length - 1]
-  const extra = (new Set(d.colores).size - 1) * (tarifas.colorExtra || 0)
+  const extra = (new Set(d.colores).size - 1) * (tarifas.colorExtra || 0) + (d.grabado ? tarifas.grabado || 0 : 0)
   return { centavos: t.centavos + extra, tamano: t.id, nombre: t.nombre, extra }
 }
 

@@ -512,4 +512,15 @@ export function inventa(semilla, resto = {}, T = TOPES) {
     ...resto,
   }, T)
 }
+/** A una inventada a veces le toca algo más: otra textura, un giro que va y viene, o que baile. */
+export function sazona(d, semilla) {
+  const r = azar(semilla ^ 0x51ab0c7)
+  const escoge = (l) => l[Math.floor(r() * l.length)]
+  const x = {}
+  if (r() < 0.36) Object.assign(x, escoge([{ textura: 'escama', densidad: 60, relieve: 1.8 }, { textura: 'bolita', densidad: 72, relieve: 2.1 }, { textura: 'espiga', densidad: 70, relieve: 1.5 }]))
+  if (r() < 0.24) x.zona = escoge(['abajo', 'arriba', 'medio', 'orillas'])
+  if (d.giro && r() < 0.5) x.vuelta = escoge(['vaiven', 'vaiven', 'remolino'])
+  if (r() < 0.2) Object.assign(x, { baila: (r() < 0.5 ? -1 : 1) * Math.round(8 + r() * 12), seLadea: r() < 0.35 })
+  return sanea({ ...d, ...x })
+}
 const COLORES_ID = ['purpura', 'rosa', 'gris', 'azul', 'naranja', 'blanco']

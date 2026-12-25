@@ -42,6 +42,7 @@ export function PreciosMedida() {
         )
       })}</div>
       <Campo disabled={!dueno} etiqueta="Cada color de más" unidad="$" inputMode="decimal" valor={String((t.colorExtra || 0) / 100)} onListo={(v) => pon({ colorExtra: centavos(v), ejemplo: false })} ayuda="El primero va incluido." />
+      <Campo disabled={!dueno} etiqueta="Grabarle algo" unidad="$" inputMode="decimal" valor={String((t.grabado || 0) / 100)} onListo={(v) => pon({ grabado: centavos(v), ejemplo: false })} ayuda="Una palabra o un dibujo en relieve. En cero va incluido." />
       <p className="chico">Lo que te deja sale de <a href="#/ajustes/costos">lo que te cuesta hacer una</a>. La gente no lo ve.</p>
     </>
   )

@@ -1,6 +1,6 @@
 /* Las formas: cada lámpara se calcula una vez y vive en la tarjeta de video como dos imágenes (posición y
    normal). Cambiar de una a otra ya no mueve ni un vértice desde JavaScript. 1 unidad = 100 mm. */
-import { ClampToEdgeWrapping, Color, DataTexture, FloatType, LinearFilter, NearestFilter, RGBAFormat, SRGBColorSpace, UnsignedByteType } from 'three'
+import { ClampToEdgeWrapping, Color, DataTexture, FloatType, LinearFilter, NearestFilter, RGBAFormat, RedFormat, SRGBColorSpace, UnsignedByteType } from 'three'
 import * as L from '../../motor/index.js'
 
 export const COLUMNAS = 128
@@ -86,6 +86,32 @@ function tintes(d) {
 
 const TIPO = Object.fromEntries(L.TEXTURAS.map((t, i) => [t, i]))
 
+// ── Lo grabado: su mapa de distancias, de menos seis a seis milímetros ──
+const enUno = (W, H, datos) => {
+  const t = new DataTexture(datos, W, H, RedFormat, UnsignedByteType)
+  t.minFilter = t.magFilter = LinearFilter
+  t.wrapS = t.wrapT = ClampToEdgeWrapping
+  t.unpackAlignment = 1
+  t.needsUpdate = true
+  return t
+}
+export const SIN_GRABAR = { mapa: enUno(1, 1, new Uint8Array([255])), uno: [0, 1, 0, 1], dos: [1, 1, 1, 0] }
+const mapas = new Map()
+function grabadoDe(d) {
+  const G = L.grabadoDe(d)
+  if (!G) return SIN_GRABAR
+  let mapa = mapas.get(G.clave)
+  if (!mapa) {
+    mapas.set(G.clave, (mapa = enUno(G.W, G.H, Uint8Array.from(G.datos, (l) => Math.round(((Math.max(-6, Math.min(6, l)) + 6) / 12) * 255)))))
+    if (mapas.size > 24) { // al escribir se hace uno por letra: los de hace rato dejan su lugar
+      const [k, viejo] = mapas.entries().next().value
+      viejo.dispose()
+      mapas.delete(k)
+    }
+  }
+  return { mapa, uno: [G.veces, G.vuelta, G.centro, G.filas], dos: [G.W * L.PIXEL, G.H * L.PIXEL, G.paso, G.sale] }
+}
+
 /** Los datos de la lámpara que no son malla: base, foco, piel y la luz que sale por cada quinta parte. */
 function resumen(d, P, c, plan) {
   const alto = (c.y1 - c.y0) * mm
@@ -136,6 +162,8 @@ function resumen(d, P, c, plan) {
     pie: L.radioBase(d) * mm,
     foco: { id: foco.id, sube: foco.sube * mm, y0: Math.max(0.05, medio - largo), y1: medio + largo * 0.7, radio: foco.radio * mm, largo: foco.largo * mm },
     tex: [d.densidad, c.largo, d.relieve * (d.textura === 'lisa' ? 0 : 1), TIPO[d.textura]],
+    mas: [d.giro / 360, L.VUELTAS.indexOf(d.vuelta)],
+    grabado: grabadoDe(d),
     sombra: [d.densidad, d.planta ? 2 : d.lados || 0, d.lados || d.planta ? d.marca : 0],
     emite,
     cortes: plan ? plan.uniones.map((u) => u.en) : [],
@@ -167,6 +195,8 @@ export function formaDe(d, rapido = false) {
     P[k + 3] = pos[q + 1] / alto
   }
   const N = normales(P)
+  const T = L.texturaEn(d, RENGLONES - 1) // cuánta textura lleva cada renglón: viaja en el lugar que sobraba de la normal
+  for (let k = 0; k < N.length; k += 4) N[k + 3] = T[Math.floor(k / 4 / COLUMNAS)]
   const plan = rapido ? null : L.planea(d)
   const f = { d, P, N, rapido, pos: textura(P), nor: textura(N), tin: tintes(d), ...resumen(d, P, c, plan) }
   formas.set(d, f)

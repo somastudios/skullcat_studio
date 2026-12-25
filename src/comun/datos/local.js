@@ -2,7 +2,7 @@
    Sirve para enseñarlo: pides una lámpara en la página y te cae en el panel, con las mismas reglas que la base.
    Los clientes y pedidos que trae son inventados y así se dicen. Nada sale de aquí. */
 import { LLAVE_EJEMPLO } from '../config.js'
-import { reparo } from '../palabras.js'
+import { NO_EN_LA_REPISA, reparo } from '../palabras.js'
 import * as L from '../../../motor/index.js'
 import { AJUSTES, COBROS, DEL_ESTUDIO } from './de-fabrica.js'
 import { ABIERTOS, inicioSemana, pagado, piezasDe, puede } from '../reglas.js'
@@ -81,6 +81,7 @@ function creaPedido(x, { cuando = ahora() } = {}) {
       return hazPartida({ tipo: 'modelo', modelo_id: m.id, nombre: m.nombre, codigo: d ? L.codifica(d) : null, diseno: d, colores: [color], cantidad: q.cantidad, precio_centavos: m.centavos, de_existencia: estante }, k, estante, cuando)
     }
     const d = L.descifra(q.codigo) || no('Esa lámpara no se pudo calcular')
+    if (q.publica === true && feo(q.codigo)) no(NO_EN_LA_REPISA)
     return hazPartida({ tipo: 'medida', publica: q.publica === true, modelo_id: null, diseno_id: q.diseno_id || null, nombre: (q.nombre || '').trim().slice(0, 24) || 'Sin nombre', codigo: q.codigo, diseno: d, colores: d.colores, cantidad: q.cantidad, precio_centavos: L.precio(d, B.ajustes.tarifas).centavos, de_existencia: false }, calcula(d), false, cuando)
   })
   const sub = partidas.reduce((s, q) => s + q.precio_centavos * q.cantidad, 0)
@@ -191,6 +192,7 @@ export const pagina = {
     for (const t of [x.nombre, x.autor, x.dedicatoria]) if (reparo(t)) no(reparo(t))
     abre()
     if (!L.descifra(x.codigo)) no('Esa lámpara no se pudo leer')
+    if (feo(x.codigo)) no(NO_EN_LA_REPISA)
     const d = nuevoDiseno(x)
     B.disenos.push(d)
     guarda()
@@ -213,6 +215,7 @@ export const pagina = {
     const p = B.pedidos.find((q) => q.token === token)
     const q = p?.partidas.find((x) => x.id === partida && x.tipo === 'medida') || no('Esa lámpara no es de este pedido')
     if (esDeOtro(q)) no('Esa lámpara la dibujó otra persona')
+    if (si && feo(q.codigo)) no(NO_EN_LA_REPISA)
     q.publica = si
     const suyas = B.disenos.filter((x) => x.codigo === q.codigo && !x.del_estudio && (x.partida_id === q.id || (llave && x.llave === llave)))
     if (si) {
@@ -307,6 +310,7 @@ const pieza = (i) => {
   const z = B.sueltas.find((k) => k.id === i) || no('Esa pieza no existe')
   return { p: null, q: { piezas: B.sueltas }, z } // no es de ningún pedido
 }
+const feo = (codigo) => reparo(L.descifra(codigo)?.grabado?.dice || '')
 /** ¿Hay algo en la cama? */
 const hayUna = () => B.sueltas.some((z) => z.estado === 'imprimiendo') || B.pedidos.some((p) => piezasDe(p).some((z) => z.estado === 'imprimiendo'))
 const regresa = (p) => p.partidas.forEach((q) => {

@@ -70,8 +70,8 @@ export function trazaDibujo(c, d, x, piso, alto, { fina = 0.8, gruesa = 2.6, mer
   c.fill()
   c.strokeStyle = color
   for (const l of lineas) {
-    c.lineWidth = (l.tipo === 'orilla' ? gruesa : fina) * Math.max(0.6, k)
-    c.globalAlpha = l.tipo === 'orilla' ? 1 : 0.7
+    c.lineWidth = l.tipo === 'grabado' ? Math.max(fina * 1.6, l.ancho * k * 0.62) : (l.tipo === 'orilla' ? gruesa : fina) * Math.max(0.6, k)
+    c.globalAlpha = l.tipo === 'orilla' ? 1 : l.tipo === 'grabado' ? 0.92 : 0.7
     c.beginPath()
     l.pts.forEach(([a, b], i) => (i ? c.lineTo(X(a), Y(b)) : c.moveTo(X(a), Y(b))))
     c.stroke()

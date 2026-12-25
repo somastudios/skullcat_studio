@@ -7,7 +7,7 @@ import {
 } from 'three'
 import * as L from '../../motor/index.js'
 import * as G from './glsl.js'
-import { BANDA, COLUMNAS, RENGLONES, formaDe, formaEntre, mm, suelta } from './formas.js'
+import { BANDA, COLUMNAS, RENGLONES, SIN_GRABAR, formaDe, formaEntre, mm, suelta } from './formas.js'
 import { hazCompas } from './compas.js'
 import { hazPolilla } from './polilla.js'
 import { CAMARA } from '../cuaderno/camara.js'
@@ -123,7 +123,8 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     uFormaA: { value: null }, uFormaB: { value: null },
     uNormalA: { value: null }, uNormalB: { value: null },
     uTintesA: { value: null }, uTintesB: { value: null },
-    uTexA: { value: v4(90, 200, 1, 1) }, uTexB: { value: v4(90, 200, 1, 1) },
+    uTexA: { value: v4(90, 200, 1, 1) }, uTexB: { value: v4(90, 200, 1, 1) }, uMasA: { value: new Vector2() }, uMasB: { value: new Vector2() },
+    uGrabA: { value: SIN_GRABAR.mapa }, uGrabB: { value: SIN_GRABAR.mapa }, uGrabA1: { value: v4(0, 1, 0, 1) }, uGrabA2: { value: v4(1, 1, 1, 0) }, uGrabB1: { value: v4(0, 1, 0, 1) }, uGrabB2: { value: v4(1, 1, 1, 0) },
     uPaso: { value: 1 }, uImpreso: { value: 1 }, uAbre: { value: 0 }, uSube: { value: 0.5 }, uFino: { value: 0 },
     uCortes: { value: [2, 2, 2, 2, 2, 2, 2] },
     uAltoAB: { value: new Vector2(1, 1) },
@@ -457,6 +458,13 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     PU.uTintesB.value = b.tin
     PU.uTexA.value.set(...a.tex)
     PU.uTexB.value.set(...b.tex)
+    PU.uMasA.value.set(...a.mas)
+    PU.uMasB.value.set(...b.mas)
+    for (const [k, f] of [['A', a.grabado], ['B', b.grabado]]) {
+      PU['uGrab' + k].value = f.mapa
+      PU[`uGrab${k}1`].value.set(...f.uno)
+      PU[`uGrab${k}2`].value.set(...f.dos)
+    }
   }
 
   /** Cambia de lámpara. `ms: 0` la pone de golpe; `rapido` no calcula el foco (para arrastrar un control). */

@@ -106,7 +106,7 @@ function aDiseno(linea) {
   const media = linea.reduce((s, p) => s + (p.v || 0), 0) / linea.length
   const color = ['naranja', 'rosa', 'azul', 'purpura', 'blanco', 'gris'][vuelta++ % 6]
   const piel = media > 1.15 ? { textura: 'costilla', densidad: 84 } : media < 0.28 ? { textura: 'gajo', densidad: 44, relieve: 2 } : {}
-  return L.resuelve(L.desdeLinea(mm, { ...PIEL, colores: [color], lados: 0, giro: 0, ...piel }))
+  return L.resuelve(L.desdeLinea(mm, { ...PIEL, colores: [color], lados: 0, giro: 0, ...piel, grabado: app.dibujada ? app.mio?.grabado : null }))
 }
 
 /** Una lámpara nueva. Con `linea`, la línea de la persona se acomoda y da la vuelta; sin ella, sale desde la base. */

@@ -67,7 +67,7 @@ export function retrata(d, k = 1.1) {
   const zb = L.ALTO_BASE[d.base]
   const plan = L.planea(d)
   const m0 = { ancho: L.medidas(d).ancho, alto: L.altoDe(d) } // el alto de la pura pantalla
-  const ancho = m0.ancho / 2 + d.relieve
+  const ancho = m0.ancho / 2 + d.relieve + Math.abs(d.baila) + (L.grabadoDe(d)?.sale || 0)
   const rBase = L.radioBase(d) * (d.base === 'bloque' ? 1.35 : 1)
   const lejos = Math.max(ancho, rBase) + 2
   const w = Math.ceil(2 * lejos * k) + 4

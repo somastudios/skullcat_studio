@@ -1,12 +1,19 @@
 /* Los archivos para imprimir
    STL por pieza, un 3MF con todo separado por color, la base con su hueco para el socket y el anillo
    que une dos piezas. Milímetros, con Z hacia arriba y cada pieza ya en la postura en que se imprime. */
-import { ALTO_BASE, TAU, TOPES, colorDe, franjas, hoyoDe, silueta, superficie, suave } from './lampara.js'
+import { ALTO_BASE, TAU, TOPES, colorDe, detalle, franjas, hoyoDe, silueta, superficie, suave } from './lampara.js'
+import { diceGrabado } from './grabado.js'
 import { planea } from './plan.js'
 import { codifica } from './codigo.js'
 
-const columnas = (d, fina) => (typeof fina === 'number' ? fina : d.textura === 'lisa' ? 240 : d.densidad * Math.max(fina ? 4 : 2, Math.ceil((fina ? 220 : 120) / d.densidad)))
-const renglones = (d, fina) => Math.min(420, Math.max(60, Math.round(silueta(d, 200).largo / (typeof fina === 'number' ? 3.2 : 1.6))))
+/** Lo grabado y las texturas con orillas llevan más puntos: uno cada milímetro, más o menos. */
+const cada = (d, fina) => (fina === true ? detalle(d) * 1.5 : 0)
+function columnas(d, fina) {
+  if (typeof fina === 'number') return fina
+  const pide = cada(d, fina) && Math.ceil((TAU * Math.max(...silueta(d, 200).r)) / cada(d, fina))
+  return d.textura === 'lisa' ? Math.max(240, pide) : d.densidad * Math.max(fina ? 4 : 2, Math.ceil(Math.max(fina ? 220 : 120, pide) / d.densidad))
+}
+const renglones = (d, fina) => Math.min(420, Math.max(60, Math.round(silueta(d, 200).largo / (typeof fina === 'number' ? 3.2 : cada(d, fina) || 1.6))))
 
 /** Cose anillos del mismo número de puntos en un cuerpo cerrado. `vuelta`: el último se une al primero.
     `dentro`: desde qué anillo se viene de regreso por la pared de adentro. Ahí la diagonal va al revés, para que caiga frente a la de afuera:
@@ -459,6 +466,7 @@ export function hoja(d, { nombre = 'Lámpara', folio = '', extra = '' } = {}) {
     '',
     plan.modo === 'florero' ? 'Modo florero: una sola pared de 0.8 mm y seis capas de piso, de 0.2.' : `Dos líneas de ${plan.pared / 2} mm, una por afuera y otra por adentro (en el laminador, una pared), seis capas de fondo y sin relleno.`,
     `Color: ${[...new Set(d.colores)].map((c) => colorDe(c).nombre).join(', ')}${plan.cambios ? `, ${plan.cambios} cambios` : ''}.`,
+    ...(diceGrabado(d) ? [`Grabado: ${diceGrabado(d)}.`] : []),
     `Foco: ${plan.foco.nombre}${plan.foco.sube > 12 ? `, a ${Math.round(plan.foco.sube)} mm de la base` : ''}.`,
     `Plástico: ${Math.round(plan.gramos)} g la pantalla y ${Math.round(plan.base.gramos)} g la base.`,
     `Tiempo calculado: ${h(plan.segundos)} la pantalla y ${h(plan.base.segundos)} la base.`,

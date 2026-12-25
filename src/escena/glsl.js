@@ -70,12 +70,30 @@ export const CAE = /* glsl */ `
     return projectionMatrix * viewMatrix * vec4(P, 1.);
   }`
 
-// La misma piel que motor/lampara.js. t: densidad, milímetros de la línea, relieve en mm, tipo.
+// La misma piel que motor/lampara.js. t: densidad, milímetros de la línea, relieve en mm, tipo. toca: cuánta lleva ese renglón, de texturaEn().
 export const PIEL = /* glsl */ `
   const float TAU = 6.2831853;
-  float piel(vec4 t, vec2 q, vec2 nitido) {
+  float punta_(float q, float x) {
+    float e = 2. * fract(x + mod(q, 2.) * .5) - 1.; return q + 1. - .82 * (1. - sqrt(1. - .97 * e * e));
+  }
+  float escama(float x, float y, float orilla) {
+    float r = floor(y), antes = punta_(r - 1., x);
+    for (int i = 0; i < 3; i++) {
+      float t = punta_(r + float(i), x);
+      if (y < t) return mix(1., 1. - .65 * clamp(t - y, 0., 1.2), smoothstep(0., orilla, y - antes));
+      antes = t;
+    }
+    return 0.;
+  }
+  float dibujo_(vec4 t, vec2 q, vec2 nitido) {
     float a = t.x * q.x * TAU, s = q.y * t.y, k = t.x / 200.;
     int tipo = int(t.w + .5);
+    if (tipo == 7) { float n = max(3., floor(t.x / 3. + .5)); return mix(.72, escama(q.x * n, s * n / 240., max(1.6, t.z * 1.2) * n / 240.), nitido.x); }
+    if (tipo == 8) {
+      float n = max(3., floor(t.x / 3. + .5)), y = s * n / 354., r = floor(y);
+      return mix(.25, smoothstep(0., 1., 1. - length(vec2(fract(q.x * n + mod(r, 2.) * .5) - .5, (y - r - .5) * .866)) / .42), nitido.x);
+    }
+    if (tipo == 9) { float n = max(3., floor(t.x / 5. + .5)), l = 150. / n; return .5 + .5 * min(1., .28 * l / max(.1, t.z)) * cos(TAU * (s / l - .8 * abs(2. * fract(q.x * n) - 1.))) * nitido.x; }
     if (tipo == 1) return .5 + .5 * cos(a) * nitido.x;
     if (tipo == 2) return mix(.64, abs(sin(a * .5)), nitido.x);
     if (tipo == 3) return .5 + .5 * cos(a) * cos(s * 1.9635) * nitido.x * nitido.y;
@@ -83,20 +101,35 @@ export const PIEL = /* glsl */ `
     if (tipo == 5) return .36 + (cos(a * .5) * cos(s * k * 2.6815) * 2. + cos(s * k * 3.1)) * .213 * nitido.x;
     if (tipo == 6) return mix(.8, max(abs(sin(a * .25 + s * k * .8)), abs(sin(a * .25 - s * k * .8))), nitido.x);
     return .5;
+  }
+  float piel(vec4 t, vec2 q, vec2 nitido, float toca) { return mix(.5, dibujo_(t, q, nitido), toca); }`
+// Lo que lleva grabado: el mapa de distancias que hizo motor/grabado.js. a: veces, vuelta en mm, centro en mm, renglones.
+// b: lo que mide el mapa a lo ancho y a lo alto, de un renglón al otro, y cuánto sobresale.
+export const GRABADO = /* glsl */ `
+  float lejos(sampler2D m, vec4 a, vec4 b, float u, float s) {
+    float y = s - a.z;
+    if (a.w > 1.5) { float q = clamp(floor(y / b.z + a.w * .5), 0., a.w - 1.); y -= (q - (a.w - 1.) * .5) * b.z; u += mod(q, 2.) * .5 / a.x * step(1.5, a.x); }
+    float x = u * a.x;
+    vec2 q = vec2(-(x - floor(x + .5)) * a.y / a.x, y) / b.xy + .5;
+    if (q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1.) return 6.;
+    return texture2D(m, q).r * 12. - 6.;
   }`
 
 // ── La pantalla: la forma vive en texturas, así cambiar de lámpara es mover un número ──
 export const PANTALLA_V = /* glsl */ `
   precision highp sampler2D;
   uniform sampler2D uFormaA, uFormaB, uNormalA, uNormalB;
-  uniform vec4 uTexA, uTexB;
+  uniform vec4 uTexA, uTexB; uniform vec2 uMasA, uMasB; // uMas: vueltas que gira y cómo las reparte
   uniform float uPaso, uAbre, uSube, uFino;
   uniform float uCortes[7];
   uniform vec2 uAltoAB;
   varying vec3 vP, vN;
   varying vec2 vUv;
   varying float vH, vPieza, vM;
+  varying vec2 vFrente, vToca;
   ${PIEL}
+  // el giro que ya trae la malla, para que las letras no se vayan de lado: vueltaEn(), en motor/lampara.js
+  float frente(vec2 g, float u, float h) { float s = sin(3.14159265 * h); return u - .25 - g.x * (g.y < .5 ? h : g.y < 1.5 ? s * s : pow(max(h, 0.), 2.2)); }
   #ifdef SOMBRA
   ${CAE}
   #endif
@@ -114,10 +147,12 @@ export const PANTALLA_V = /* glsl */ `
     m = m * m * (3. - 2. * m);
     vec4 a = lee(uFormaA, q), b = lee(uFormaB, q);
     vec3 p = mix(a.xyz, b.xyz, m);
-    vec3 n = normalize(mix(lee(uNormalA, q).xyz, lee(uNormalB, q).xyz, m));
+    vec4 na = lee(uNormalA, q), nb = lee(uNormalB, q);
+    vec3 n = normalize(mix(na.xyz, nb.xyz, m));
+    vToca = vec2(na.w, nb.w);
     if (uFino > 0.) {
       vec2 ya = vec2(1.);
-      float ra = (piel(uTexA, q, ya) - .5) * uTexA.z, rb = (piel(uTexB, q, ya) - .5) * uTexB.z;
+      float ra = (piel(uTexA, q, ya, na.w) - .5) * uTexA.z, rb = (piel(uTexB, q, ya, nb.w) - .5) * uTexB.z;
       p += n * vec3(1., 0., 1.) * mix(ra, rb, m) * .01 * uFino;
     }
     float pieza = 0.;
@@ -126,6 +161,7 @@ export const PANTALLA_V = /* glsl */ `
     p.y += uSube + pieza * uAbre;
     vH = mix(a.w, b.w, m);
     vUv = q; vM = m;
+    vFrente = vec2(frente(uMasA, q.x, a.w), frente(uMasB, q.x, b.w));
     vec4 w = modelMatrix * vec4(p, 1.);
     vP = w.xyz; vN = mat3(modelMatrix) * n;
     #ifdef SOMBRA
@@ -170,25 +206,39 @@ export const PANTALLA_F = /* glsl */ `
   varying vec2 vUv;
   varying float vH, vPieza, vM;
   uniform vec3 uFoco0, uFoco1;
-  uniform vec4 uTexA, uTexB;
+  uniform vec4 uTexA, uTexB, uGrabA1, uGrabA2, uGrabB1, uGrabB2;
+  uniform sampler2D uGrabA, uGrabB;
+  varying vec2 vFrente, vToca;
   uniform sampler2D uTintesA, uTintesB; // renglones: plástico, luz y orilla, a lo alto de la lámpara
   uniform float uImpreso, uHervor, uAbre;
   ${VENTANA}
   ${PIEL}
+  ${GRABADO}
   vec3 tinte(float fila) {
     vec2 q = vec2(vH, (fila + .5) / 3.);
     return mix(texture2D(uTintesA, q).rgb, texture2D(uTintesB, q).rgb, vM);
   }
-  vec4 altura(vec4 t, vec2 dx, vec2 dy) {
+  float ORILLA = 6.; // a cuántos milímetros quedó la orilla de una letra
+  vec4 altura(vec4 t, float toca, vec2 dx, vec2 dy, sampler2D m, vec4 ga, vec4 gb, float u) {
     // altura de la piel y hacia dónde se inclina (por milímetro)
     vec2 fa = t.x * TAU * vec2(length(vec2(dx.x, dy.x)), 0.);
     float fs = t.y * length(vec2(dx.y, dy.y));
-    vec2 n = vec2(1. - smoothstep(1.0, 2.8, fa.x * (t.w > 4.5 ? .5 : 1.)), 1. - smoothstep(.55, 1.5, fs));
+    vec2 n = vec2(1. - smoothstep(1.0, 2.8, fa.x * (t.w > 6.5 ? .34 : t.w > 4.5 ? .5 : 1.)), 1. - smoothstep(.55, 1.5, fs));
     float e = .16 / t.x, g = .35 / t.y;
-    float h = piel(t, vUv, n);
-    float hu = piel(t, vUv + vec2(e, 0.), n) - h, hs = piel(t, vUv + vec2(0., g), n) - h;
+    float h = piel(t, vUv, n, toca);
+    float hu = piel(t, vUv + vec2(e, 0.), n, toca) - h, hs = piel(t, vUv + vec2(0., g), n, toca) - h;
     float radio = max(length(vP.xz) * 100., 12.);
-    return vec4(h, hu * t.z / (e * TAU * radio), hs * t.z / .35, n.x);
+    vec4 r = vec4(h, hu * t.z / (e * TAU * radio), hs * t.z / .35, n.x);
+    if (ga.x < .5) return r;
+    // las letras: alrededor la textura se alisa, y de su orilla para adentro sube
+    float s = vUv.y * t.y, w = max(2., gb.w * 1.15), l = lejos(m, ga, gb, u, s);
+    if (l > 5.) return r;
+    float fino = max(.45, .8 * max(fs, length(vec2(dx.x, dy.x)) * ga.y)), eu = fino / ga.y;
+    float lu = lejos(m, ga, gb, u + eu, s), ls = lejos(m, ga, gb, u, s + fino);
+    vec3 f = 1. - smoothstep(-.4 * w, .6 * w, vec3(l, lu, ls));
+    float queda = smoothstep(.6 * w, .6 * w + 2., l), centro = smoothstep(.2, -.8, l);
+    ORILLA = l;
+    return vec4(mix(mix(.42, .20, centro), r.x, queda), r.yz * queda + vec2(f.y - f.x, f.z - f.x) * gb.w / fino, r.w);
   }
   void main() {
     onda();
@@ -197,7 +247,8 @@ export const PANTALLA_F = /* glsl */ `
     vec2 dx = dFdx(vUv), dy = dFdy(vUv);
     // en la costura la vuelta brinca de 1 a 0
     dx.x = abs(dx.x) > .5 ? 0. : dx.x; dy.x = abs(dy.x) > .5 ? 0. : dy.x;
-    vec4 pi = mix(altura(uTexA, dx, dy), altura(uTexB, dx, dy), vM);
+    vec4 pa = altura(uTexA, vToca.x, dx, dy, uGrabA, uGrabA1, uGrabA2, vFrente.x); float oa = ORILLA; ORILLA = 6.;
+    vec4 pi = mix(pa, altura(uTexB, vToca.y, dx, dy, uGrabB, uGrabB1, uGrabB2, vFrente.y), vM); if (vM < .5) ORILLA = oa;
     float t = pi.x * 2. - 1.;
     vec3 plast = tinte(0.), luz = tinte(1.), orilla = tinte(2.);
     vec3 V = normalize(cameraPosition - vP), N0 = normalize(vN);
@@ -263,7 +314,7 @@ export const PANTALLA_F = /* glsl */ `
     float raya = tinta(abs(fract(a1) - .5) * 2., mix(.05, .60, osc * osc), f1 * 2.);
     float cruza2 = tinta(abs(fract(a2) - .5) * 2., .52 * smoothstep(.52, 1., osc), fa2);
     float contorno = smoothstep(.34, .12, nv + tiembla * .12) * (1. - adentro);
-    float boca = smoothstep(.988, .993, vUv.y) + smoothstep(.012, .006, vUv.y);
+    float boca = smoothstep(.988, .993, vUv.y) + smoothstep(.012, .006, vUv.y) + (ORILLA < 5. ? tinta(abs(ORILLA), .45, fwidth(ORILLA) * 1.5) * (1. - adentro) : 0.);
     float negro = clamp(max(max(raya, cruza2), max(contorno, boca)), 0., 1.) * .93;
     float agua = (.30 + .34 * osc) * (.82 + .18 * sin(vUv.x * 13. + vUv.y * 7.) * sin(vUv.y * 11.));
     cubre = 1. - (1. - agua) * (1. - negro);

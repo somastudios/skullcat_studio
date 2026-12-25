@@ -1,5 +1,5 @@
 /* Las lámparas del estudio: qué es, cuánto cuesta, de qué color y un botón para llevársela */
-import { ALTO_BASE, COLORES, altoDe, codifica, dibujo, radioBase } from '../../motor/index.js'
+import { ALTO_BASE, COLORES, altoDe, codifica, dibujo, radioBase, resuelve } from '../../motor/index.js'
 import { app, cambiaMia, di, disenoDe, modeloDe, oye } from './app.js'
 import { abrePedido, alaCaja } from './pedido.js'
 import { abreFotos } from './fotos.js'
@@ -90,7 +90,8 @@ document.addEventListener('click', (e) => {
   const parte = e.target.closest('[data-parte]')
   if (parte) {
     const id = parte.dataset.parte
-    parteDe(disenoDe(id))
+    // lo que ya le habías grabado se queda
+    parteDe(app.dibujada && app.mio?.grabado ? resuelve({ ...disenoDe(id), grabado: app.mio.grabado }) : disenoDe(id))
     $$('.miniaturas button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.parte === id))
   }
   const compra = e.target.closest('[data-compra]')

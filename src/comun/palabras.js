@@ -4,6 +4,8 @@ const NO = /^(?:put[oa]s?|put(?:it|ot|iz|is|az)\w*|pinches?|ching[au]\w*|verg(?:
 const PEGADO = /hijodeput|putamadre|chingatu|chingasu|vetealaverga|comemierda/
 const plano = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[@4]/g, 'a').replace(/3/g, 'e').replace(/[1!|]/g, 'i').replace(/0/g, 'o').replace(/[5$]/g, 's').replace(/(.)\1{2,}/g, '$1')
 
+/** Lo que lleva grabado una lámpara. Privada puede decir lo que quieran; en la repisa no. */
+export const NO_EN_LA_REPISA = 'Con lo que lleva grabado no puede ser pública. Déjala privada y te la hacemos igual.'
 /** Regresa por qué no se puede poner, o null si está bien. */
 export function reparo(texto) {
   const t = String(texto || '')

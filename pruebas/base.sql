@@ -324,7 +324,7 @@ select public.imprime_ya('{"cama_limpia":true,"titulo":"Nada"}');
 -- error: 42501
 select public.imprime_ya('{"cama_limpia":true,"codigo":"SK2-ABCDEF-1","titulo":"x","piezas":[{"nombre":"Pantalla","colores":["naranja"],"gramos":1,"minutos":1,"capas":1}]}');
 -- como: service
-do $$ begin perform public.crea_pedido(soma.pedido(77, '{"forma":"efectivo"}')); end $$;
+do $$ begin perform public.crea_pedido(soma.pedido(77, '{"forma":"efectivo"}'), 'otra-ip'); end $$;
 -- como: taller
 -- prueba: un pedido en efectivo que acaba de caer se imprime con esos mismos dos clics
 -- espera: imprimiendo|imprimiendo
@@ -332,11 +332,25 @@ do $$ begin perform public.imprime_ya(jsonb_build_object('cama_limpia', true, 'p
 select p.estado || '|' || (select z.estado from public.piezas z join public.partidas x on x.id = z.partida_id where x.pedido_id = p.id order by z.id limit 1) from public.pedidos p where p.id = (select max(id) from public.pedidos);
 do $$ begin perform public.termina_pieza((select id from public.piezas where estado = 'imprimiendo')); end $$;
 -- como: service
-do $$ begin perform public.crea_pedido(soma.pedido(78)); end $$;
+do $$ begin perform public.crea_pedido(soma.pedido(78), 'otra-ip'); end $$;
 -- como: taller
 -- falla: y uno sin pagar todavía no
 -- error: P0409
 select public.imprime_ya(jsonb_build_object('cama_limpia', true, 'pedido', (select max(id) from public.pedidos)));
+do $$ begin perform public.pasa_a((select max(id) from public.pedidos), 'cancelado', 'Era de prueba'); end $$;
+
+-- ═══ Lo grabado ═══
+-- como: service
+do $$ declare q jsonb := soma.pedido(79, '{"forma":"efectivo"}'); begin
+  perform public.crea_pedido(jsonb_set(q, '{partidas,0}', (q #> '{partidas,0}') || '{"tipo":"medida","modelo_id":null,"publica":false,"precio":45000,"nombre":"La grosera","codigo":"SK2-ABCDEF-9","diseno":{"sin_ensenar":true}}'), 'otra-ip');
+end $$;
+insert into public.apuntes select 'token grosero', token::text from public.pedidos order by id desc limit 1;
+insert into public.apuntes select 'partida grosera', max(id)::text from public.partidas;
+-- como: anonimo
+-- falla: una con groserías grabadas no se vuelve pública ni con la liga de su pedido
+-- error: P0422
+select public.ensena((select v::uuid from public.apuntes where k = 'token grosero'), (select v::bigint from public.apuntes where k = 'partida grosera'), true);
+-- como: taller
 do $$ begin perform public.pasa_a((select max(id) from public.pedidos), 'cancelado', 'Era de prueba'); end $$;
 
 -- ═══ Las dudas ═══

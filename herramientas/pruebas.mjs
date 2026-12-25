@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 import { cpus } from 'node:os'
 
 const PRUEBAS = [
-  ['--no-warnings', 'pruebas/puente.mjs'], ['pruebas/gcode.mjs'], ['--no-warnings', 'pruebas/puente-facil.mjs'], ['herramientas/sql_lab.mjs', 'supabase/migrations', '--pruebas', 'pruebas/base.sql'], ['pruebas/motor.mjs'],
+  ['--no-warnings', 'pruebas/puente.mjs'], ['pruebas/gcode.mjs'], ['--no-warnings', 'pruebas/puente-facil.mjs'], ['herramientas/sql_lab.mjs', 'supabase/migrations', '--pruebas', 'pruebas/base.sql'], ['pruebas/motor.mjs'], ['pruebas/personaliza.mjs'],
   ['--no-warnings', 'pruebas/servidor.mjs'], ['pruebas/respaldo.mjs'], ['pruebas/panel.mjs'], ['pruebas/compas.mjs'],
 ]
 const t0 = Date.now()

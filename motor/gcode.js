@@ -4,7 +4,7 @@
    en una sola pared, cosa que un laminador no sabe hacer.
    El arranque, el final, el cambio de rollo y los números de cada material son los oficiales de Elegoo (perfil C2 del 16 de enero de 2026).
    En pruebas/gcode.mjs se compara contra su laminador: mismo camino, mismo plástico, mismo tiempo. */
-import { ALTO_BASE, TAU, colorDe, franjas, hoyoDe, mezcla, silueta, suave, superficie, tope } from './lampara.js'
+import { ALTO_BASE, TAU, colorDe, detalle, franjas, hoyoDe, mezcla, silueta, suave, superficie, tope } from './lampara.js'
 import { planea } from './plan.js'
 import { codifica } from './codigo.js'
 
@@ -208,9 +208,11 @@ function plancha(c, orilla, hoyo, k, { ancho = 0.5, orillaAncho = ancho, macizo 
 function pielDe(d) {
   const c = silueta(d, 200)
   const grande = Math.max(...c.r)
+  const fina = detalle(d)
   const porDiente = d.textura === 'lisa' ? 0 : tope(Math.round((TAU * grande) / d.densidad / 0.7), 4, 10)
-  const nu = porDiente ? d.densidad * porDiente : 320
-  const nv = Math.min(420, Math.max(60, Math.round(c.largo / 1.6)))
+  const pide = fina && Math.ceil((TAU * grande) / fina)
+  const nu = porDiente ? d.densidad * Math.max(porDiente, Math.ceil(pide / d.densidad)) : Math.max(320, pide)
+  const nv = fina ? tope(Math.round(c.largo / fina), 60, 700) : Math.min(420, Math.max(60, Math.round(c.largo / 1.6)))
   const s = superficie(d, { nu, nv, relieve: true })
   const filas = []
   for (let j = 0; j <= nv; j++) {
@@ -229,13 +231,36 @@ function pielDe(d) {
     const [p, q] = [(a.j * nu + i) * 3, (b.j * nu + i) * 3]
     return [mezcla(s.pos[p], s.pos[q], t), -mezcla(s.pos[p + 2], s.pos[q + 2], t)]
   }
-  return { nu, alto: filas.at(-1).y, anillo: (y) => Array.from({ length: nu }, (_, i) => punto(i, y)) }
+  return { nu, fina, alto: filas.at(-1).y, anillo: (y) => Array.from({ length: nu }, (_, i) => punto(i, y)) }
+}
+
+/** Con tanto detalle sobran puntos donde la línea va derecha: se quedan los que la mueven más de una centésima de milímetro. */
+function losQueCuentan(P, fijo) {
+  const n = P.length - 1
+  const si = new Uint8Array(n + 1)
+  si[0] = si[n] = 1
+  if (fijo) si[fijo] = 1
+  let a = 0
+  while (a < n) {
+    let b = a + 1
+    for (let q = a + 2; q <= n && q - a <= 12 && !si[b]; q++) {
+      const [dx, dy] = [P[q][0] - P[a][0], P[q][1] - P[a][1]]
+      const l = Math.hypot(dx, dy) || 1
+      let mal = l > 4
+      for (let k = a + 1; k < q && !mal; k++) mal = Math.abs((P[k][0] - P[a][0]) * dy - (P[k][1] - P[a][1]) * dx) / l > 0.012
+      if (mal) break
+      b = q
+    }
+    si[b] = 1
+    a = b
+  }
+  return si
 }
 
 function pantalla(c, d, colores) {
   const m = c.m
   const plan = planea(d)
-  const { nu, alto, anillo } = pielDe(d)
+  const { nu, fina, alto, anillo } = pielDe(d)
   const ancho = 0.8
   const nPiso = plan.piso ? Math.round(plan.piso.alto / CAPA) : 0
   // cuánto sube en cada vuelta: 0.2, y menos donde la pared se acuesta, para que cada línea descanse en la de abajo
@@ -304,14 +329,14 @@ function pantalla(c, d, colores) {
     // el cambio de rollo deja un puntito: se hace atrás, por donde sale el cable
     let atras = 0
     if (sigue && sigue !== puesto) for (let i = 1; i < nu; i++) if (este[i][0] - Math.abs(este[i][1]) > este[atras][0] - Math.abs(este[atras][1])) atras = i
+    // entre una vuelta y la que sigue el contorno cambia poco a poco
+    const va = Array.from({ length: nu + 1 }, (_, i) => [0, 1].map((e) => mezcla(antes[i % nu][e], este[i % nu][e], i / nu)))
+    const pasa = fina ? losQueCuentan(va, atras) : null
     for (let i = 1; i <= nu; i++) {
+      if (pasa && !pasa[i]) continue
       const j = i % nu
       const t = i / nu
-      // entre una vuelta y la que sigue el contorno cambia poco a poco
-      const p = este[j]
-      const q = antes[j]
-      const x = mezcla(q[0], p[0], t)
-      const y = mezcla(q[1], p[1], t)
+      const [x, y] = va[i]
       const f = F[j]
       const v = f < 0.25 ? 55 : f < 0.5 ? mezcla(55, 50, (f - 0.25) * 4) : f < 0.75 ? mezcla(50, 30, (f - 0.5) * 4) : mezcla(30, 10, tope((f - 0.75) * 4, 0, 1))
       // lo que hay entre esta vuelta y la de abajo. La primera sale del piso y la última se acaba poco a poco

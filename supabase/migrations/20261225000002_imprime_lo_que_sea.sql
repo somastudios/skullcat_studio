@@ -157,3 +157,16 @@ $$;
 revoke all on function public.imprime_ya(jsonb), public.quita_suelta(bigint), public.que_salio(bigint) from public, anon, authenticated;
 grant execute on function public.imprime_ya(jsonb), public.quita_suelta(bigint) to authenticated;
 grant execute on function public.que_salio(bigint) to service_role;
+
+-- ── Lo que lleva grabado ───────────────────────────────────────────────────────────────
+/* Una lámpara puede decir lo que su dueño quiera, pero con groserías no sale en la repisa. Quien la lee y la marca es el servidor, que
+   sabe descifrar el código. Aquí se cuida que nadie se la salte después, desde la liga de su pedido. */
+create function privado.solo_las_que_se_pueden_ver() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.publica and coalesce((new.diseno ->> 'sin_ensenar')::boolean, false) then
+    raise exception 'Con lo que lleva grabado no puede ser pública. Déjala privada y te la hacemos igual.' using errcode = 'P0422';
+  end if;
+  return new;
+end $$;
+create trigger solo_las_que_se_pueden_ver before insert or update of publica, diseno on public.partidas for each row execute function privado.solo_las_que_se_pueden_ver();
