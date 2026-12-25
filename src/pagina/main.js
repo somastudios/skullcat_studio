@@ -287,9 +287,9 @@ $('#otra-apertura').onclick = (e) => {
 const diSonido = () => ($('#sonido').textContent = suena.callado ? 'Ponerle sonido' : 'Quitarle el sonido')
 $('#sonido').onclick = () => {
   suena.calla(!suena.callado)
+  diSonido()
   suena.clic()
 }
-addEventListener('sonido', diSonido) // también se puede callar desde la apertura
 diSonido()
 
 // ── Modo kiosco: para un bazar, regresa solo al principio ──

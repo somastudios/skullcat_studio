@@ -54,25 +54,19 @@
 </div>
 <div id="intro">
   <canvas id="derrame" width="9" height="16" aria-hidden="true"></canvas>
-  <video id="peli" playsinline preload="none" disablepictureinpicture disableremoteplayback tabindex="-1" aria-label="La apertura: al gato se le cae un ojo, que es un foco, y con él se va prendiendo todo"></video>
-  <i id="chispa" aria-hidden="true"></i><button type="button" id="prendela">Toca la chispa<small>trae sonido</small></button>
-  <button type="button" id="con-sonido">Quitarle el sonido</button><button type="button" id="saltar">Saltar</button>
+  <video id="peli" muted playsinline preload="none" disablepictureinpicture disableremoteplayback tabindex="-1" aria-label="La apertura: al gato se le cae un ojo, que es un foco, y con él se va prendiendo todo"></video>
+  <i id="chispa" aria-hidden="true"></i><button type="button" id="prendela">Toca la chispa</button>
+  <button type="button" id="con-sonido">Con sonido</button><button type="button" id="saltar">Saltar</button>
 </div>
 <script>
-  // El video se pide desde aquí para que empiece sin esperar a lo demás. Va parado porque así se graba con un celular; en compu queda en medio.
-  // Lleva su sonido, y casi ningún navegador deja sonar una página que nadie ha tocado: entonces la chispa espera el dedo. Lo demás está en intro.js
-  if (document.documentElement.classList.contains('intro')) (function () {
-    var peli = document.getElementById('peli'), caja = document.getElementById('intro')
-    function corre() {
-      var va = peli.play()
-      if (va) va.catch(function (e) { if (e.name === 'NotAllowedError') caja.classList.add('a-mano') })
-    }
-    try { peli.muted = localStorage.getItem('sk-callado') === 'true' } catch (e) {}
+  // El video se pide desde aquí para que empiece sin esperar a lo demás. Va parado porque así se graba con un celular; en compu queda en medio
+  if (document.documentElement.classList.contains('intro')) {
+    var peli = document.getElementById('peli')
     peli.preload = 'auto'
     peli.src = './cuaderno/apertura.mp4'
-    caja.onclick = function (e) { if (e.target.id === 'prendela') caja.classList.remove('a-mano'), corre() } // por si la tocan antes de que llegue intro.js
-    corre()
-  })()
+    var va = peli.play()
+    if (va) va.catch(function () {})
+  }
 </script>
 
 <a class="salta" href="#contenido">Ir al contenido</a>
