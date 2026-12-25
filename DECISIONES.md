@@ -4,6 +4,7 @@ Lo difícil de cambiar o lo que sorprendería sin contexto. La más nueva, arrib
 
 | Fecha | Decisión | Por qué | Qué perdió |
 |---|---|---|---|
+| 25 dic 2026 | La pantalla lleva piso con hoyo para el socket, y la base se imprime de cabeza | Salía como un tubo abierto: más ancha que la base, se habría resbalado hasta la mesa. Y el techo de la base quedaba en el aire | Pegarla, o un anillo aparte |
 | 25 dic 2026 | La apertura sale en cada visita y con cualquier señal. Con poca señal va una versión ligera, y si la red se cae a la mitad sigue con esa desde donde iba | Salía solo la primera vez, y con 3G ni esa: quien volvía a abrir la liga creía que se había descompuesto | Una sola vez por celular |
 | 25 dic 2026 | Lo que pase por encima del gato de luces no se declara opaco (`alpha: false`) | El navegador deja de pintar lo que queda detrás de algo opaco, y con un lienzo 3D atrás hace esa cuenta de cabeza: al subir la repisa le borraba la punta al cráneo. Se vio en Chromium sin tarjeta de video | Ahorrarse la mezcla de esos lienzos |
 | 25 dic 2026 | El primer Skullcat empieza con cinco luces, una por cada lámpara que de verdad ha sacado el estudio | Decir «soy la 6» solo vale si las cinco de antes existen | Las que había inventado el taller para que no se viera vacío |

@@ -42,7 +42,11 @@
 
 ## Cuánto pesa y cuánto tarda
 
-Las pantallas van en florero: una sola pared de 0.8 mm que sube sin levantar la boquilla, a 55 mm por segundo. `GASTO`, en `plan.js`, dice cuánto más plástico se lleva cada textura que una pared lisa. Se midió laminando de verdad, no con la fórmula del volumen: antes de eso la MOD 05 decía 196 g y pesa 97.
+Las pantallas van en florero: una sola pared de 0.8 mm que sube sin levantar la boquilla, a 55 mm por segundo, sobre un piso de seis capas. Las de dos colores llevan dos líneas de 0.6, una por afuera y otra por adentro, siempre a la misma distancia: si una se separa de la otra, el laminador rellena cada rendija y tarda el doble. `GASTO`, en `plan.js`, dice cuánto más plástico se lleva cada textura que una pared lisa. Se midió laminando de verdad, no con la fórmula del volumen: antes de eso la MOD 05 decía 196 g y pesa 97.
+
+## Cómo se agarra de la base
+
+El piso de la pantalla y el techo de la base llevan el mismo hoyo (`hoyoDe`): el socket pasa por los dos y su rosca los aprieta. Mide 40 mm. Si el pie es más angosto que un socket, baja a 11 mm, para un niple con tuerca. Cuando la pieza de abajo se imprime de cabeza, el piso va aparte y se pega (`pisoAparte`). La base sale de cabeza, con el techo en la cama.
 
 ## Los topes
 

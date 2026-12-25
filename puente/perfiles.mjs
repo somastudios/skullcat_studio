@@ -58,8 +58,9 @@ const de = (x, nombre, tipo) => {
   void inherits
   return { ...r, type: tipo, name: nombre, from: 'system', instantiation: 'true' }
 }
-/** Lo que cambia para una lámpara. En florero es una sola línea que sube sin cortarse. */
-const LAMPARA = { brim_type: 'outer_only', brim_width: '5', skirt_loops: '1', seam_position: 'aligned', enable_prime_tower: '0', detect_thin_wall: '1', bottom_shell_layers: '0', top_shell_layers: '0', sparse_infill_density: '0%', wall_loops: '2' }
+/** Lo que cambia para una lámpara. Abajo van seis capas macizas: son el piso, de donde la agarra el socket.
+    En florero es una sola línea que sube sin cortarse; si no, una por afuera y otra por adentro. */
+const LAMPARA = { brim_type: 'outer_only', brim_width: '5', skirt_loops: '1', seam_position: 'aligned', enable_prime_tower: '0', detect_thin_wall: '0', wall_generator: 'classic', bottom_shell_layers: '6', bottom_shell_thickness: '0', top_shell_layers: '0', sparse_infill_density: '0%', wall_loops: '1', outer_wall_line_width: '0.63' }
 const FLORERO = { spiral_mode: '1', wall_loops: '1', enable_support: '0', timelapse_type: '0', outer_wall_speed: '55', initial_layer_speed: '25', outer_wall_line_width: '0.8' }
 
 /** Escribe los tres archivos que pide el laminador para esta pieza. Regresa dónde quedaron. */
@@ -72,7 +73,7 @@ export function arma(c, carpeta, { florero = false, soporte = false, relleno = 0
   }
   const proceso = {
     ...de(c.proceso(), PROCESO, 'process'), ...LAMPARA, ...(florero ? FLORERO : {}),
-    ...(soporte ? { enable_support: '1', support_type: 'tree(auto)' } : {}), ...(relleno ? { sparse_infill_density: relleno + '%' } : {}), ...(capas ? { bottom_shell_layers: String(capas), top_shell_layers: String(capas) } : {}), ...(colores.length > 1 ? { enable_prime_tower: '1' } : {}),
+    ...(soporte ? { enable_support: '1', support_type: 'tree(auto)' } : {}), ...(relleno ? { sparse_infill_density: relleno + '%', wall_loops: '2', outer_wall_line_width: '0', detect_thin_wall: '1' } : {}), ...(capas ? { bottom_shell_layers: String(capas), top_shell_layers: String(capas) } : {}), ...(colores.length > 1 ? { enable_prime_tower: '1' } : {}),
   }
   // cada rollo va en su archivo y con su color. Si dos se llaman igual, el laminador los hace uno y la pieza sale a la mitad
   const f = c.filamento(filamento)

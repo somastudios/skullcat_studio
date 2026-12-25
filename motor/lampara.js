@@ -265,6 +265,10 @@ export function piel(d, u, s, fila = Math.floor(s / 1.6)) {
   }
 }
 
+/** Qué tanto va parada la pared, de 0 (acostada) a 1. `nr` es lo que su normal mira hacia afuera. Parada, dos paredes miden siempre lo mismo
+    de ancho en cada capa: justo dos líneas, sin rendijas que rellenar. Acostada, lo que importa es su grueso de verdad. */
+export const loParada = (nr) => suave((Math.abs(nr) - 0.3) / 0.25)
+
 /** La malla: anillos de `nu` puntos, del pie a la boca. x y z acostados, y hacia arriba, el pie en 0.
     `relieve` le pone la textura de verdad; sin él queda lisa y la textura la pinta el shader. */
 export function superficie(d, { nu = 168, nv = 160, relieve = false, cierra = false, desde = 0, hasta = 1, hunde = 0, plano = false } = {}) {
@@ -284,6 +288,8 @@ export function superficie(d, { nu = 168, nv = 160, relieve = false, cierra = fa
     const co = Math.cos(g * h)
     const se = Math.sin(g * h)
     const parada = suave((Math.abs(c.nr[j]) - 0.18) / 0.35) // donde la pared va acostada, la piel se alisa
+    const par = loParada(c.nr[j])
+    const mete = hunde * (par + (1 - par) * (plano ? 1 / Math.max(0.3, Math.abs(c.nr[j])) : Math.abs(c.nr[j])))
     for (let i = 0; i < f; i++) {
       const q = i % nu
       let x = c.r[j] * X[q]
@@ -298,13 +304,13 @@ export function superficie(d, { nu = 168, nv = 160, relieve = false, cierra = fa
         nz /= l
         const lado = Math.sign(c.nr[j] || 1)
         // `plano` mide el grueso acostado en vez de derecho a la pared: así las orillas asientan parejo
-        const fuera = (piel_ ? piel(d, q / nu, c.s[j], j) * d.relieve * parada : 0) * lado - (plano ? (hunde / Math.max(0.3, Math.abs(c.nr[j]))) * lado : hunde * c.nr[j])
+        const fuera = ((piel_ ? piel(d, q / nu, c.s[j], j) * d.relieve * parada : 0) - mete) * lado
         x += nx * fuera
         z += nz * fuera
       }
       const k = ((j - j0) * f + i) * 3
       pos[k] = x * co + z * se
-      pos[k + 1] = c.y[j] - c.y0 - (plano ? 0 : hunde * c.ny[j])
+      pos[k + 1] = c.y[j] - c.y0 - (plano ? 0 : hunde * (1 - par) * c.ny[j])
       pos[k + 2] = z * co - x * se
     }
   }
@@ -355,6 +361,9 @@ export function radioBase(d) {
   const minimo = Math.max(44, ancho * 0.5)
   return tope(pie, minimo, 104)
 }
+/** El hoyo por donde la pantalla se agarra de la base, en radio. El socket pasa por los dos y su rosca los aprieta.
+    Si el pie es más angosto que un socket, el hoyo es para un niple de los que venden en cualquier ferretería. */
+export const hoyoDe = (d) => (silueta(d, 160).r[0] * alcance(d, 0).min > 26 ? 20 : 5.5)
 /** El poste que sube de la base al pie de la pantalla cuando la línea empieza en el aire. */
 export const cuelloDe = (d) => {
   const c = silueta(d, 160)

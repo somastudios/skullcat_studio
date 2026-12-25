@@ -6,7 +6,7 @@
      4. soporte por dentro, donde no se nota
      5. contrapeso en la base si se ladea
    Nada de eso le quita un milímetro al dibujo. */
-import { ALTO_BASE, TOPES, alcance, cambiosDeColor, cuelloDe, elMayor, franjas, radioBase, sanea, superficie, tope } from './lampara.js'
+import { ALTO_BASE, TOPES, alcance, cambiosDeColor, cuelloDe, elMayor, franjas, hoyoDe, loParada, radioBase, sanea, superficie, tope } from './lampara.js'
 
 /** Focos con los que se puede armar, del preferido al que cabe en cualquier lado. Editables en Ajustes. */
 export const FOCOS = [
@@ -194,11 +194,29 @@ function acomodaFoco(A, d, T, focos, uniones = []) {
 const GASTO = { lisa: [0.89, 1.13], gajo: [0.96, 1.22], costilla: [1.07, 1.54], tejida: [1.01, 1.75], olas: [0.96, 1.31], panal: [0.91, 1.14], rombo: [0.92, 1.14] }
 
 /** Lo que pesa la base ya impresa: su volumen por lo macizo que la deja el laminador (medido con las cinco, a dos paredes y 12 %). */
-function pesaBase(tipo, R, H) {
-  const plato = (r, alto) => Math.PI * Math.max(0, r * r - 400) * alto
+function pesaBase(tipo, R, H, hoyo) {
+  const plato = (r, alto) => Math.PI * Math.max(0, r * r - hoyo * hoyo) * alto
   const vaso = (r) => 2 * Math.PI * r * 2.4 * H + plato(r, 3)
   const mm3 = { disco: plato(R, 5) * 0.41, patas: (plato(R * 0.9, 5) + 4500) * 0.53, cilindro: vaso(R * 0.95) * 0.7, bloque: vaso(R * 0.95) * 0.59, cono: vaso(R * 0.605) * 0.78 }[tipo]
   return (mm3 / 1000) * 1.27
+}
+
+/** Segundos por gramo de cada base, medidos con el perfil oficial de la Centauri 2. Las patas son puras vueltas chiquitas. */
+const TARDA_BASE = { disco: 102, patas: 192, cilindro: 95, bloque: 103, cono: 119 }
+
+/** El piso de la pantalla, seis capas: de ahí se agarra de la base.
+    Si la pieza de abajo se imprime de cabeza, el piso quedaría en el aire: va aparte y se pega. */
+function pisoDe(d, A, volteada) {
+  if (cuelloDe(d) > 0) return null
+  const hoyo = hoyoDe(d)
+  let area = -Math.PI * hoyo * hoyo
+  for (let i = 0; i < NU; i++) {
+    const [a, b] = [i * 3, ((i + 1) % NU) * 3]
+    area += Math.abs(A.pos[a] * A.pos[b + 2] - A.pos[b] * A.pos[a + 2]) / 2
+  }
+  const alto = 1.2
+  const gramos = Math.max(0, (area * alto) / 1000) * 1.27
+  return { hoyo, alto, aparte: volteada, gramos, segundos: gramos * 96 }
 }
 
 /** Cómo se imprime y se arma. Se guarda por diseño: pedirlo dos veces no cuesta nada. */
@@ -218,8 +236,8 @@ export function planea(d, T = TOPES, focos = FOCOS) {
   const linea = florero ? pared : T.linea
   const rapidez = florero ? T.velocidadFlorero || 55 : T.velocidad || 75
   const pasadas = florero ? 1 : Math.round(T.pared / T.linea)
-  const textura = florero ? GASTO[d.textura]?.[0] || 1 : d.textura === 'lisa' ? 1 : 1 + 0.35 * Math.min(1, (d.densidad * d.relieve) / 160)
-  const tarda = florero ? (GASTO[d.textura]?.[1] || 1.3) / textura : 1
+  const textura = GASTO[d.textura]?.[0] || 1
+  const tarda = (GASTO[d.textura]?.[1] || 1.3) / textura
   const avisos = []
 
   const piezas = partes.map(({ a, b, m }) => {
@@ -240,7 +258,8 @@ export function planea(d, T = TOPES, focos = FOCOS) {
       const za = m.o === 1 ? Math.min(c.y[j], c.y[j + 1]) - y0 : y1 - Math.max(c.y[j], c.y[j + 1])
       const zb = m.o === 1 ? Math.max(c.y[j], c.y[j + 1]) - y0 : y1 - Math.min(c.y[j], c.y[j + 1])
       const ds = Math.hypot(c.r[j + 1] - c.r[j], c.y[j + 1] - c.y[j])
-      const area = vuelta[j] * (florero ? zb - za : Math.max(ds, (vuelo[j] > 1 ? 1 : 0) * (zb - za) * vuelo[j]))
+      const par = florero ? 1 : loParada(c.nr[j])
+      const area = vuelta[j] * (par * (zb - za) + (1 - par) * ds)
       volumen += area * pared * textura
       if (!dificil[j]) peor = Math.max(peor, vuelo[j])
       const pide = dificil[j] ? 0.12 : (T.linea * T.encima) / Math.max(0.01, vuelo[j])
@@ -267,8 +286,11 @@ export function planea(d, T = TOPES, focos = FOCOS) {
     const soporte = m.adentro > 8 || m.afuera > 4 || m.islas > 0
     if (soporte) volumen *= 1.18
     // cambios de color que caen dentro de esta pieza
-    const dentro = rayas.slice(1).filter((f) => f.desde * alto > y0 - c.y0 + 0.5 && f.desde * alto < y1 - c.y0 - 0.5).length
-    segundos += dentro * (T.cambioColor || 95)
+    const entran = rayas.slice(1).map((f) => f.desde * alto - (y0 - c.y0)).filter((y) => y > 0.5 && y < y1 - y0 - 0.5)
+    const dentro = entran.length
+    // al lado sube una torrecita donde se limpia la boquilla, hasta el último cambio: 0.11 g y 11 s por milímetro
+    const torre = dentro ? (m.o === 1 ? Math.max(...entran) : y1 - y0 - Math.min(...entran)) : 0
+    segundos += dentro * (T.cambioColor || 95) + torre * 11
     const colores = [...new Set(rayas.filter((f) => f.hasta * alto > y0 - c.y0 + 0.5 && f.desde * alto < y1 - c.y0 - 0.5).map((f) => f.color))]
     return {
       desde: a / NV,
@@ -281,12 +303,17 @@ export function planea(d, T = TOPES, focos = FOCOS) {
       capa,
       capas: Math.round(capas),
       grados: (Math.atan(peor) * 180) / Math.PI,
-      gramos: (volumen / 1000) * (T.densidad || 1.27) + dentro * (T.purga || 1.4),
+      gramos: (volumen / 1000) * (T.densidad || 1.27) + dentro * (T.purga || 1.4) + torre * 0.11,
       segundos: segundos * (soporte ? 1.2 : 1),
       colores,
     }
   })
 
+  const suelo = pisoDe(d, A, piezas[0].volteada)
+  if (suelo && !suelo.aparte) {
+    piezas[0].gramos += suelo.gramos
+    piezas[0].segundos += suelo.segundos
+  }
   const foco = acomodaFoco(A, d, T, focos, piezas.slice(1).map((p) => silY(c, p.desde)))
   const base = radioBase(d)
   // Que no se caiga: el ángulo al que se iría de lado, con el peso de la pantalla arriba.
@@ -300,7 +327,7 @@ export function planea(d, T = TOPES, focos = FOCOS) {
   }
   const gPantalla = piezas.reduce((s, p) => s + p.gramos, 0) + 70 // con foco y socket
   const hPantalla = altoBase + mAltura / (mPantalla || 1)
-  const gBase = pesaBase(d.base, base, altoBase)
+  const gBase = pesaBase(d.base, base, altoBase, hoyoDe(d))
   const apoyo = d.base === 'cono' ? base * 0.65 : base * 0.95
   const quiere = Math.tan((13 * Math.PI) / 180)
   const h = apoyo / quiere // el centro de peso puede estar hasta esta altura
@@ -319,13 +346,14 @@ export function planea(d, T = TOPES, focos = FOCOS) {
     uniones,
     modo: florero ? 'florero' : 'cascara',
     pared,
+    piso: suelo,
     foco,
     cuello: cuelloDe(d),
-    base: { tipo: d.base, radio: base, alto: altoBase, contrapeso, gramos: gBase, segundos: gBase * 62 },
+    base: { tipo: d.base, radio: base, alto: altoBase, contrapeso, gramos: gBase, segundos: gBase * TARDA_BASE[d.base] },
     cambios,
     capas: piezas.reduce((s, p) => s + p.capas, 0),
-    gramos: piezas.reduce((s, p) => s + p.gramos, 0) * (1 + 0) + uniones.length * 6,
-    segundos: piezas.reduce((s, p) => s + p.segundos, 0) + uniones.length * 420,
+    gramos: piezas.reduce((s, p) => s + p.gramos, 0) + uniones.length * 6 + (suelo?.aparte ? suelo.gramos : 0),
+    segundos: piezas.reduce((s, p) => s + p.segundos, 0) + uniones.length * 420 + (suelo?.aparte ? suelo.segundos : 0),
     grados: Math.max(...piezas.map((p) => p.grados)),
     avisos,
   }

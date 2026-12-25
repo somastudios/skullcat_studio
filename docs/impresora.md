@@ -54,10 +54,10 @@ El protocolo está documentado para la **Centauri Carbon 2**. Hay proyectos que 
 | Qué | Perfil oficial | Lo que se le cambia |
 |---|---|---|
 | Máquina | Elegoo Centauri 2 0.4 nozzle | Nada |
-| Proceso | 0.20mm Standard @Elegoo C2 0.4 nozzle | Para la pantalla: florero, línea de 0.8 mm y 55 mm/s. La base va con el normal |
+| Proceso | 0.20mm Standard @Elegoo C2 0.4 nozzle | Para la pantalla: seis capas de piso y luego florero, línea de 0.8 mm y 55 mm/s. La base va con el normal |
 | Filamento | Elegoo PETG Translucent @EC2 | Su color, uno por rollo |
 
-Comprobado con la versión 01.05.03.05 de esos perfiles y el laminador de verdad: las cinco lámparas y sus bases salen sin errores. La MOD 02 pesa 91.5 g y tarda 185 minutos, y el panel dice 91 y 185.
+Comprobado con la versión 01.05.03.05 de esos perfiles y el laminador de verdad: las cinco lámparas y sus bases salen sin errores. La pantalla de la MOD 02 pesa 106.9 g y tarda 209 minutos, y el panel dice 107 y 209. Falta imprimir una de verdad.
 
 **Dos colores:** el cambio de rollo se mete por altura con `--load-custom-gcodes`. Cada color va en su propio archivo de filamento; si los dos fueran iguales, el laminador imprime nomás la mitad.
 

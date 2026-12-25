@@ -1,15 +1,17 @@
 /* Los archivos para imprimir
    STL por pieza, un 3MF con todo separado por color, la base con su hueco para el socket y el anillo
    que une dos piezas. Milímetros, con Z hacia arriba y cada pieza ya en la postura en que se imprime. */
-import { ALTO_BASE, TAU, TOPES, colorDe, franjas, silueta, superficie, suave } from './lampara.js'
+import { ALTO_BASE, TAU, TOPES, colorDe, franjas, hoyoDe, silueta, superficie, suave } from './lampara.js'
 import { planea } from './plan.js'
 import { codifica } from './codigo.js'
 
 const columnas = (d, fina) => (typeof fina === 'number' ? fina : d.textura === 'lisa' ? 240 : d.densidad * Math.max(fina ? 4 : 2, Math.ceil((fina ? 220 : 120) / d.densidad)))
 const renglones = (d, fina) => Math.min(420, Math.max(60, Math.round(silueta(d, 200).largo / (typeof fina === 'number' ? 3.2 : 1.6))))
 
-/** Cose anillos del mismo número de puntos en un cuerpo cerrado. `vuelta`: el último se une al primero. */
-function cose(anillos, nu, vuelta) {
+/** Cose anillos del mismo número de puntos en un cuerpo cerrado. `vuelta`: el último se une al primero.
+    `dentro`: desde qué anillo se viene de regreso por la pared de adentro. Ahí la diagonal va al revés, para que caiga frente a la de afuera:
+    si no, entre renglón y renglón una pared zigzaguea contra la otra y el laminador las parte en pedacitos. */
+function cose(anillos, nu, vuelta, dentro = Infinity) {
   const P = []
   const C = []
   for (const a of anillos) for (const v of a) P.push(v)
@@ -19,7 +21,8 @@ function cose(anillos, nu, vuelta) {
     const b = ((j + 1) % n) * nu
     for (let i = 0; i < nu; i++) {
       const k = (i + 1) % nu
-      C.push(a + i, a + k, b + k, a + i, b + k, b + i)
+      if (j < dentro) C.push(a + i, a + k, b + k, a + i, b + k, b + i)
+      else C.push(a + i, a + k, b + i, a + k, b + k, b + i)
     }
   }
   if (!vuelta) {
@@ -73,6 +76,13 @@ function anillo(m, j, nu) {
   return a
 }
 
+/** El borde del hoyo del piso, con un punto por cada uno del anillo `a` para que se puedan coser. */
+const borde = (a, r, z) => a.map((_, i) => {
+  const u = i - (i % 3)
+  const l = Math.hypot(a[u], a[u + 1]) || 1
+  return i % 3 === 2 ? z : (a[i] / l) * r
+})
+
 /** El cuerpo de una pieza, sin acomodar en la cama. `filas`: [desde, hasta] en renglones, o toda. */
 function cuerpo(d, plan, k, { fina = true, corte = null } = {}) {
   const nu = columnas(d, fina)
@@ -81,22 +91,25 @@ function cuerpo(d, plan, k, { fina = true, corte = null } = {}) {
   const j0 = corte ? corte[0] : Math.round(p.desde * nv)
   const j1 = corte ? corte[1] : Math.round(p.hasta * nv)
   const fuera = superficie(d, { nu, nv, relieve: true })
+  const suelo = j0 === 0 && plan.piso && !plan.piso.aparte ? plan.piso : null
   if (plan.modo === 'florero' && !corte) {
+    // Va maciza: en florero el laminador sigue la orilla y nada más. El hoyo mide de hondo lo que el piso de grueso
     const A = []
     for (let j = j0; j <= j1; j++) A.push(anillo(fuera, j, nu))
+    const z = A[0][2]
+    if (suelo) A.unshift(borde(A[0], suelo.hoyo, z + suelo.alto), borde(A[0], suelo.hoyo, z))
     return cose(A, nu, false)
   }
-  const dentro = superficie(d, { nu, nv, hunde: plan.pared })
-  const orilla = superficie(d, { nu, nv, hunde: plan.pared, plano: true })
+  // la pared de adentro lleva la misma textura: así miden parejo dos líneas y no quedan huequitos que rellenar, que tardan el doble
+  const dentro = superficie(d, { nu, nv, relieve: true, hunde: plan.pared })
+  const orilla = superficie(d, { nu, nv, relieve: true, hunde: plan.pared, plano: true })
   const c = fuera.silueta
   const A = []
   for (let j = j0; j <= j1; j++) A.push(anillo(fuera, j, nu))
-  const primera = j0 === 0 && plan.cuello === 0
-  const agujero = 20
-  const piso = 3
-  const conPiso = primera && c.r[0] > agujero + 6
+  const regreso = A.length
+  const pie = c.y[0] - c.y0
   for (let j = j1; j >= j0; j--) {
-    if (conPiso && c.y[j] - c.y0 < piso + 0.2) continue
+    if (suelo && c.y[j] - c.y0 < pie + suelo.alto + 0.2) continue
     // Las orillas van planas, para que asienten en la cama y en la pieza que sigue
     const q = anillo(j === j0 || j === j1 ? orilla : dentro, j, nu)
     const f = anillo(fuera, j, nu)
@@ -119,17 +132,8 @@ function cuerpo(d, plan, k, { fina = true, corte = null } = {}) {
     }
     A.push(q)
   }
-  if (conPiso) {
-    const aro = (z) => Array.from({ length: nu * 3 }, (_, i) => {
-      const u = Math.floor(i / 3)
-      const x = A[0][u * 3]
-      const y = A[0][u * 3 + 1]
-      const l = Math.hypot(x, y) || 1
-      return i % 3 === 0 ? (x / l) * agujero : i % 3 === 1 ? (y / l) * agujero : z
-    })
-    A.push(aro(piso), aro(0))
-  }
-  return cose(A, nu, true)
+  if (suelo) A.push(borde(A[0], suelo.hoyo, pie + suelo.alto), borde(A[0], suelo.hoyo, pie))
+  return cose(A, nu, true, regreso)
 }
 
 /** Las pone como se imprimen: volteadas si toca y apoyadas en la cama, todas juntas. */
@@ -209,6 +213,17 @@ export function anilloDeUnion(d, k) {
   return enCama(cose([pon(chaflan, 0), pon(f, 0.8), pon(f, 11.2), pon(chaflan, 12), pon(g, 12), pon(g, 0)], nu, true))
 }
 
+/** El piso cuando va aparte: un plato con ceja que se pega por dentro del pie. */
+export function pisoAparte(d) {
+  const { piso, pared } = planea(d)
+  const nu = 180
+  const capa = (hunde) => anillo(superficie(d, { nu, nv: 200, hunde }), 0, nu)
+  const pon = (a, z) => a.map((v, i) => (i % 3 === 2 ? z : v))
+  const f = capa(pared + 0.15)
+  const g = capa(pared + 1.75)
+  return enCama(cose([pon(f, 0), pon(f, 6), pon(g, 6), pon(g, piso.alto), borde(g, piso.hoyo, piso.alto), borde(g, piso.hoyo, 0)], nu, true))
+}
+
 /** Un perfil que da la vuelta de `a0` a `a1`: entero, o una rebanada con sus tapas. */
 function torno(perfil, a0 = 0, a1 = TAU, pasos = 128, forma = null) {
   const entero = Math.abs(a1 - a0 - TAU) < 1e-6
@@ -238,8 +253,9 @@ function torno(perfil, a0 = 0, a1 = TAU, pasos = 128, forma = null) {
   return derecho({ puntos: Float32Array.from(P), caras: Uint32Array.from(C) })
 }
 
-/** La base: hueca para el contrapeso, con hoyo para el socket y salida para el cable. */
-export function base(d, { agujero = 40, cable = 7 } = {}) {
+/** La base: hueca para el contrapeso, con hoyo para el socket y salida para el cable.
+    Sale de cabeza, como se imprime: con el techo en la cama no hay nada en el aire, y las patas crecen hacia arriba. */
+export function base(d, { agujero = 2 * hoyoDe(d), cable = 7 } = {}) {
   const plan = planea(d)
   const R = plan.base.radio
   const H = ALTO_BASE[d.base]
@@ -260,11 +276,10 @@ export function base(d, { agujero = 40, cable = 7 } = {}) {
   else if (d.base === 'patas') {
     cuerpos.push(torno([[a, H - 5], [R * 0.9, H - 5], [R * 0.92, H], [a, H]]))
     for (let i = 0; i < 3; i++) {
-      // cada pata va aparte, acostada junto al plato
       cuerpos.push(pata(R, H, (i / 3) * TAU + 0.35))
     }
   } else vaso(R * 0.95, R * 0.95, H)
-  return cuerpos
+  return enCama(cuerpos, true)
 }
 function pata(R, H, u) {
   const n = 24
@@ -417,7 +432,7 @@ export function tresMF(d, { nombre = 'Lámpara', fina = true } = {}) {
   ])
 }
 
-/** Todo lo de un pedido en un zip: cada pieza en STL, el 3MF, la base, los anillos y una hoja de taller. */
+/** Todo lo de un pedido en un zip: cada pieza en STL, la pantalla también en 3MF, la base, los anillos y una hoja de taller. */
 export function paquete(d, { nombre = 'Lámpara', folio = '', extra = '' } = {}) {
   const plan = planea(d)
   const P = piezas(d)
@@ -426,8 +441,9 @@ export function paquete(d, { nombre = 'Lámpara', folio = '', extra = '' } = {})
   for (const p of P)
     p.partes.forEach((q, i) => a.push({ nombre: `${pre}${p.nombre}${p.partes.length > 1 ? `-${i + 1}` : ''}-${q.color}.stl`, datos: stl(q.malla, codifica(d).slice(0, 78)) }))
   plan.uniones.forEach((_, i) => a.push({ nombre: `${pre}anillo-${i + 1}.stl`, datos: stl(anilloDeUnion(d, i)) }))
+  if (plan.piso?.aparte) a.push({ nombre: `${pre}piso.stl`, datos: stl(pisoAparte(d)) })
   a.push({ nombre: `${pre}base-${d.base}.stl`, datos: stl(base(d)) })
-  a.push({ nombre: `${pre}todo.3mf`, datos: tresMF(d, { nombre }) })
+  a.push({ nombre: `${pre}pantalla.3mf`, datos: tresMF(d, { nombre }) })
   a.push({ nombre: `${pre}hoja-de-taller.txt`, datos: hoja(d, { nombre, folio, extra }) })
   return zip(a)
 }
@@ -440,13 +456,15 @@ export function hoja(d, { nombre = 'Lámpara', folio = '', extra = '' } = {}) {
     `${nombre}${folio ? `  (${folio})` : ''}`,
     codifica(d),
     '',
-    plan.modo === 'florero' ? 'Modo florero, una sola pared de 0.8 mm.' : `Dos paredes (${plan.pared} mm), sin relleno.`,
+    plan.modo === 'florero' ? 'Modo florero: una sola pared de 0.8 mm y seis capas de piso, de 0.2.' : `Dos líneas de ${plan.pared / 2} mm, una por afuera y otra por adentro (en el laminador, una pared), seis capas de fondo y sin relleno.`,
     `Color: ${[...new Set(d.colores)].map((c) => colorDe(c).nombre).join(', ')}${plan.cambios ? `, ${plan.cambios} cambios` : ''}.`,
     `Foco: ${plan.foco.nombre}${plan.foco.sube > 12 ? `, a ${Math.round(plan.foco.sube)} mm de la base` : ''}.`,
     `Plástico: ${Math.round(plan.gramos)} g la pantalla y ${Math.round(plan.base.gramos)} g la base.`,
     `Tiempo calculado: ${h(plan.segundos)} la pantalla y ${h(plan.base.segundos)} la base.`,
+    'La base va con dos paredes, tres capas de fondo y de tapa y 12 % de relleno. Ya viene de cabeza, así se imprime.',
     '',
     ...plan.piezas.map((p, k) => `${plan.piezas.length > 1 ? 'Pieza ' + 'ABCDEFGH'[k] : 'Pantalla'}: ${Math.round(p.ancho)} mm de ancho, ${Math.round(p.alto)} de alto, capa de ${p.capaFina === 0.2 ? '0.2' : `${p.capaFina} a 0.2`} mm${p.volteada ? ', va de cabeza' : ''}${p.soporte ? ', con soporte por dentro' : ''}. ${h(p.segundos)}.`),
+    ...(plan.piso ? ['', plan.piso.hoyo === 20 ? 'Cómo se arma: el socket pasa por el hoyo de 40 mm de la pantalla y de la base, y su rosca las aprieta juntas.' : 'Cómo se arma: el pie es más angosto que un socket. La pantalla y la base llevan hoyo de 11 mm para un niple con tuerca.', ...(plan.piso.aparte ? ['El piso va aparte, se pega por dentro del pie.'] : [])] : []),
     ...(plan.uniones.length ? ['', `Se unen con ${plan.uniones.length === 1 ? 'un anillo' : plan.uniones.length + ' anillos'} por dentro y una gota de pegamento.`] : []),
     ...(plan.avisos.length ? ['', ...plan.avisos] : []),
     ...(extra ? ['', extra] : []),

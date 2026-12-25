@@ -52,7 +52,7 @@ for (const [i, x] of lista.entries()) {
 
 const corre = (t) => new Promise((listo) => {
   const g = t.f.replace('.stl', '.gcode')
-  const a = ['--export-gcode', '--center', '128,128', '--bed-shape', '0x0,256x0,256x256,0x256', '--max-print-height', '256', '--nozzle-diameter', '0.4', '--filament-diameter', '1.75', '--layer-height', '0.28', '--first-layer-height', '0.28', '--perimeter-generator', 'classic', '--gcode-resolution', '0.05', '--perimeters', t.florero ? '1' : '2', '--extrusion-width', '0.6', '--fill-density', '0', '--gap-fill-enabled=0', '--thin-walls=1', '--top-solid-layers', '0', '--bottom-solid-layers', '0', '--skirts', '0', '--threads', '1', ...(t.florero ? ['--spiral-vase'] : []), ...(t.soporte ? ['--support-material', '--support-material-threshold', '18', '--support-material-style', 'snug'] : []), '-o', g, t.f]
+  const a = ['--export-gcode', '--center', '128,128', '--bed-shape', '0x0,256x0,256x256,0x256', '--max-print-height', '256', '--nozzle-diameter', '0.4', '--filament-diameter', '1.75', '--layer-height', '0.28', '--first-layer-height', '0.28', '--perimeter-generator', 'classic', '--gcode-resolution', '0.05', '--perimeters', '1', '--extrusion-width', '0.6', '--fill-density', '0', '--gap-fill-enabled=0', '--thin-walls=1', '--top-solid-layers', '0', '--bottom-solid-layers', '4', '--skirts', '0', '--threads', '1', ...(t.florero ? ['--spiral-vase'] : []), ...(t.soporte ? ['--support-material', '--support-material-threshold', '18', '--support-material-style', 'snug'] : []), '-o', g, t.f]
   execFile('prusa-slicer', a, { timeout: 300000, maxBuffer: 1 << 24 }, (e, so, se) => {
     let mal = ''
     if (e?.killed) mal = 'el laminador tardó más de cinco minutos'

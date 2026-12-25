@@ -66,6 +66,15 @@ const cerrada = ({ caras }) => {
 const muestra = D.filter((_, i) => i % 11 === 0)
 bien(muestra.every((d) => L.piezas(d, { fina: 72 }).every((p) => p.partes.every((q) => cerrada(q.malla)))), `cada pieza es un cuerpo cerrado (${muestra.length} lámparas)`)
 bien(Object.keys(L.ALTO_BASE).every((b) => [L.base(L.sanea({ ...D[3], base: b }))].flat().every(cerrada)), `y las bases también: ${Object.keys(L.ALTO_BASE).join(', ')}`)
+// De ahí se agarra de la base: sin piso, la pantalla se resbala hasta la mesa
+const orilla = ({ puntos: p }, z, r) => { for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i + 2] - z) < 0.02 && Math.abs(Math.hypot(p[i], p[i + 1]) - r) < 0.05) return true; return false }
+const conPiso = [...L.MODELOS.map((m) => m.diseno), ...muestra, ...muestra.map((d) => L.sanea({ ...d, colores: ['naranja', 'blanco'], cortes: [0.5] }))]
+bien(conPiso.every((d) => {
+  const { piso } = L.planea(d)
+  const malla = piso.aparte ? L.pisoAparte(d) : L.piezas(d, { fina: 72 })[0].partes[0].malla
+  const agujero = [L.base(d)].flat()[0]
+  return cerrada(malla) && [0, piso.alto].every((z) => orilla(malla, z, piso.hoyo)) && orilla(agujero, 0, piso.hoyo)
+}), `toda pantalla trae piso, y su hoyo es el mismo que el de la base (${conPiso.length} lámparas)`)
 const z = L.paquete(D[3], { nombre: 'Prueba', folio: 'SK-0001' })
 bien(z[0] === 0x50 && z[1] === 0x4b && z.length > 1e5, `el zip del taller se arma, ${(z.length / 1048576).toFixed(1)} MB`)
 
