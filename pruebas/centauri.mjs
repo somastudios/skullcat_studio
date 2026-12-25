@@ -51,8 +51,10 @@ const lee = (g) => {
   }
   // el piso: cuántas capas traen plástico a medio camino entre el hoyo y la pared, y si algo cae adentro del hoyo
   const cx = [...capa.values()].at(-1)
-  const medio = (k) => (Math.min(...cx.map((p) => p[k])) + Math.max(...cx.map((p) => p[k]))) / 2
-  const [mx, my] = [medio(0), medio(1)]
+  // su centro es el de su área: en una triangular no cae a la mitad entre orilla y orilla
+  const cruz = cx.map(([a, b], i) => { const [c, d] = cx[(i + 1) % cx.length]; return a * d - c * b })
+  const centro = (k) => cruz.reduce((s, v, i) => s + v * (cx[i][k] + cx[(i + 1) % cx.length][k]), 0) / (3 * cruz.reduce((s, v) => s + v, 0))
+  const [mx, my] = [centro(0), centro(1)]
   const lejos = [...capa.values()].map((c) => c.map((p) => Math.hypot(p[0] - mx, p[1] - my)))
   const piso = { capas: lejos.filter((c) => c.filter((r) => r > 24 && r < 34).length > 1000).length, tapado: lejos.some((c) => c.some((r) => r < 19)) }
   return { texto: t, piso, jala, cabe: x0 > 0 && y0 > 0 && x1 < 256 && y1 < 256 && !esquina, capas, sube: suave / mueve, rollos, min: +t.match(/^M73 P0 R(\d+)/m)?.[1], g: +t.match(/total filament used \[g\] = ([\d.]+)/)?.[1], modelo: t.match(/; printer_model = (.+)/)?.[1], grados: +t.match(/; nozzle_temperature = (\d+)/)?.[1] }
@@ -146,6 +148,12 @@ try {
   bien(e.jala / e.capas < 12, `las dos paredes salen de corrido: ${(e.jala / e.capas).toFixed(1)} jalones de filamento por capa`)
   const una = L.gcode(tejida)
   bien(una.segundos / 60 < e.min * 0.8 && una.gramos < e.g * 0.8, `en una sola pared gasta ${una.gramos.toFixed(0)} g y ${(una.segundos / 60).toFixed(0)} min, en vez de ${e.g.toFixed(0)} y ${e.min}`)
+  console.log('Las otras cuatro del estudio')
+  for (const x of await Promise.all(['mod-01', 'mod-03', 'mod-04', 'mod-05'].map(async (id) => ({ id, ...(await saca(id, L.codifica(de(id)), 'Pantalla')) })))) {
+    const p = L.planea(de(x.id)).piezas[0]
+    bien(x.f.florero && x.sube > 0.95 && x.cabe && x.piso.capas === 6 && !x.piso.tapado, `la ${x.id.toUpperCase().replace('-', ' ')} sale en una sola pared, con su piso, y cabe en la cama`)
+    bien(Math.abs(x.g / p.gramos - 1) < 0.12 && Math.abs(x.min / (p.segundos / 60) - 1) < 0.25, `gasta ${x.g} g y tarda ${x.min} min; nosotros decimos ${p.gramos.toFixed(0)} y ${(p.segundos / 60).toFixed(0)}`)
+  }
   console.log('Una base')
   bien(d.cabe && !d.f.florero && d.g > 10, `también sale por el laminador, ${d.g} g`)
 } finally {

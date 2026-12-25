@@ -5,6 +5,7 @@ import * as L from '../../motor/index.js'
 import { AJUSTES, COBROS } from '../comun/datos/de-fabrica.js'
 import { datos, EJEMPLO } from '../comun/datos/index.js'
 import { HOJA, HOJAS, abreCuaderno } from '../cuaderno/index.js'
+import { FOTOS } from '../cuaderno/tanda.js'
 import { app, di, oye } from './app.js'
 import { PUEBLO, aplica, hojaDe, irA, luz, mideSecciones, rampa, repon, sigue } from './coreografia.js'
 import { acomodaZona } from './dibujo.js'
@@ -114,7 +115,7 @@ else {
   $('#pie-despues').hidden = false
   $('#otra').hidden = true
   app.dibujada = true
-  for (const [id, h] of [['portada', 'portada'], ['caja', 'caja']]) $('#' + id).insertAdjacentHTML('afterbegin', `<picture class="fija"><source srcset="./cuaderno/alta/${h}.jpg" media="(max-aspect-ratio: 19/20)"><img src="./cuaderno/ancha/${h}.jpg" alt="" loading="lazy"></picture>`)
+  for (const [id, h] of [['portada', 'portada'], ['caja', 'caja']]) $('#' + id).insertAdjacentHTML('afterbegin', `<picture class="fija"><source srcset="${FOTOS}alta/${h}.jpg" media="(max-aspect-ratio: 19/20)"><img src="${FOTOS}ancha/${h}.jpg" alt="" loading="lazy"></picture>`)
 }
 armaTaller()
 oye('pinta', (e) => {

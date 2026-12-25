@@ -1,18 +1,40 @@
 /* Lo que se arma al construir: ligas completas, lo que leen los buscadores, la página de «no existe» y las licencias de lo que usamos.
    VITE_SITIO=https://…     la dirección donde va a vivir. Sin ella todo funciona, pero las vistas previas no llevan foto
    VITE_INDICE=index.html   para lugares donde el servidor no abre solo la carpeta */
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { cpSync, existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { lados } from './programa.mjs'
 
 const raiz = path.resolve(import.meta.dirname, '..')
 const SECRETAS = ['studio/', 'panel/', 'sigue/', 'l/', 'presenta/'] // son de alguien en particular, o para enseñar
 
+/** La huella de todas las fotos de las hojas juntas. Ver src/cuaderno/tanda.js */
+const LADOS = ['alta', 'ancha']
+const huella = () => {
+  const h = createHash('sha256')
+  for (const l of LADOS) for (const f of readdirSync(path.join(raiz, 'public/cuaderno', l)).sort()) h.update(l + f).update(readFileSync(path.join(raiz, 'public/cuaderno', l, f)))
+  return h.digest('hex').slice(0, 8)
+}
+
 export default function sitio() {
   const casa = process.env.VITE_SITIO?.replace(/\/?$/, '/')
   const indice = process.env.VITE_INDICE
+  let tanda = ''
+  let sale = ''
   return {
     name: 'sitio',
+    config(_, { command }) {
+      if (command === 'build') tanda = huella() + '/'
+      return { define: { __TANDA__: JSON.stringify(tanda) } }
+    },
+    configResolved(c) {
+      sale = path.resolve(c.root, c.build.outDir)
+    },
+    // Una copia en la carpeta de su tanda. Las de siempre se quedan: las pide quien tenga abierta o guardada una versión de antes
+    closeBundle() {
+      if (tanda) for (const l of LADOS) if (existsSync(path.join(sale, 'cuaderno', l))) cpSync(path.join(sale, 'cuaderno', l), path.join(sale, 'cuaderno', tanda, l), { recursive: true })
+    },
     // al desarrollar, lo que baja la computadora del estudio sale del código de este momento
     configureServer(s) {
       s.middlewares.use((q, r, sigue) => {
@@ -22,6 +44,7 @@ export default function sitio() {
       })
     },
     transformIndexHtml(h) {
+      if (tanda) h = h.replace(/(cuaderno\/)((?:alta|ancha)\/)/g, `$1${tanda}$2`)
       if (indice) h = h.replaceAll('href="../"', `href="../${indice}"`).replaceAll('href="letras/"', `href="letras/${indice}"`)
       if (!casa) return h
       // las apps que enseñan una vista previa piden la imagen con su dirección completa

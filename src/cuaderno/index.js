@@ -9,6 +9,7 @@
 import { GATOS } from './gatos.js'
 import { CABLES } from './cables.js'
 import { CAMARA, enFoto } from './camara.js'
+import { FOTOS } from './tanda.js'
 import { DIA, RAMPAS, SOMBRA, papelDe, plastico, renglon } from './tinte.js'
 import { COLA, FILAS, LUNA, vidrio } from './vidrio.js'
 
@@ -46,7 +47,7 @@ const NACIO = LETRA(13) + 0.5
 const tubo = (t) => (t <= 0 ? 0 : t < 0.045 ? 0.85 : t < 0.095 ? 0.12 : 0.6 + 0.4 * suave(tope((t - 0.095) / 0.22)))
 const [NW, NH] = [64, 96] // de qué tamaño es la foto que dice cuánto lleva cada letra
 
-export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'naranja', quieto = false, manual = false, alPintar = () => {}, alMedir = () => {}, alRendirse = () => {}, encajaEn = globalThis.encaja } = {}) {
+export function abreCuaderno(canvas, { ruta = FOTOS, color = () => 'naranja', quieto = false, manual = false, alPintar = () => {}, alMedir = () => {}, alRendirse = () => {}, encajaEn = globalThis.encaja } = {}) {
   let v
   try {
     v = vidrio(canvas, { manual })

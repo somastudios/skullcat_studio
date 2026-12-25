@@ -32,9 +32,10 @@
   function encaja(w, h) {
     if (w / h <= 0.95) {
       // la orilla de la hoja va debajo de las pestañas, y la base de la lámpara termina antes de donde empieza lo que se lee.
-      // En una pantalla larga la foto se sale por los lados; en una corta se ve el cuaderno completo, parado en la mesa
-      var abajo = h - (w < 340 ? 195 : w < 600 ? 178 : 212), b = Math.min(2 * w, (abajo - 42) / 0.722), a = b * 0.6806
-      return { lado: 'alta', x: (w - a) / 2, y: 42 - b * 0.057, w: a, h: b }
+      // En una pantalla larga la foto se sale por los lados, lo justo para que quepan de la cola del gato a la punta de la MOD 05, que es la
+      // más ancha; en una corta se ve el cuaderno completo, parado en la mesa
+      var abajo = h - (w < 340 ? 195 : w < 600 ? 178 : 212), b = Math.min(1.9 * w, (abajo - 42) / 0.722), a = b * 0.6806
+      return { lado: 'alta', x: (w - a) * 0.55, y: 42 - b * 0.057, w: a, h: b }
     }
     // un celular acostado: todo lo que se lee va en un renglón abajo, y la lámpara cabe arriba de él
     var baja = h < 520, c = baja ? (h - 108) / 0.813 : Math.max(h, Math.min((w * 9) / 16, h * 1.08)), d = (c * 16) / 9

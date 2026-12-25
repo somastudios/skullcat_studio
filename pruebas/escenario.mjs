@@ -39,6 +39,7 @@ async function pantalla(tam) {
     const salen = []
     const enciman = []
     const chicos = []
+    const cortadas = []
     // los renglones de un texto, uno por uno: su caja completa puede ir más ancha que sus letras
     const renglones = (e) => { const g = document.createRange(); g.selectNodeContents(e); return [...g.getClientRects()].filter((c) => c.width > 1).map((c) => [c.left, c.top, c.right, c.bottom].map(Math.round)) }
     const de = (id) => {
@@ -62,6 +63,11 @@ async function pantalla(tam) {
       const letras = [...f.querySelectorAll('h1, h2, .dice, .cual')].filter(seVe).flatMap((e) => renglones(e).map((c) => [e.className || e.tagName, c]))
       const cosas = [...f.querySelectorAll('.precio, .tintas button, .sello, .raya, .liga, .polaroid'), ...document.querySelectorAll('#pestanas a')].filter(seVe).map((e) => [(e.textContent.trim() || e.getAttribute('aria-label') || e.className).slice(0, 22), caja(e), e])
       const l = pared(id)
+      { // completa, de una orilla a la otra: la MOD 05 es la más ancha y en un celular largo la foto se sale por los lados
+        const q = de(id === 'caja' ? 'mod-05' : id)
+        const [x0, x1] = [-1, 1].map((k) => Math.round(proyecta((k * q.ancho) / 2, q.alto * 0.6)[0]))
+        if (x0 < 0 || x1 > innerWidth) cortadas.push(`${nombre} (${x0} a ${x1} de ${innerWidth})`)
+      }
       for (const [n, c] of [...letras, ...cosas]) {
         if (choca(c, l)) tapan.push(`${nombre}: ${n} (${Math.min(c[3], l[3]) - Math.max(c[1], l[1])} px)`)
         if (c[0] < 0 || c[1] < 0 || c[2] > innerWidth || c[3] > innerHeight) salen.push(`${nombre}: ${n}`)
@@ -102,10 +108,11 @@ async function pantalla(tam) {
     document.querySelector('#tuya-dice').textContent = 'Mide 28 cm y tarda 6 h 48 min en imprimirse.'
     document.querySelector('#tuya-precio').textContent = '$1,250'
     await revisa('tuya', 'la tuya, muy alta')
-    return { tapan, mueven, salen, enciman, chicos, n: app.modelos.length, ancho: document.documentElement.scrollWidth - innerWidth }
+    return { tapan, mueven, salen, enciman, chicos, cortadas, n: app.modelos.length, ancho: document.documentElement.scrollWidth - innerWidth }
   })
   const lista = (x) => (x.length ? ': ' + [...new Set(x)].slice(0, 6).join(', ') : '')
   bien(!r.tapan.length, `ningún texto tapa una lámpara, ni en la portada ni en las ${r.n}${lista(r.tapan)}`)
+  bien(!r.cortadas.length, `y todas salen completas${lista(r.cortadas)}`)
   bien(!r.enciman.length, `nada se encima${lista(r.enciman)}`)
   bien(!r.mueven.length, `lo que se lee no se mueve al bajar${lista(r.mueven)}`)
   bien(!r.salen.length, `todo cabe en la pantalla${lista(r.salen)}`)

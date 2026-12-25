@@ -1,7 +1,7 @@
 /* Sin internet: se visita una vez, se corta la red y se vuelve a abrir. Uso: node pruebas/sin-red.mjs
    Construye el sitio en una carpeta temporal y lo sirve aquí mismo, adentro de una carpeta como en GitHub Pages. */
 import { execFileSync } from 'node:child_process'
-import { createReadStream, existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { createReadStream, existsSync, mkdtempSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -60,7 +60,9 @@ await c.setOffline(false)
 
 // Se publica una versión nueva. Como en la construcción de verdad, cambia de nombre el archivo y también los que lo mencionan
 let cual = JS.find((f) => f.startsWith('pagina-'))
-function publica(huella) {
+let estaTanda = readdirSync(path.join(D, 'cuaderno')).find((f) => /^[0-9a-f]{8}$/.test(f))
+/** Con `tanda` también cambian las fotos de las hojas, que viajan en una carpeta con su huella. */
+function publica(huella, tanda) {
   const A = path.join(D, 'assets')
   const nombres = new Map([[cual, `pagina-${huella}.js`]])
   const todos = readdirSync(A).filter((f) => f.endsWith('.js'))
@@ -68,11 +70,13 @@ function publica(huella) {
     antes = nombres.size
     for (const f of todos) if (!nombres.has(f) && [...nombres.keys()].some((n) => readFileSync(path.join(A, f), 'utf8').includes(n))) nombres.set(f, f.replace(/-[\w-]{8}\.js$/, `-${huella}.js`))
   }
-  const cambia = (t) => [...nombres].reduce((x, [a, b]) => x.replaceAll(a, b), t)
+  if (tanda) renameSync(path.join(D, 'cuaderno', estaTanda), path.join(D, 'cuaderno', tanda))
+  const cambia = (t) => [...nombres].reduce((x, [a, b]) => x.replaceAll(a, b), tanda ? t.replaceAll(estaTanda, tanda) : t)
   for (const [a, b] of nombres) writeFileSync(path.join(A, b), cambia(readFileSync(path.join(A, a), 'utf8')))
   const h = path.join(D, 'index.html')
   writeFileSync(h, cambia(readFileSync(h, 'utf8')))
   cual = nombres.get(cual)
+  if (tanda) estaTanda = tanda
 }
 const abre = async () => {
   await p.goto(BASE + '?ejemplo', { timeout: 20000 }).catch((e) => fallas.push(e.message))
@@ -112,6 +116,23 @@ bien(ultima === cual, `la siguiente vez, sin internet, ya abre la nueva (${ultim
 const viejas = await p.evaluate(async () => (await (await caches.open('skullcat-1')).keys()).map((k) => k.url).filter((u) => /assets\/pagina-.*js$/.test(u)).length)
 bien(viejas === 1, `y de la vieja no queda nada (${viejas} guardada)`)
 await c.setOffline(false)
+// 3. llegan fotos nuevas de las hojas, con el mismo nombre que las de antes
+const tandas = () => p.evaluate(async () => [...new Set((await (await caches.open('skullcat-1')).keys()).map((k) => /cuaderno\/([0-9a-f]{8})\//.exec(k.url)?.[1]).filter(Boolean))].sort().join())
+const pide = () => p.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((x) => /cuaderno\/([0-9a-f]{8})\//.exec(x.name)?.[1]).filter(Boolean))].join())
+const vieja = estaTanda
+lento = 2400
+publica('Fotos333', 'feedc0de')
+await abre()
+await esperaGuardada('Fotos333')
+bien((await pide()) === vieja && (await tandas()) === vieja, 'con la red lenta se ve la de antes con sus propias fotos, y todavía no se tiran')
+const falta = await p.evaluate(async (v) => { const n = `./cuaderno/${v}/alta/volcan.jpg`; await (await caches.open('skullcat-1')).delete(new URL(n, location).href); const r = await fetch(n); return r.ok && r.headers.get('content-type') }, vieja)
+bien(falta === 'image/jpeg', 'si a esa le faltaba una foto, usa la de hoy')
+lento = 0
+await abre()
+await p.waitForFunction(() => demo.app.cuaderno?.lista, null, { timeout: 15000 }).catch(() => {})
+bien((await pide()) === 'feedc0de', `y a la siguiente se ven las nuevas, no las guardadas (${await pide()})`)
+for (let i = 0; i < 20 && (await tandas()) !== 'feedc0de'; i++) await p.waitForTimeout(250)
+bien((await tandas()) === 'feedc0de', 'las de antes ya no ocupan lugar en el celular')
 
 const q = await c.newPage()
 await q.goto(BASE + 'panel/?ejemplo')

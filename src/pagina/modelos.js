@@ -3,6 +3,7 @@ import { ALTO_BASE, COLORES, altoDe, codifica, dibujo, radioBase, resuelve } fro
 import { app, cambiaMia, di, disenoDe, modeloDe, oye } from './app.js'
 import { abrePedido, alaCaja } from './pedido.js'
 import { abreFotos } from './fotos.js'
+import { FOTOS } from '../cuaderno/tanda.js'
 import { HOJAS, enVivo, hojaDe, irA, marca, mideSecciones, rampa, tine } from './coreografia.js'
 import { $, $$, cm, escapa, pesos, vibra } from './util.js'
 import { suena } from './sonido.js'
@@ -57,7 +58,7 @@ export function pintaModelos() {
 function pintaFijas() {
   for (const m of app.modelos) {
     const h = hojaDe(m.id) ?? { 'mod-01': 1, 'mod-02': 2, 'mod-03': 3, 'mod-04': 4, 'mod-05': 5 }[m.id]
-    if (h) $('#' + m.id).insertAdjacentHTML('afterbegin', `<picture class="fija"><source srcset="./cuaderno/alta/${HOJAS[h]}.jpg" media="(max-aspect-ratio: 19/20)"><img src="./cuaderno/ancha/${HOJAS[h]}.jpg" alt="" loading="lazy"></picture>`)
+    if (h) $('#' + m.id).insertAdjacentHTML('afterbegin', `<picture class="fija"><source srcset="${FOTOS}alta/${HOJAS[h]}.jpg" media="(max-aspect-ratio: 19/20)"><img src="${FOTOS}ancha/${HOJAS[h]}.jpg" alt="" loading="lazy"></picture>`)
   }
 }
 export { fotoDe } from '../comun/fotos.js'
