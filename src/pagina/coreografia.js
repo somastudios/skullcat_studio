@@ -108,6 +108,7 @@ function entra(id, { ya = false } = {}) {
 /** En las pestañas del cuaderno, cuál está abierta. */
 export function marca(id) {
   for (const a of $$('#pestanas a')) a.hash === '#' + id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')
+  $('#abre-caja').classList.toggle('aqui', id === 'caja')
 }
 
 /** De lo que diga el scroll sale en qué parada estás. Regresa qué tanto vas jalando hacia otra. */

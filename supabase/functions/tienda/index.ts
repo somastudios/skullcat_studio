@@ -43,7 +43,7 @@ async function pedir(x: any, req: Request) {
     const d = L.descifra(corto(q?.codigo, 1200))
     if (!d) throw new Aviso('Esa lámpara no se pudo calcular, vuelve a abrirla en el taller')
     for (const c of d.colores) if (!hay.has(c)) throw new Aviso(`Ya no tenemos ${L.colorDe(c).nombre.toLowerCase()}, escoge otro color`, 409)
-    return { tipo: 'medida', diseno_id: UUID.test(q.diseno_id) ? q.diseno_id : null, nombre: limpio(q.nombre, 24), codigo: L.codifica(d), diseno: d, colores: d.colores, cantidad, precio: L.precio(d, A.tarifas).centavos, ...L.partida(d, A.costos) }
+    return { tipo: 'medida', publica: q.publica === true, diseno_id: UUID.test(q.diseno_id) ? q.diseno_id : null, nombre: limpio(q.nombre, 24), codigo: L.codifica(d), diseno: d, colores: d.colores, cantidad, precio: L.precio(d, A.tarifas).centavos, ...L.partida(d, A.costos) }
   })
   const D = x.direccion || {}
   const r = x.regalo ? { para: limpio(x.regalo.para, 40), mensaje: limpio(x.regalo.mensaje, 140) } : null

@@ -6,7 +6,7 @@
      4. soporte por dentro, donde no se nota
      5. contrapeso en la base si se ladea
    Nada de eso le quita un milímetro al dibujo. */
-import { ALTO_BASE, TOPES, alcance, cambiosDeColor, cuelloDe, franjas, radioBase, sanea, superficie, tope } from './lampara.js'
+import { ALTO_BASE, TOPES, alcance, cambiosDeColor, cuelloDe, elMayor, franjas, radioBase, sanea, superficie, tope } from './lampara.js'
 
 /** Focos con los que se puede armar, del preferido al que cabe en cualquier lado. Editables en Ajustes. */
 export const FOCOS = [
@@ -145,8 +145,8 @@ function parte(A, T) {
   return piezas
 }
 
-/** Busca el foco más grande que quepa y la altura donde va. */
-function acomodaFoco(A, d, T, focos) {
+/** Busca el foco más grande que quepa y la altura donde va. Caber no alcanza: también hay que poder meterlo, por arriba, por abajo o por donde se une. */
+function acomodaFoco(A, d, T, focos, uniones = []) {
   const { c, pos } = A
   const alto = c.y1 - c.y0
   const N = Math.ceil(alto) + 1
@@ -164,13 +164,22 @@ function acomodaFoco(A, d, T, focos) {
   }
   const inicio = Math.round(c.y[0] - c.y0)
   let mejorTira = { r: 0, y: 0 }
+  // de ese lugar a alguna abertura, ¿hay por dónde pasarlo?
+  const entra = (f, y, mide) => {
+    const pasa = f.radio + 1
+    const libre = (a, b) => {
+      for (let q = Math.max(0, Math.min(a, b)); q <= Math.min(N - 1, Math.max(a, b)); q++) if (hueco[q] < pasa) return false
+      return true
+    }
+    return libre(inicio, y) || libre(y + mide, N - 1) || uniones.some((u) => libre(Math.round(u), u < y ? y : Math.round(Math.min(u, y + mide))))
+  }
   for (const f of focos) {
     const mide = Math.min(f.alto, alto - 12)
     const techo = Math.max(inicio, alto - mide - 6)
     for (let y = inicio; y <= Math.min(techo, inicio + alto * 0.62); y += 3) {
       let min = Infinity
       for (let q = y + 4; q <= Math.min(N - 1, y + mide); q++) min = Math.min(min, hueco[q])
-      if (min >= f.radio + f.holgura) return { ...f, sube: y, centro: y + mide * 0.6, largo: mide, escala: 1 }
+      if (min >= f.radio + f.holgura && entra(f, y, mide)) return { ...f, sube: y, centro: y + mide * 0.6, largo: mide, escala: 1 }
       if (f === focos[focos.length - 1] && min > mejorTira.r) mejorTira = { r: min, y }
     }
   }
@@ -278,7 +287,7 @@ export function planea(d, T = TOPES, focos = FOCOS) {
     }
   })
 
-  const foco = acomodaFoco(A, d, T, focos)
+  const foco = acomodaFoco(A, d, T, focos, piezas.slice(1).map((p) => silY(c, p.desde)))
   const base = radioBase(d)
   // Que no se caiga: el ángulo al que se iría de lado, con el peso de la pantalla arriba.
   const altoBase = ALTO_BASE[d.base]
@@ -327,9 +336,16 @@ export function planea(d, T = TOPES, focos = FOCOS) {
 const silR = (c, s) => c.r[Math.round(s * NV)]
 const silY = (c, s) => c.y[Math.round(s * NV)] - c.y0
 
-/** El diseño que de verdad se manda a hacer. Solo cambia de tamaño, y solo si no cabía ni el foco más chico. */
+/** El diseño que de verdad se manda a hacer. Se le mueve lo menos posible, y solo para que le quepa un foco de los que se consiguen. */
 export function resuelve(x, T = TOPES, focos = FOCOS) {
   let d = sanea(x, T)
+  // Si nomás le cabe la tira, se engorda unos milímetros donde está más flaca: con eso ya entra el tubular, que venden en cualquier ferretería
+  const flaco = focos.find((f) => f.id === 'tubo')
+  if (flaco && planea(d, T, focos).foco.id === 'tira') {
+    const r0 = (flaco.radio + flaco.holgura + T.pared + 0.6) / alcance(d).min
+    const gorda = sanea({ ...d, linea: d.linea.map(([r, y, e]) => [elMayor(r, r0), y, e]) }, T)
+    if (planea(gorda, T, focos).foco.id !== 'tira') d = gorda
+  }
   for (let v = 0; v < 3; v++) {
     const { foco } = planea(d, T, focos)
     if (foco.escala <= 1.01) break

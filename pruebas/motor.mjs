@@ -1,6 +1,6 @@
 /* Las reglas de la forma, en segundos. Uso: node pruebas/motor.mjs */
 import * as L from '../motor/index.js'
-import { A_MANO, extravagantes } from './trazos.mjs'
+import { A_MANO, DE_DEDO, extravagantes } from './trazos.mjs'
 
 let mal = 0
 const bien = (si, que) => (console.log(si ? '  ✓' : '  ✗', que), si || mal++)
@@ -8,9 +8,37 @@ const T0 = performance.now()
 const trazos = [...extravagantes(300), ...A_MANO]
 const D = trazos.map((x) => L.resuelve(L.desdeLinea(x.puntos, { lados: x.lados, giro: x.lados ? x.giro : 0, marca: x.marca, colores: ['rosa'] })))
 
-const dv = trazos.map((x, i) => { const v = L.desvio(x.puntos, D[i], L.silueta); return v.peor / v.alto }).sort((a, b) => a - b)
-const p95 = dv[Math.floor(dv.length * 0.95)]
-bien(p95 < 0.02, `la lámpara se parece a lo que dibujaste: ${dv.filter((v) => v < 0.02).length} de ${dv.length} trazos raros se mueven menos del 2 % (el peor, ${(dv.at(-1) * 100).toFixed(1)} %)`)
+// De lado, que es como se dibuja: la orilla de la lámpara contra la del trazo
+const dedo = DE_DEDO.map((x) => ({ ...x, d: L.resuelve(L.desdeLinea(x.puntos, { colores: ['rosa'] })) }))
+const lejos = (puntos, d) => { const v = L.desvio(puntos, d, L.silueta); return v.medio / v.alto + v.corte * 0.3 }
+const dd = dedo.map((x) => [lejos(x.puntos, x.d), x.tipo]).sort((a, b) => a[0] - b[0])
+bien(dd.filter(([v]) => v < 0.03).length >= dd.length - 2, `lo que dibuja un dedo es lo que sale: ${dd.filter(([v]) => v < 0.03).length} de ${dd.length} se mueven menos del 3 % (la que más, ${dd.at(-1)[1]}, ${(dd.at(-1)[0] * 100).toFixed(1)} %)`)
+const dv = trazos.map((x, i) => lejos(x.puntos, D[i])).sort((a, b) => a - b)
+bien(dv[Math.floor(dv.length * 0.9)] < 0.06, `y los trazos raros también se reconocen: nueve de cada diez se mueven menos del ${(dv[Math.floor(dv.length * 0.9)] * 100).toFixed(1)} %`)
+
+// El foco, revisado aparte del plan: con su forma de verdad, contra la pared de cada altura
+const PERFIL = { bulbo: [[0, 14], [28, 14], [36, 16], [47, 22], [60, 28], [75, 30], [89, 28], [100, 22], [109, 0]], globo: [[0, 14], [28, 14], [44, 22], [55, 23], [67, 20], [79, 0]], tubo: [[0, 14], [28, 15], [105, 15], [119, 0]], tira: [[0, 8], [64, 8], [70, 0]] }
+const anchoFoco = (id, y) => { const P = PERFIL[id]; const k = P.findIndex(([q]) => q >= y); return k <= 0 ? P[0][1] : P[k - 1][1] + ((P[k][1] - P[k - 1][1]) * (y - P[k - 1][0])) / (P[k][0] - P[k - 1][0]) }
+function revisaFoco(d) {
+  const f = L.planea(d).foco
+  const m = L.superficie(d, { nu: 96, nv: 300 })
+  const alto = Math.max(...m.silueta.y) - m.silueta.y0
+  const libre = new Float64Array(Math.ceil(alto) + 1).fill(Infinity)
+  for (let j = 0; j <= 300; j++) for (let i = 0; i < 96; i++) { const k = (j * 96 + i) * 3; const y = Math.min(libre.length - 1, Math.max(0, Math.round(m.silueta.y[j] - m.silueta.y0))); libre[y] = Math.min(libre[y], Math.hypot(m.pos[k], m.pos[k + 2]) - 1.2) }
+  for (let y = 1; y < libre.length; y++) if (libre[y] === Infinity) libre[y] = libre[y - 1]
+  const grueso = Math.max(...PERFIL[f.id].map(([, r]) => r))
+  let toca = 99
+  for (let y = 0; y <= f.largo && f.sube + y < libre.length; y++) toca = Math.min(toca, libre[Math.round(f.sube + y)] - anchoFoco(f.id, y))
+  const pasa = (a, b) => { for (let y = Math.max(0, Math.round(a)); y <= Math.min(libre.length - 1, Math.round(b)); y++) if (libre[y] < grueso + 0.5) return false; return true }
+  const entra = pasa(0, f.sube) || pasa(f.sube + f.largo, alto) || L.planea(d).uniones.some((u) => pasa(Math.min(u.y, f.sube), Math.max(u.y, f.sube)) || pasa(Math.min(u.y, f.sube + f.largo), Math.max(u.y, f.sube + f.largo)))
+  return { id: f.id, toca, entra }
+}
+const F = [...D, ...dedo.map((x) => x.d)].map(revisaFoco)
+bien(F.every((f) => f.toca > 3), `el foco nunca se sale ni toca la pared: en ${F.length} lámparas, lo más cerca que queda es ${Math.min(...F.map((f) => f.toca)).toFixed(1)} mm`)
+bien(F.every((f) => f.entra), `y siempre se puede meter (${F.filter((f) => !f.entra).length} no)`)
+bien(F.every((f) => f.id !== 'tira'), `con un foco de los que venden: ${['bulbo', 'globo', 'tubo'].map((k) => `${F.filter((f) => f.id === k).length} de ${k}`).join(', ')}${F.some((f) => f.id === 'tira') ? `, y ${F.filter((f) => f.id === 'tira').length} con tira` : ''}`)
+const enteras = dedo.filter((x) => L.planea(x.d).piezas.length === 1).length
+bien(enteras === dedo.length, `lo que dibuja un dedo sale en una sola pieza (${enteras} de ${dedo.length})`)
 
 const ida = D.filter((d) => L.codifica(L.descifra(L.codifica(d)) || {}) === L.codifica(d)).length
 bien(ida === D.length, `el código guarda la forma completa: ${ida} de ${D.length} regresan igual`)

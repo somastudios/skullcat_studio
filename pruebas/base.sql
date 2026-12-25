@@ -29,9 +29,9 @@ select jsonb_array_length(t -> 'modelos') || '|' || (t::text ~ 'kiloFilamento|cl
 -- espera: true
 select (public.tienda() -> 'textos' ->> 'dudas') like '%Te hacemos otra o te regresamos tu dinero, tú escoges.%';
 
--- prueba: el gato arranca con las luces del estudio, en orden
--- espera: 42|1|true
-select jsonb_array_length(g) || '|' || (g -> 0 ->> 'p') || '|' || (g -> 0 ->> 'e') from public.gato() g;
+-- prueba: el primer Skullcat arranca con las cinco que ha sacado el estudio, en orden
+-- espera: 5|1 2 3 4 5|MOD 01 rosa|true
+select jsonb_array_length(g) || '|' || (select string_agg(q ->> 'p', ' ') from jsonb_array_elements(g) q) || '|' || (g -> 0 ->> 'n') || '|' || (g -> 0 ->> 'e') from public.gato() g;
 -- falla: el público no ve clientes
 -- error: 42501
 select * from public.clientes;
@@ -271,52 +271,103 @@ select capa from public.piezas z join public.partidas x on x.id = z.partida_id w
 do $$ begin perform public.puente_cuenta((select v from public.apuntes where k = 'puente'), 1, 'terminada', 850, 850); end $$;
 select (select estado from public.pedidos where id = 2) || '|' || (select estado from public.ordenes where id = 1);
 
--- ═══ El gato ═══
--- prueba: lo que se publica desde la página es para mandarlo, no prende nada
--- espera: apagada|42
-select coalesce(r ->> 'puesto', 'apagada') || '|' || jsonb_array_length(public.gato()) from public.publica('{"codigo":"SK2-X","diseno":{"a":1},"nombre":"Mía","autor":"Yo"}') r;
--- prueba: pedir la que dibujaste, sin pagar, tampoco
--- espera: 42
-select public.crea_pedido(jsonb_set(soma.pedido(40), '{partidas}', '[{"tipo":"medida","precio":55000,"codigo":"SK2-LUZ","nombre":"La de mi buró","colores":["rosa"],"diseno":{"a":1}}]') || '{"apodo":"  Nube  "}');
+-- ═══ El gato y la repisa ═══
+-- como: service
+insert into public.apuntes select k, r ->> k from public.publica('{"codigo":"SK2-X","diseno":{"a":1},"nombre":"Mía","autor":"Yo"}') r, unnest(array['id', 'llave']) k;
+-- como: anonimo
+-- prueba: la que se hace pública sale en la repisa, pero todavía no prende nada en el gato
+-- espera: 1|Mía|Yo|apagada|5
+select (r ->> 'hay') || '|' || (r #>> '{lamparas,0,n}') || '|' || (r #>> '{lamparas,0,a}') || '|' || coalesce(r #>> '{lamparas,0,p}', 'apagada') || '|' || jsonb_array_length(public.gato()) from public.repisa() r;
+-- prueba: la repisa no enseña la llave de nadie
+-- espera: false
+select public.repisa()::text like '%' || (select v from public.apuntes where k = 'llave') || '%' or public.repisa()::text like '%llave%';
+-- prueba: cualquiera le prende la luz a la que le gusta, una vez, y la puede apagar
+-- espera: 1|0|1
+select (public.me_gusta(v::uuid, 'visitante-numero-uno') ->> 'gustos') || '|' || (public.me_gusta(v::uuid, 'visitante-numero-uno') ->> 'gustos') || '|' || (public.me_gusta(v::uuid, 'visitante-numero-dos') ->> 'gustos') from public.apuntes where k = 'id';
+-- falla: con otra llave nadie la esconde
+-- error: P0409
+select public.esconde((select v::uuid from public.apuntes where k = 'id'), gen_random_uuid());
+-- como: service
+-- prueba: pedir la que dibujaste, sin pagar, no prende nada
+-- espera: 5
+select public.crea_pedido(jsonb_set(soma.pedido(40), '{partidas}', '[{"tipo":"medida","precio":55000,"codigo":"SK2-LUZ","nombre":"La de mi buró","colores":["rosa"],"diseno":{"a":1},"publica":true},{"tipo":"medida","precio":55000,"codigo":"SK2-SECRETA","nombre":"Secreta","colores":["rosa"],"diseno":{"a":2}}]') || '{"apodo":"  Nube  "}', 'lab-gato');
 select jsonb_array_length(public.gato());
 -- como: admin
--- prueba: en cuanto se paga prende la siguiente, con el apodo de quien la compró
--- espera: 43|Nube|La de mi buró
+-- prueba: en cuanto se paga, la pública prende la que sigue con el apodo de quien la compró. La privada no sale en ningún lado
+-- espera: 6|Nube|La de mi buró|6|2
 update public.pedidos set estado = 'pagado' where id = (select pedido_id from public.partidas where codigo = 'SK2-LUZ');
 insert into public.apuntes select 'luz', luz_id::text from public.partidas where codigo = 'SK2-LUZ';
-select d.puesto || '|' || d.autor || '|' || d.nombre from public.partidas x join public.disenos d on d.id = x.luz_id where x.codigo = 'SK2-LUZ';
--- prueba: y quien sigue su pedido sabe cuál le tocó
--- espera: 43
-select public.seguir(p.token) #>> '{partidas,0,luz}' from public.pedidos p join public.partidas x on x.pedido_id = p.id where x.codigo = 'SK2-LUZ';
+select d.puesto || '|' || d.autor || '|' || d.nombre || '|' || jsonb_array_length(public.gato()) || '|' || (public.repisa() ->> 'hay') from public.partidas x join public.disenos d on d.id = x.luz_id where x.codigo = 'SK2-LUZ';
+insert into public.apuntes select 'token', token::text from public.pedidos where id = (select pedido_id from public.partidas where codigo = 'SK2-LUZ');
+insert into public.apuntes select 'secreta', id::text from public.partidas where codigo = 'SK2-SECRETA';
+insert into public.apuntes select 'mia', id::text from public.partidas where codigo = 'SK2-LUZ';
+-- como: anonimo
+-- prueba: quien sigue su pedido sabe qué luz le tocó y cuál guardó
+-- espera: 6|true|nada|false
+select (x #>> '{partidas,0,luz}') || '|' || (x #>> '{partidas,0,publica}') || '|' || coalesce(x #>> '{partidas,1,luz}', 'nada') || '|' || (x #>> '{partidas,1,publica}') from public.seguir((select v::uuid from public.apuntes where k = 'token')) x;
+-- prueba: desde su pedido puede cambiar de opinión y enseñar la que había guardado
+-- espera: 7
+do $$ begin perform public.ensena((select v::uuid from public.apuntes where k = 'token'), (select v::bigint from public.apuntes where k = 'secreta'), true); end $$;
+select public.seguir((select v::uuid from public.apuntes where k = 'token')) #>> '{partidas,1,luz}';
+-- prueba: o guardar la que ya estaba prendida, y su lugar queda libre
+-- espera: nada|6|2
+do $$ begin perform public.ensena((select v::uuid from public.apuntes where k = 'token'), (select v::bigint from public.apuntes where k = 'mia'), false); end $$;
+select coalesce(public.seguir((select v::uuid from public.apuntes where k = 'token')) #>> '{partidas,0,luz}', 'nada') || '|' || jsonb_array_length(public.gato()) || '|' || (public.repisa() ->> 'hay');
+-- falla: con la liga de otro pedido no se toca
+-- error: P0404
+select public.ensena(gen_random_uuid(), (select v::bigint from public.apuntes where k = 'mia'), true);
+-- como: service
+select public.crea_pedido(jsonb_set(soma.pedido(41), '{partidas}', '[{"tipo":"medida","precio":55000,"codigo":"SK2-X","nombre":"Mía","colores":["rosa"],"diseno":{"a":1}}]'), 'lab-gato');
+select public.crea_pedido(jsonb_set(soma.pedido(42), '{partidas}', '[{"tipo":"medida","precio":55000,"codigo":"SK2-X","nombre":"Mía","colores":["rosa"],"diseno":{"a":1}}]'), 'lab-gato');
+-- como: admin
+-- prueba: quien se lleva una de la repisa le prende su luz a quien la hizo, y si otra persona pide la misma no se repite
+-- espera: 1|6|Yo|7
+update public.pedidos set estado = 'pagado' where id in (select pedido_id from public.partidas where codigo = 'SK2-X');
+select (select count(*) from public.disenos where codigo = 'SK2-X') || '|' || puesto || '|' || autor || '|' || jsonb_array_length(public.gato()) from public.disenos where codigo = 'SK2-X';
+-- como: anonimo
+-- falla: la que ya prendió su luz no se esconde desde la repisa
+-- error: P0409
+select public.esconde((select v::uuid from public.apuntes where k = 'id'), (select v::uuid from public.apuntes where k = 'llave'));
+-- como: admin
 -- prueba: una lámpara de catálogo no prende luces
 -- espera: 0
 select count(*) from public.partidas where tipo = 'modelo' and luz_id is not null;
 -- como: anonimo
--- prueba: un me gusta por persona, y se puede quitar
--- espera: 1|0|1
-select (public.me_gusta(v::uuid, 'visitante-numero-uno') ->> 'gustos') || '|' || (public.me_gusta(v::uuid, 'visitante-numero-uno') ->> 'gustos') || '|' || (public.me_gusta(v::uuid, 'visitante-numero-dos') ->> 'gustos') from public.apuntes where k = 'luz';
--- prueba: con tres reportes se esconde sola
--- espera: 42
-do $$ declare q text; begin foreach q in array array['persona-que-reporta-1', 'persona-que-reporta-2', 'persona-que-reporta-3', 'persona-que-reporta-3'] loop perform public.reportar((select v::uuid from public.apuntes where k = 'luz'), q, 'grosero'); end loop; end $$;
-select jsonb_array_length(public.gato());
+-- prueba: con tres reportes se esconde sola, del gato y de la repisa
+-- espera: 6|1
+do $$ declare q text; begin foreach q in array array['persona-que-reporta-1', 'persona-que-reporta-2', 'persona-que-reporta-3', 'persona-que-reporta-3'] loop perform public.reportar((select v::uuid from public.apuntes where k = 'id'), q, 'grosero'); end loop; end $$;
+select jsonb_array_length(public.gato()) || '|' || (public.repisa() ->> 'hay');
 -- como: taller
 -- prueba: el estudio la ve, la revisa y la regresa
--- espera: 43
-update public.disenos set visible = true, revisado = true where puesto = 43;
-select jsonb_array_length(public.gato());
+-- espera: 7|2
+update public.disenos set visible = true, revisado = true where codigo = 'SK2-X';
+select jsonb_array_length(public.gato()) || '|' || (public.repisa() ->> 'hay');
 -- como: admin
 -- prueba: si el pedido se cancela suelta su luz, y la toma quien sigue
--- espera: 42|43
-update public.pedidos set estado = 'cancelado' where id = (select pedido_id from public.partidas where codigo = 'SK2-LUZ');
+-- espera: 6|7
+update public.pedidos set estado = 'cancelado' where id = (select pedido_id from public.partidas where codigo = 'SK2-SECRETA');
 select jsonb_array_length(public.gato()) || '|' || privado.siguiente_luz();
 -- prueba: lleno el primer Skullcat, la que sigue es la 730
 -- espera: 730
-insert into public.disenos (codigo, diseno, puesto) select 'SK2-LLENO', '{}', n from generate_series(43, 729) n;
+insert into public.disenos (codigo, diseno, puesto) select 'SK2-LLENO', '{}', n from generate_series(7, 729) n;
 select privado.siguiente_luz();
 -- prueba: y al vaciarlo todo queda como estaba
--- espera: 43
+-- espera: 7
 delete from public.disenos where codigo = 'SK2-LLENO';
 select privado.siguiente_luz();
+
+-- ═══ Volver a tu pedido ═══
+-- como: anonimo
+-- prueba: con el folio y el WhatsApp con que se pidió, escritos como sea, regresa a su pedido
+-- espera: true|true
+select (public.busca_pedido((select 'sk-' || lpad(id::text, 4, '0') from (select substr(public.seguir(v::uuid) ->> 'folio', 4)::int as id from public.apuntes where k = 'token') q), '+52 341 000 0040')::text = (select v from public.apuntes where k = 'token')) || '|' ||
+  (public.busca_pedido((select ltrim(substr(public.seguir(v::uuid) ->> 'folio', 4), '0') from public.apuntes where k = 'token'), '3410000040')::text = (select v from public.apuntes where k = 'token'));
+-- prueba: con otro teléfono no lo encuentra
+-- espera: nada
+select coalesce(public.busca_pedido((select public.seguir(v::uuid) ->> 'folio' from public.apuntes where k = 'token'), '3410000041')::text, 'nada');
+-- falla: y quien los va probando se topa con el freno
+-- error: P0429
+select count(public.busca_pedido('SK-0002', '341999' || lpad(i::text, 4, '0'))) from generate_series(1, 12) i;
 
 -- ═══ Quién entra ═══
 -- como: admin

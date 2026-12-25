@@ -76,9 +76,9 @@
     <span id="numeros"></span>
     <a class="ancha" href="#tuya" aria-label="Dibuja la tuya"><span class="larga">Dibuja la tuya</span><span class="corta">La tuya</span></a>
     <a href="#caja" aria-label="Así te llega"><svg viewBox="0 0 30 26" aria-hidden="true"><path d="M3 9h24v15H3zM3 9L7 2h7v7M27 9l-4-7h-7v7"/></svg></a>
+    <button id="abre-caja" type="button" hidden><svg viewBox="-1 -5 50 46" aria-hidden="true"></svg><span class="larga">Tu pedido</span></button>
     <a href="#gato" aria-label="El gato de luces"><svg viewBox="0 0 30 26" aria-hidden="true" class="luces"><path d="M5 12L4 2l7 4h8l7-4-1 10a10 10 0 01-20 0z"/><path d="M11 12h.01M19 12h.01M15 17h.01"/></svg></a>
   </nav>
-  <button id="abre-caja" type="button" hidden>Tu pedido <span id="cuantas"></span></button>
 </header>
 
 <main id="contenido">
@@ -164,6 +164,7 @@
       <p id="aviso" role="status"></p>
       <div class="fila ideas"><button class="liga" type="button" id="en-cuarto">Verla en mi cuarto</button><button class="liga" type="button" id="mandar">Mandársela a alguien</button><button class="liga" type="button" id="de-buro">Usar mi celular de lámpara</button></div>
       <p class="chico" id="nota-precio"></p>
+      <div class="quien-la-ve"><div class="dos-lados" role="radiogroup" aria-label="Quién la puede ver"><button type="button" role="radio" data-ve="privada" aria-checked="true">Privada</button><button type="button" role="radio" data-ve="publica" aria-checked="false" tabindex="-1">Pública</button></div><p id="quien-dice" role="status">Nomás la ves tú.</p></div>
       <div class="cierre">
         <label class="nombre" for="nombre"><span>Ponle nombre</span><input id="nombre" maxlength="24" autocomplete="off" placeholder="La de mi buró"></label>
         <button class="sello" type="button" data-pedir>Pedirla</button>
@@ -185,6 +186,14 @@
     </div>
   </section>
 
+  <section id="repisa" aria-labelledby="t-repisa">
+    <div class="ancho"><h2 id="t-repisa">La repisa</h2><p id="repisa-dice" role="status">Estas las dibujó la gente. Toca la que te guste y préndele la luz.</p></div>
+    <h3 hidden>Las más prendidas</h3>
+    <ol class="tabla" id="repisa-queridas" tabindex="0" aria-label="Las más prendidas"></ol>
+    <div id="repisa-otra" hidden><h3 hidden>Las nuevas</h3><ol class="tabla" id="repisa-nuevas" tabindex="0" aria-label="Las nuevas"></ol></div>
+    <div class="ancho"><div class="fila"><button class="sello" type="button" id="a-la-repisa">Poner la mía</button></div></div>
+  </section>
+
   <section id="llega" class="pliego" aria-labelledby="t-dudas">
     <div class="ancho">
       <div class="dudas"><h2 id="t-dudas">Lo que siempre nos preguntan</h2><dl id="dudas"></dl></div>
@@ -193,7 +202,7 @@
         <img class="sello-final" src="./img/sello.svg" alt="" width="400" height="345" loading="lazy">
         <p class="donde">Skullcat Studio, Ciudad Guzmán, Jalisco.</p>
         <p class="chico" id="nota-demo" hidden></p>
-        <p class="ligas"><a href="https://www.instagram.com/skullcat_studio/" target="_blank" rel="noopener">Instagram</a> <a id="wa" href="#" target="_blank" rel="noopener" hidden>WhatsApp</a> <a href="?intro" id="otra-apertura">Ver la apertura otra vez</a> <button class="liga" type="button" id="sonido">Quitarle el sonido</button> <a href="letras/">Las letras chicas</a></p>
+        <p class="ligas"><a href="https://www.instagram.com/skullcat_studio/" target="_blank" rel="noopener">Instagram</a> <a id="wa" href="#" target="_blank" rel="noopener" hidden>WhatsApp</a> <button class="liga" type="button" id="ver-pedido">Ver mi pedido</button> <a href="?intro" id="otra-apertura">Ver la apertura otra vez</a> <button class="liga" type="button" id="sonido">Quitarle el sonido</button> <a href="letras/">Las letras chicas</a></p>
         <p class="ligas"><a href="https://alexnan77.github.io/somastudio/?de=skullcat" target="_blank" rel="noopener">Hecho por SOMA</a></p>
       </footer>
     </div>
@@ -222,6 +231,8 @@
 <dialog id="pedido" class="cajon" aria-labelledby="t-pedido"></dialog>
 <dialog id="manda" aria-labelledby="t-manda"></dialog>
 <dialog id="fotos" aria-label="Fotos de la lámpara"></dialog>
+<dialog id="de-repisa" aria-label="Una lámpara de la repisa"></dialog>
+<dialog id="publica" aria-labelledby="t-publica"></dialog>
 
 <div id="arriba" hidden>
   <canvas id="tinta-arriba"></canvas>

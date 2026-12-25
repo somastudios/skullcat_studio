@@ -18,6 +18,8 @@
 export const TAU = Math.PI * 2
 export const tope = (x, a, b) => Math.min(b, Math.max(a, x))
 export const mezcla = (a, b, t) => a + (b - a) * t
+/** El mayor de los dos, pero sin que se note dónde cambia uno por el otro. */
+export const elMayor = (a, b, k = 2.5) => (a + b + Math.sqrt((a - b) ** 2 + 4 * k * k)) / 2
 export const suave = (x) => ((x = tope(x, 0, 1)), x * x * (3 - 2 * x))
 const paso = (x, p) => Math.round(x / p) * p
 const limpio = (x) => Math.round(x * 1000) / 1000 + 0

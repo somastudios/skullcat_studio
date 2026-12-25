@@ -2,11 +2,13 @@
 import * as L from '../../motor/index.js'
 import { SHOPIFY } from '../comun/config.js'
 import { SELLO } from '../comun/sello.js'
-import { datos } from '../comun/datos/index.js'
+import { EJEMPLO, datos } from '../comun/datos/index.js'
 import { app, modeloDe, oye } from './app.js'
 import { bancos } from './banco.js'
+import { cajita, yaPediste } from './cajita.js'
 import { irA, repon } from './coreografia.js'
 import { mini } from './lamina.js'
+import { hayPedidos, recuerda, traePedidos } from './mispedidos.js'
 import { fotoDe, fotoPara, nombreColor } from './modelos.js'
 import { suena } from './sonido.js'
 import { $, $$, calma, escapa, espera, memoria, pesos, uuid, vibra } from './util.js'
@@ -42,11 +44,11 @@ export function cuentas() {
   const envio = forma.entrega === 'envio' ? (sub >= e.gratis_desde ? 0 : e.centavos) : 0
   return { sub, envio, total: sub + envio, falta: Math.max(0, e.gratis_desde - sub) }
 }
+const cuantasLlevas = () => caja.reduce((s, x) => s + x.cantidad, 0)
 function guarda() {
   memoria.pon('caja', caja)
-  const n = caja.reduce((s, x) => s + x.cantidad, 0)
-  $('#abre-caja').hidden = !n
-  $('#cuantas').textContent = n ? `(${n})` : ''
+  const n = cuantasLlevas()
+  cajita(n, { cae: !d.open })
 }
 export function alaCaja(x) {
   const igual = caja.find((c) => (x.tipo === 'modelo' ? c.modelo === x.modelo && c.color === x.color : c.codigo === x.codigo))
@@ -68,22 +70,30 @@ function pinta() {
   const c = cuentas()
   const recoger = T.envio.recoger !== false
   if (!forma.entrega || (forma.entrega === 'recoger' && !recoger)) forma.entrega = recoger ? 'recoger' : 'envio'
+  const mias = V.filter(({ x }) => x.tipo !== 'modelo' && !x.ajena) // las que dibujaste tú: de esas decides quién las ve
   const formas = T.cobros.filter((k) => k.forma !== 'efectivo' || forma.entrega === 'recoger')
   if (!formas.some((k) => k.forma === forma.forma)) forma.forma = formas[0]?.forma || null
-  if (!V.length)
-    return (d.innerHTML = `<button class="cierra" type="button" aria-label="Cerrar" data-cierra>×</button><div class="orden vacia"><h2 id="t-pedido" tabindex="-1" autofocus>No llevas nada todavía.</h2><p>Escoge una de las nuestras o dibuja la tuya.</p><div class="fila"><a class="sello" href="#portada" data-cierra>Dibujar la mía</a><a class="raya" href="#mod-01" data-cierra>Ver las lámparas</a></div></div>`)
+  if (!V.length) {
+    d.innerHTML = `<button class="cierra" type="button" aria-label="Cerrar" data-cierra>×</button><div class="orden vacia"><h2 id="t-pedido" tabindex="-1" autofocus>${ya.length || hayPedidos() ? 'Lo que ya pediste' : 'No llevas nada todavía.'}</h2>${misPedidos()}
+      ${ya.length || hayPedidos() ? '' : '<p>Escoge una de las nuestras o dibuja la tuya.</p><div class="fila"><a class="sello" href="#tuya" data-cierra>Dibujar la mía</a><a class="raya" href="#mod-01" data-cierra>Ver las lámparas</a></div>'}${buscador()}</div>`
+    return
+  }
   const renglones = `<ul class="renglones">${V.map(({ x, i, r }) => `<li><canvas data-mini="${i}" width="120" height="140" aria-hidden="true"></canvas>
       <div><h3>${escapa(r.titulo)}</h3><p>${escapa(r.abajo)}</p>
       <div class="cuantas" role="group" aria-label="Cuántas ${escapa(r.titulo)}"><button type="button" data-menos="${i}" aria-label="${x.cantidad > 1 ? 'Una menos' : 'Quitar'}">−</button><output>${x.cantidad}</output><button type="button" data-mas="${i}" aria-label="Una más"${r.hay !== null && r.hay !== undefined && x.cantidad >= r.hay ? ' disabled' : ''}>+</button></div></div>
       <p class="precio">${pesos(r.centavos * x.cantidad)}</p></li>`).join('')}</ul>`
-  const apodo = `${V.some(({ x }) => x.tipo !== 'modelo') ? campo('apodo', 'Tu apodo en el Skullcat', { max: 20, ancho: 'entero', ayuda: 'En cuanto se pague, tu lámpara prende una luz del gato con este nombre. Si lo dejas vacío, sale sin nombre.' }) : ''}`
+  forma.ve ||= 'publica'
+  const apodo = mias.length ? `<fieldset class="quien"><legend>¿Quién ${mias.length > 1 ? 'las' : 'la'} puede ver?</legend><div class="opciones2">
+      ${opcion('ve', 'publica', 'Todos', `Sale en la repisa, y al pagarla prende su luz en el Skullcat.`)}
+      ${opcion('ve', 'privada', 'Nomás yo', 'No sale en ningún lado. Lo puedes cambiar después.')}
+    </div>${forma.ve === 'publica' ? `<div class="campos">${campo('apodo', 'Tu apodo', { max: 20, ancho: 'entero', ayuda: 'Con este nombre sale. Si lo dejas vacío, sale sin nombre.' })}</div>` : ''}</fieldset>` : ''
   const regalo = `<label class="interruptor"><input type="checkbox" role="switch" name="regalo"${forma.regalo ? ' checked' : ''}><span>Es un regalo</span></label>
     <div class="campos" id="regalo"${forma.regalo ? '' : ' hidden'}>${campo('para', '¿Para quién es?', { max: 40 })}<label class="campo entero" for="f-mensaje"><span>Qué le ponemos en la lámina</span><textarea id="f-mensaje" name="mensaje" maxlength="140" rows="2">${escapa(forma.mensaje)}</textarea><small>La caja va sin precio.</small></label></div>`
   d.innerHTML = SHOPIFY ? `<button class="cierra" type="button" aria-label="Cerrar" data-cierra>×</button>
   <form class="orden" novalidate>
     <h2 id="t-pedido" tabindex="-1" autofocus>Tu pedido</h2>
     ${renglones}
-    ${apodo && `<div class="campos">${apodo}</div>`}
+    ${apodo}
     ${regalo}
     <dl class="cuenta"><dt class="total">Lámparas</dt><dd class="total">${pesos(c.sub)}</dd></dl>
     <p class="error" role="alert" id="error-pedido">${escapa(error)}</p>
@@ -97,7 +107,8 @@ function pinta() {
       ${recoger ? opcion('entrega', 'recoger', 'Paso por ella', escapa(T.envio.donde)) : ''}
       ${opcion('entrega', 'envio', 'Mándenmela', c.sub >= T.envio.gratis_desde ? 'Gratis, a todo México' : `${pesos(T.envio.centavos)}, a todo México. Te faltan ${pesos(c.falta)} para que sea gratis.`)}
     </div></fieldset>
-    <div class="campos">${campo('nombre', 'Tu nombre', { auto: 'name' })}${campo('telefono', 'Tu WhatsApp', { tipo: 'tel', auto: 'tel-national', modo: 'numeric', max: 16, ayuda: 'Por aquí te avisamos cuando esté lista.' })}${apodo}</div>
+    <div class="campos">${campo('nombre', 'Tu nombre', { auto: 'name' })}${campo('telefono', 'Tu WhatsApp', { tipo: 'tel', auto: 'tel-national', modo: 'numeric', max: 16, ayuda: 'Por aquí te avisamos cuando esté lista.' })}</div>
+    ${apodo}
     <label class="interruptor"><input type="checkbox" role="switch" name="avisos"${forma.avisos ? ' checked' : ''}><span>Avísenme cuando haya lámparas nuevas</span></label>
     <div class="campos"${forma.entrega === 'envio' ? '' : ' hidden'} id="direccion">${campo('calle', 'Calle y número', { auto: 'street-address', ancho: 'entero' })}${campo('colonia', 'Colonia', { auto: 'address-level3' })}${campo('cp', 'Código postal', { auto: 'postal-code', modo: 'numeric', max: 5 })}${campo('ciudad', 'Ciudad', { auto: 'address-level2' })}<label class="campo" for="f-estado"><span>Estado</span><select id="f-estado" name="estado" autocomplete="address-level1">${ESTADOS.map((e) => `<option${e === forma.estado ? ' selected' : ''}>${e}</option>`).join('')}</select></label>${campo('referencias', 'Cómo reconocer la casa', { ancho: 'entero', max: 120 })}</div>
     ${regalo}
@@ -143,13 +154,62 @@ export function abrePedido() {
   if (!d.open) d.showModal()
   d.scrollTop = 0
   if (caja.length) cuenta('abre')
+  else preguntaPedidos()
   suena.papel()
 }
 $('#abre-caja').onclick = abrePedido
+
+// ── Lo que ya pediste: la página se acuerda, y desde otro celular se busca ──
+let ya = [] // { folio, token, p, va }
+let buscando = ''
+export async function preguntaPedidos() {
+  if (!hayPedidos()) return
+  ya = await traePedidos()
+  const v = ya.find((x) => x.va.vivo)
+  yaPediste(v ? { corto: v.va.corto, dice: `${v.folio}, ${v.va.dice.toLowerCase()}` } : null)
+  if (v) {
+    $('#caja-dice').textContent = `Tu pedido ${v.folio}: ${v.va.dice[0].toLowerCase()}${v.va.dice.slice(1)}.`
+    const b = $('#caja .fila .sello')
+    b.textContent = 'Ver cómo va'
+    b.href = ligaSigue(v.token, { mas: EJEMPLO ? '&ejemplo' : '' })
+    b.dataset.fuera = ''
+  }
+  if (d.open && $('.orden.vacia', d)) pinta()
+}
+const misPedidos = () => (ya.length ? `<ul class="mis-pedidos">${ya.map((x) => `<li><a href="${escapa(ligaSigue(x.token, { mas: EJEMPLO ? '&ejemplo' : '' }))}"><b>${escapa(x.folio)}</b><span>${escapa(x.p ? x.p.partidas.map((q) => q.nombre).join(', ') : '')}</span><i style="--va:${x.va.cuanto}"></i><small>${escapa(x.va.dice)}</small></a></li>`).join('')}</ul>` : hayPedidos() ? '<p>Preguntando cómo va…</p>' : '')
+const buscador = () => `<form class="busca-pedido" novalidate><h3>¿Pediste desde otro lado?</h3><div class="campos"><label class="campo" for="b-folio"><span>Tu folio</span><input id="b-folio" name="folio" autocomplete="off" maxlength="10" placeholder="SK-0021"></label><label class="campo" for="b-tel"><span>Tu WhatsApp</span><input id="b-tel" name="tel" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="16"></label></div><p class="error" role="alert">${escapa(buscando)}</p><button class="raya" type="submit">Buscar mi pedido</button></form>`
+d.addEventListener('submit', async (e) => {
+  if (!e.target.matches('.busca-pedido')) return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+  const f = e.target
+  const dice = (t) => ($('.error', f).textContent = buscando = t)
+  if (!f.folio.value.trim()) return dice('Falta tu folio, viene en tu liga y en la caja.')
+  if (f.tel.value.replace(/\D/g, '').slice(-10).length !== 10) return dice('Tu WhatsApp debe tener 10 dígitos.')
+  const b = $('button', f)
+  b.disabled = true
+  dice('')
+  try {
+    const token = await datos.busca(f.folio.value, f.tel.value)
+    if (token) return void (location.href = ligaSigue(token, { mas: EJEMPLO ? '&ejemplo' : '' }))
+    dice('No encontramos ese pedido, revisa tu folio y tu WhatsApp.')
+  } catch (x) {
+    dice(x.message)
+  }
+  b.disabled = false
+}, true)
+$('#ver-pedido').onclick = () => (caja.length ? abreLista() : abrePedido())
+function abreLista() { // con algo en la caja, lo que ya pediste se ve aparte
+  const lleva = caja
+  caja = []
+  abrePedido()
+  caja = lleva
+}
 // si la hoja se abrió antes de que llegaran los datos, se corrige sola: precios, formas de pago y lo que queda
 oye('tienda', () => d.open && $('form', d) && !enviando && repinta())
 d.addEventListener('close', () => {
   lee()
+  cajita(cuantasLlevas(), { cae: true }) // hasta que se cierra la hoja se ve caer
   if ($('.orden.hecha', d)) return irA('caja') // ya la pediste: el cuaderno se va a la hoja de la caja en que te llega
   repon()
 })
@@ -160,7 +220,7 @@ d.addEventListener('input', (e) => {
   $('#error-pedido').textContent = error = ''
 })
 d.addEventListener('change', (e) => {
-  if (['entrega', 'forma', 'regalo'].includes(e.target.name)) {
+  if (['entrega', 'forma', 'regalo', 've'].includes(e.target.name)) {
     suena.tope()
     repinta()
   } else lee()
@@ -230,7 +290,7 @@ d.addEventListener('submit', async (e) => {
       regalo: forma.regalo ? { para: forma.para.trim(), mensaje: forma.mensaje.trim() } : null,
       forma: forma.forma,
       apodo: forma.apodo.trim(),
-      partidas: vivos().map(({ x }) => (x.tipo === 'modelo' ? { tipo: 'modelo', modelo_id: x.modelo, color: x.color, cantidad: x.cantidad } : { tipo: 'medida', codigo: x.codigo, nombre: x.nombre, cantidad: x.cantidad, diseno_id: x.diseno_id || null })),
+      partidas: vivos().map(({ x }) => (x.tipo === 'modelo' ? { tipo: 'modelo', modelo_id: x.modelo, color: x.color, cantidad: x.cantidad } : { tipo: 'medida', publica: !x.ajena && forma.ve === 'publica', codigo: x.codigo, nombre: x.nombre, cantidad: x.cantidad, diseno_id: x.diseno_id || null })),
     })
     enviando = false
     await listo(r)
@@ -247,7 +307,7 @@ async function listo(r) {
   const liga = ligaSigue(r.token)
   const primera = vivos()[0]
   const llevas = vivos().map(({ x, r }) => (x.cantidad > 1 ? `${x.cantidad} × ` : '') + r.titulo + (x.tipo === 'modelo' && r.abajo ? ` en ${r.abajo.toLowerCase()}` : '')).join(' y ')
-  memoria.pon('pedidos', [{ folio: r.folio, token: r.token }, ...(memoria.lee('pedidos', []) || [])].slice(0, 12))
+  recuerda(r)
   d.innerHTML = `<button class="cierra" type="button" aria-label="Cerrar" data-cierra>×</button>
   <div class="orden hecha"><p class="folio">${escapa(r.folio)}</p><h2 id="t-pedido" tabindex="-1">Quedó tu pedido</h2><p class="que-llevas">${escapa(llevas)}</p>
     <canvas id="orden-dibujo" width="420" height="440" aria-hidden="true"></canvas>

@@ -1,7 +1,8 @@
 /* Del trazo a la lámpara
-   Aquí se decide qué tanto se le hace caso a la mano: todo. Se quita el temblor de un milímetro, se
-   respetan esquinas, ganchos y regresos, y lo que se cruza se desenreda sin mover el dibujo. */
-import { TOPES, sanea, tope } from './lampara.js'
+   A la mano se le hace caso en lo que se ve: la orilla. Se le quita el temblor, lo que se metió hacia adentro se ignora, y si no hay
+   lugar para un foco de los que venden se le mueve lo menos que alcance. */
+import { TOPES, elMayor, sanea, tope } from './lampara.js'
+import { FOCOS } from './plan.js'
 
 const largo = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
 
@@ -55,28 +56,6 @@ function alisa(P, sigma, esquinas = [], cerrada = false) {
   })
 }
 
-/** Dónde dobla de golpe: compara hacia dónde iba y hacia dónde va. `P` viene a 1 mm entre puntos. */
-function buscaEsquinas(P, grados = 44) {
-  const n = P.length
-  const giro = new Float64Array(n)
-  for (let i = 3; i < n - 3; i++) {
-    const a = Math.max(0, i - 7)
-    const b = Math.min(n - 1, i + 7)
-    const u = [P[i - 1][0] - P[a][0], P[i - 1][1] - P[a][1]]
-    const v = [P[b][0] - P[i + 1][0], P[b][1] - P[i + 1][1]]
-    giro[i] = (Math.abs(Math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1])) * 180) / Math.PI
-  }
-  const E = []
-  for (let i = 3; i < n - 3; i++) {
-    if (giro[i] < grados) continue
-    let mayor = true
-    for (let j = Math.max(3, i - 6); j <= Math.min(n - 4, i + 6); j++) if (giro[j] > giro[i] || (giro[j] === giro[i] && j < i)) mayor = false
-    // una esquina de verdad cambia en 2 o 3 mm; una curva cerrada reparte el giro
-    if (mayor && giro[i] - (giro[Math.max(0, i - 6)] + giro[Math.min(n - 1, i + 6)]) / 2 > grados * 0.55) E.push(i)
-  }
-  return E
-}
-
 /** Dónde se cruza la línea consigo misma, o null. */
 function cruce(P) {
   const n = P.length
@@ -95,34 +74,6 @@ function cruce(P) {
     }
   }
   return null
-}
-
-/** Un nudo no se puede imprimir como una sola pared, pero el mismo dibujo recorrido al revés sí:
-    la vuelta se camina en el otro sentido y la línea se toca donde antes se cruzaba. */
-function desenreda(P) {
-  for (let v = 0; v < 24; v++) {
-    const c = cruce(P)
-    if (!c) return P
-    const vuelta = P.slice(c.i + 1, c.j + 1).reverse()
-    const largoVuelta = vuelta.reduce((s, p, k) => (k ? s + largo(p, vuelta[k - 1]) : 0), 0)
-    const antes = P.slice(0, c.i + 1)
-    const despues = P.slice(c.j + 1)
-    if (largoVuelta < 7) {
-      P = [...antes, c.p, ...despues] // un rizo de menos de 7 mm es el pulso, no la idea
-      continue
-    }
-    // se separan un poquito en el punto donde se tocaban
-    const aparta = (p, hacia) => {
-      const l = largo(p, hacia) || 1
-      const k = Math.min(0.9, 0.5 * l) / l
-      return [p[0] + (hacia[0] - p[0]) * k, p[1] + (hacia[1] - p[1]) * k]
-    }
-    const m1 = [(antes[antes.length - 1][0] + vuelta[0][0]) / 2, (antes[antes.length - 1][1] + vuelta[0][1]) / 2]
-    const fin = despues[0] || c.p
-    const m2 = [(vuelta[vuelta.length - 1][0] + fin[0]) / 2, (vuelta[vuelta.length - 1][1] + fin[1]) / 2]
-    P = [...antes, aparta(c.p, m1), ...vuelta, aparta(c.p, m2), ...despues]
-  }
-  return P
 }
 
 const aSegmento = (p, a, b) => {
@@ -185,7 +136,136 @@ function resume(P, esquinas, error = 0.5, max = 60) {
   return marcas.map((i) => [P[i][0], P[i][1], E.has(i) ? 1 : 0])
 }
 
-/** De lo que dibujó la mano a un diseño. `puntos`: [[distancia al eje, altura], …] en milímetros. */
+/** Lo que se ve de lado: a cada milímetro de altura, lo más afuera que llegó la línea. Quien dibuja el contorno completo, regresa por en medio o
+    mete la punta hacia adentro quiso decir su orilla, no una pared doble que ni se ve ni deja lugar para el foco. */
+function orilla(P) {
+  let y0 = Infinity
+  let y1 = -Infinity
+  for (const [, y] of P) {
+    y0 = Math.min(y0, y)
+    y1 = Math.max(y1, y)
+  }
+  const n = Math.max(2, Math.round(y1 - y0))
+  const cada = (y1 - y0) / n
+  const R = new Float64Array(n + 1)
+  for (let i = 1; i < P.length; i++) {
+    const [a, b] = P[i][1] < P[i - 1][1] ? [P[i], P[i - 1]] : [P[i - 1], P[i]]
+    const ka = Math.ceil((a[1] - y0) / cada - 1e-9)
+    const kb = Math.floor((b[1] - y0) / cada + 1e-9)
+    for (let k = ka; k <= kb; k++) R[k] = Math.max(R[k], b[1] - a[1] < 1e-9 ? Math.max(a[0], b[0]) : a[0] + ((b[0] - a[0]) * (y0 + k * cada - a[1])) / (b[1] - a[1]))
+  }
+  return { R, cada }
+}
+
+/** Una campana de ancho distinto en cada lugar. En las puntas la línea sigue derecho, para que no se encoja. */
+function empareja(R, sigma) {
+  const n = R.length
+  const en = (i) => (i < 0 ? 2 * R[0] - R[Math.min(n - 1, -i)] : i >= n ? 2 * R[n - 1] - R[Math.max(0, 2 * n - 2 - i)] : R[i])
+  return Float64Array.from(R, (r, i) => {
+    const s = sigma[i]
+    if (s < 0.3) return r
+    const m = Math.ceil(s * 2.6)
+    let q = 0
+    let w = 0
+    for (let j = -m; j <= m; j++) {
+      const g = Math.exp((-j * j) / (2 * s * s))
+      q += en(i + j) * g
+      w += g
+    }
+    return q / w
+  })
+}
+const CASA = {
+  punta: 11, // hasta arriba siempre queda por dónde salga el calor
+  tallo: 17, // por adentro van el cable y el poste
+  cae: 2.3, // cuánto puede abrirse o cerrarse por cada milímetro que sube, sin que una capa quede en el aire
+}
+/** Un escalón se vuelve rampa: así ninguna capa queda en el aire. */
+function sinEscalones(R, cada) {
+  const Q = Float64Array.from(R)
+  const baja = CASA.cae * cada
+  for (let i = Q.length - 2; i >= 0; i--) Q[i] = Math.max(Q[i], Q[i + 1] - baja)
+  for (let i = 1; i < Q.length; i++) Q[i] = Math.max(Q[i], Q[i - 1] - baja)
+  return empareja(Q, new Float64Array(Q.length).fill(2.4 / cada))
+}
+/** Cuál de los focos que se consiguen cabe en esta silueta y además se puede meter. El 0 es el más grande; si ninguno, 9. */
+function queFoco(R, cada) {
+  for (let f = 0; f < 3; f++) {
+    const { radio, holgura, alto } = FOCOS[f]
+    const n = Math.min(R.length - 1, Math.round(alto / cada))
+    let bien = -1 // desde qué renglón viene ancha
+    let abajo = true // todavía se puede subir por aquí
+    for (let i = 0; i < R.length; i++) {
+      if (R[i] < radio + 2.2) (abajo = false), (bien = -1)
+      else if (R[i] < radio + holgura + 1.4) bien = -1
+      else if (bien < 0) bien = i
+      if (bien < 0 || i - bien < n) continue
+      if (abajo) return f
+      let arriba = true
+      for (let j = i; j < R.length; j++) if (R[j] < radio + 2.2) arriba = false
+      if (arriba) return f
+    }
+  }
+  return 9
+}
+/** De lo que dibujó la mano a una silueta que se antoja y se puede hacer: sin el temblor, sin escalones en el aire y con lugar para un foco.
+    Las curvas que sí se quisieron se quedan como están. Recibe y regresa puntos [radio, altura]. */
+export function acomoda(P) {
+  let { R, cada } = orilla(P)
+  // 1. Si se cierra arriba, se corta hasta la mera punta. A una que es toda delgada no se le corta nada
+  const max = Math.max(...R)
+  const hasta = (q, boca) => {
+    let fin = q.length
+    while (fin > 2 && q[fin - 1] < boca) fin--
+    return fin > q.length * 0.55 ? q.slice(0, fin) : q
+  }
+  R = hasta(R, Math.min(CASA.punta, max * 0.6))
+  // 2. Se quita el pulso: cada lugar se alisa lo más que aguanta sin perder lo que se dibujó ahí
+  const n = R.length
+  const anchos = [10, 7, 5, 3.4, 2.2].map((q) => q / cada)
+  const lisas = anchos.map((q) => empareja(R, new Float64Array(n).fill(q)))
+  let sigma = Float64Array.from(R, (_, i) => {
+    for (let a = 0; a < anchos.length - 1; a++) {
+      const m = Math.round(anchos[a] * 1.4)
+      let peor = 0
+      for (let j = Math.max(0, i - m); j <= Math.min(n - 1, i + m); j++) peor = Math.max(peor, Math.abs(lisas[a][j] - R[j]))
+      if (peor < 2.8) return anchos[a]
+    }
+    return anchos[anchos.length - 1]
+  })
+  sigma = empareja(sigma, new Float64Array(n).fill(4 / cada)).map((q) => Math.max(1.2 / cada, q))
+  R = empareja(R, sigma)
+  // lo delgado de abajo aguanta el poste; de la parte más ancha para arriba puede cerrarse
+  let gordo = 0
+  R.forEach((r, i) => r > R[gordo] && (gordo = i))
+  R = sinEscalones(R.map((r, i) => Math.max(i > gordo ? CASA.punta : CASA.tallo, r)), cada)
+  // 3. Que le quepa un foco de los que venden. Se prueban varios arreglos y gana el que menos cambia lo que dibujaste
+  const alto = R.length * cada
+  const conPie = (r0) => sinEscalones(R.map((r, i) => Math.max(r, r0 - Math.max(0, i * cada - 14) * 0.22)), cada)
+  const conBoca = (r0) => { // un cuello largo se engorda; una cúpula se corta hasta arriba, que de lado ni se nota
+    let fina = 0
+    R.forEach((r, i) => (fina += i > gordo && r < r0))
+    return fina * cada > alto * 0.14 ? sinEscalones(R.map((r, i) => (i > gordo ? elMayor(r, r0) : r)), cada) : hasta(R, r0)
+  }
+  const cuesta = (q) => {
+    let cambio = 0
+    q.forEach((r, i) => (cambio += Math.abs(r - R[i]) * cada))
+    return cambio / alto + (1 - (q.length * cada) / alto) * 60 + [0, 1.5, 7][queFoco(q, cada)] // a falta de foco sale NaN, y esa no gana
+  }
+  let Q = R
+  let menos = Infinity
+  const gorda = sinEscalones(R.map((r) => elMayor(r, 23.4)), cada)
+  for (const q of max < 34 ? [R, gorda] : [R, conPie(33), conBoca(26), conBoca(33), conPie(26), gorda]) {
+    const c = cuesta(q)
+    if (c < menos) (menos = c), (Q = q)
+  }
+  return Array.from(Q, (r, i) => [r, i * cada])
+}
+
+/** Lo mismo, ya en los pocos puntos con que se guarda. */
+export const acomodada = (P) => resume(acomoda(P), [])
+
+/** De la línea que alguien dibujó (milímetros, cualquier cantidad de puntos) a una lámpara. */
 export function desdeLinea(puntos, resto = {}, T = TOPES) {
   let P = puntos.filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1])).map(([x, y]) => [Math.max(0.5, Math.abs(x)), y])
   P = P.filter((p, i) => !i || largo(p, P[i - 1]) > 0.05)
@@ -197,40 +277,31 @@ export function desdeLinea(puntos, resto = {}, T = TOPES) {
     y1 = Math.max(y1, y)
   }
   if (y1 - y0 < 1) return sanea(resto, T)
-  if (P[0][1] > P[P.length - 1][1]) P.reverse() // el pie es la punta que quedó más abajo
-  P = reparte(P, 1)
-  P = alisa(P, 1.1)
-  const E = buscaEsquinas(P)
-  P = alisa(P, 2.4, E)
-  const antes = P
-  P = desenreda(P)
-  const esquinas = P === antes ? E : buscaEsquinas((P = reparte(P, 1)))
-  return sanea({ ...resto, perfil: undefined, linea: resume(P, esquinas) }, T)
+  return sanea({ ...resto, perfil: undefined, linea: acomodada(P) }, T)
 }
 
-/** Lo que se separa la lámpara de lo que se dibujó, en mm: el punto del trazo que quedó más lejos. */
+/** Cuánto se parece la lámpara a lo que se dibujó, vista de lado: la diferencia de radio en promedio y la de su peor lugar, en milímetros.
+    Si creció o se encogió entera no cuenta como cambio. */
 export function desvio(puntos, d, silueta) {
-  const P = puntos.map(([x, y]) => [Math.abs(x), y])
-  let y0 = Infinity
-  let y1 = -Infinity
-  let an = 0
-  for (const [x, y] of P) {
-    y0 = Math.min(y0, y)
-    y1 = Math.max(y1, y)
-    an = Math.max(an, x)
-  }
+  const { R, cada } = orilla(puntos.map(([x, y]) => [Math.abs(x), y]))
   const c = silueta(d, 600)
-  const k = (c.y1 - c.y0) / (y1 - y0) // si creció o se encogió entera, no cuenta como cambio
-  let peor = 0
-  let suma = 0
-  for (const [x, y] of P) {
-    const p = [x * k, (y - y0) * k]
-    let m = Infinity
-    for (let j = 1; j <= 600; j++) m = Math.min(m, aSegmento(p, [c.r[j - 1], c.y[j - 1] - c.y0], [c.r[j], c.y[j] - c.y0]))
-    peor = Math.max(peor, m)
-    suma += m
+  const Q = orilla(Array.from(c.r, (r, i) => [r, c.y[i]]))
+  const alto = c.y1 - c.y0
+  let mejor = null
+  const an = (q) => Math.max(...q)
+  for (const k of [1, alto / ((R.length - 1) * cada), an(Q.R) / an(R)]) {
+    let suma = 0
+    const lejos = []
+    const n = Math.min(R.length, Math.floor(alto / (cada * k)))
+    for (let i = 0; i < n; i++) {
+      const q = Math.abs(R[i] * k - Q.R[Math.min(Q.R.length - 1, Math.round((i * cada * k) / Q.cada))])
+      suma += q
+      lejos.push(q)
+    }
+    const medio = suma / n
+    if (!mejor || medio < mejor.medio) mejor = { medio, peor: lejos.sort((a, b) => a - b)[Math.floor(n * 0.95)], alto, corte: Math.max(0, 1 - alto / ((R.length - 1) * cada * k)) }
   }
-  return { peor, medio: suma / P.length, alto: c.y1 - c.y0 }
+  return mejor
 }
 
 // ── Desde arriba ────────────────────────────────────────────────────────────────────────────

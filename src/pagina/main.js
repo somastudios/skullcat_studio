@@ -17,6 +17,9 @@ import { cuenta } from './llego.js'
 import { recibe } from './manda.js'
 import { pintaDe } from './modelos.js'
 import { ponNotas } from './notas.js'
+import { preguntaPedidos } from './pedido.js'
+import './publica.js'
+import './repisa.js'
 import { suena } from './sonido.js'
 import { armaTaller } from './taller.js'
 import { sigueAlCuaderno, traeMotor } from './vivo.js'
@@ -340,6 +343,8 @@ window.descansa = (si) => {
   app.escena?.pausa(si)
   if (!si) estaba = null
 }
+// lo que ya pidió: se pregunta cuando la página ya está quieta, para no estorbarle a la apertura
+setTimeout(preguntaPedidos, EJEMPLO ? 900 : 2600)
 const entra = () => (document.hidden ? document.addEventListener('visibilitychange', entra, { once: true }) : cuenta('entra'))
 setTimeout(entra, 2500)
 oye('nacio', () => cuenta('dibuja'))

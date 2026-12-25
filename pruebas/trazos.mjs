@@ -154,3 +154,40 @@ export const A_MANO = [
   ['ánfora', [[30, 0], [26, 12], [84, 90], [88, 120], [40, 170], [28, 190], [52, 214]]],
   ['garabato de bebé', [[40, 0], [100, 40], [30, 60], [96, 90], [20, 120], [100, 100], [60, 160], [30, 140], [90, 200]]],
 ].map(([nombre, claves, recta], i) => ({ tipo: nombre, puntos: mano(claves, azar(900 + i), 0.5, !!recta), lados: [0, 0, 5, 0, 8, 0][i % 6], giro: [0, 0, 60, 0, 0, 0][i % 6], marca: 0.35 }))
+
+// ── Como lo hace un dedo en el celular ──
+const u = (n, f) => Array.from({ length: n }, (_, i) => f(i / (n - 1)))
+const une = (...L) => L.flat()
+const recta = (a, b, n = 14) => u(n, (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])
+const arco = (cx, cy, rx, ry, g0, g1, n = 24) => u(n, (t) => { const g = ((g0 + (g1 - g0) * t) * Math.PI) / 180; return [cx + rx * Math.cos(g), cy + ry * Math.sin(g)] })
+const DEDO = {
+  // la de la captura: tallo delgado, copa, y al final se mete y vuelve a subir
+  tallo: une(recta([17, 0], [17, 58]), recta([17, 58], [42, 60]), recta([42, 62], [56, 170], 20), recta([54, 172], [30, 150]), recta([26, 150], [26, 215]), recta([26, 215], [4, 222], 8)),
+  copa: une(recta([12, 0], [13, 90], 20), arco(13, 170, 52, 78, -88, 60, 30)),
+  hongo: une(recta([20, 0], [22, 110], 20), recta([22, 110], [70, 100], 12), arco(8, 104, 68, 70, 0, 85, 30)),
+  gota: une(arco(0, 70, 62, 70, -80, 20, 26), recta([58, 95], [8, 220], 26)),
+  globo: arco(0, 95, 78, 92, -78, 84, 40),
+  reloj: u(50, (t) => [48 - 30 * Math.sin(Math.PI * t) ** 2 + 6 * t, 210 * t]),
+  ondas: u(60, (t) => [52 + 12 * Math.sin(t * 19), 215 * t]),
+  jarron: u(50, (t) => [34 + 34 * Math.max(0, Math.sin(Math.PI * t * 1.1)) ** 1.4 * (1 - 0.35 * t), 220 * t]),
+  aguja: u(40, (t) => [16 + 4 * Math.sin(t * 6), 230 * t]),
+  campana: u(40, (t) => [24 + 52 * t ** 2.4, 200 * t]),
+  sombrero: une(recta([30, 0], [30, 80]), recta([30, 80], [88, 88], 12), recta([88, 88], [40, 170], 20), recta([40, 170], [36, 190], 6)),
+  // los que no siguen la instrucción
+  completa: une(recta([-45, 0], [-60, 110], 20), arco(0, 110, 60, 90, 180, 0, 40), recta([60, 110], [45, 0], 20)), // el contorno entero, de un lado al otro
+  cerrada: une(recta([10, 0], [62, 60], 16), recta([62, 60], [55, 190], 24), recta([55, 190], [2, 200], 12), recta([2, 200], [2, 8], 24)), // regresa por el eje
+  zigzag: une(recta([30, 0], [70, 40], 8), recta([70, 40], [28, 80], 8), recta([28, 80], [70, 120], 8), recta([70, 120], [28, 160], 8), recta([28, 160], [60, 200], 8)),
+  rizo: une(recta([40, 0], [48, 80], 14), arco(70, 100, 24, 24, 200, 540, 40), recta([48, 110], [36, 210], 18)),
+  garabato: u(120, (t) => [45 + 26 * Math.sin(t * 31) * Math.cos(t * 7), 200 * t + 18 * Math.sin(t * 44)]),
+  chaparra: u(30, (t) => [40 + 40 * Math.sin(Math.PI * t), 70 * t]),
+  corta: u(24, (t) => [30 + 12 * Math.sin(t * 5), 95 * t + 20]),
+}
+/** El pulso: un temblor suave, distinto en cada trazo. */
+function conPulso(P, semilla = 1, cuanto = 1.6) {
+  let s = semilla * 9301 + 7
+  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647 - 0.5) * 2
+  let [dx, dy] = [0, 0]
+  return P.map(([x, y]) => { dx = dx * 0.72 + r() * cuanto * 0.7; dy = dy * 0.72 + r() * cuanto * 0.7; return [x + dx, y + dy] })
+}
+/** Trazos de todos los días y también los de quien no sigue la instrucción: el contorno completo, el que regresa por en medio, el garabato. */
+export const DE_DEDO = Object.entries(DEDO).map(([tipo, P]) => ({ tipo, puntos: conPulso(P, tipo.length * 13 + tipo.charCodeAt(0)) }))

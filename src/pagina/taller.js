@@ -202,7 +202,7 @@ for (const q of ['pointerup', 'pointercancel']) foco.addEventListener(q, (e) => 
   $('#ondas').value = 0
   dicenOndas()
   fantasma.classList.remove('ver')
-  cambia({}, { ms: 260 })
+  cambia({ linea: L.acomodada(enPuntos(app.mio, 60)) }, { ms: 260 }) // se asienta: sin escalones y con lugar para el foco
 })
 foco.addEventListener('click', (e) => torno.checked && (e.stopImmediatePropagation(), e.preventDefault()), true)
 

@@ -6,7 +6,7 @@ import { aMundo, proyecta } from './encuadres.js'
 import { trazaDibujo } from './lamina.js'
 import { corre, pluma, trazador } from './pluma.js'
 import { suena } from './sonido.js'
-import { $, ancha, anima, calma, cm, duracion, espera, manual, raiz, tope, vibra } from './util.js'
+import { $, ancha, anima, calma, cm, duracion, espera, manual, raiz, vibra } from './util.js'
 import { muestra, quita, traeMotor } from './vivo.js'
 
 const zona = $('#zona')
@@ -100,15 +100,13 @@ trazador(zona, {
 })
 
 let vuelta = 0
-/** La mano también decide: si fue rápida, costillas; si se detuvo, gajos; si se fue de lado, gira. */
+/** La mano también decide la piel: si fue rápida, costillas; si se detuvo, gajos. La forma no se toca: sale la que dibujaste. */
 function aDiseno(linea) {
   const mm = linea.map((p) => aMundo(p.x, p.y))
   const media = linea.reduce((s, p) => s + (p.v || 0), 0) / linea.length
   const color = ['naranja', 'rosa', 'azul', 'purpura', 'blanco', 'gris'][vuelta++ % 6]
-  const inclina = Math.abs(mm[mm.length - 1][0]) - Math.abs(mm[0][0])
-  const lados = Math.abs(inclina) > 30 ? 4 + (vuelta % 3) : 0
   const piel = media > 1.15 ? { textura: 'costilla', densidad: 84 } : media < 0.28 ? { textura: 'gajo', densidad: 44, relieve: 2 } : {}
-  return L.resuelve(L.desdeLinea(mm, { ...PIEL, colores: [color], lados, marca: lados ? 0.3 : 0.35, giro: lados ? tope(Math.round(inclina * 1.4) + 36 * Math.sign(inclina), -120, 120) : 0, ...piel }))
+  return L.resuelve(L.desdeLinea(mm, { ...PIEL, colores: [color], lados: 0, giro: 0, ...piel }))
 }
 
 /** Una lámpara nueva. Con `linea`, la línea de la persona se acomoda y da la vuelta; sin ella, sale desde la base. */

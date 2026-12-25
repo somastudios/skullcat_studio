@@ -81,7 +81,7 @@ function creaPedido(x, { cuando = ahora() } = {}) {
       return hazPartida({ tipo: 'modelo', modelo_id: m.id, nombre: m.nombre, codigo: d ? L.codifica(d) : null, diseno: d, colores: [color], cantidad: q.cantidad, precio_centavos: m.centavos, de_existencia: estante }, k, estante, cuando)
     }
     const d = L.descifra(q.codigo) || no('Esa lámpara no se pudo calcular')
-    return hazPartida({ tipo: 'medida', modelo_id: null, diseno_id: q.diseno_id || null, nombre: (q.nombre || '').trim().slice(0, 24) || 'Sin nombre', codigo: q.codigo, diseno: d, colores: d.colores, cantidad: q.cantidad, precio_centavos: L.precio(d, B.ajustes.tarifas).centavos, de_existencia: false }, calcula(d), false, cuando)
+    return hazPartida({ tipo: 'medida', publica: q.publica === true, modelo_id: null, diseno_id: q.diseno_id || null, nombre: (q.nombre || '').trim().slice(0, 24) || 'Sin nombre', codigo: q.codigo, diseno: d, colores: d.colores, cantidad: q.cantidad, precio_centavos: L.precio(d, B.ajustes.tarifas).centavos, de_existencia: false }, calcula(d), false, cuando)
   })
   const sub = partidas.reduce((s, q) => s + q.precio_centavos * q.cantidad, 0)
   const e = B.ajustes.envio
@@ -119,17 +119,22 @@ const siguienteLuz = () => {
   while (hay.has(n)) n++
   return n
 }
-/** La lámpara que alguien dibujó prende su luz en el gato cuando ya se pagó, y si se cancela la suelta. Lo mismo que hace la base. */
+/** La lámpara que alguien se llevó prende su luz en el gato cuando ya se pagó, y si se cancela la suelta. Lo mismo que hace la base. */
 function luces(p) {
-  if (p.estado === 'cancelado') return p.partidas.forEach((q) => { const d = B.disenos.find((x) => x.id === q.luz_id); if (d) Object.assign(d, { puesto: null, visible: false }) })
+  if (p.estado === 'cancelado') return p.partidas.forEach((q) => { const d = B.disenos.find((x) => x.id === q.luz_id); if (d) (d.puesto = null), (q.luz_id = null) })
   if (!p.pagado_en && p.estado !== 'entregado') return
-  for (const q of p.partidas) {
-    if (q.tipo !== 'medida' || q.luz_id) continue
-    const d = { id: uuid(), codigo: q.codigo, nombre: q.nombre.slice(0, 24), autor: p.apodo || '', dedicatoria: '', padre: q.diseno_id || null, puesto: siguienteLuz(), del_estudio: false, visible: true, revisado: false, gustos: 0, reportes: 0, creado_en: ahora() }
-    B.disenos.push(d)
-    q.luz_id = d.id
-  }
+  for (const q of p.partidas) prendePartida(q, p.apodo)
 }
+/** Si esa lámpara ya estaba en la repisa, se prende esa misma: en el gato no hay dos iguales. */
+function prendePartida(q, apodo) {
+  if (q.tipo !== 'medida' || q.luz_id) return
+  let d = B.disenos.find((x) => x.codigo === q.codigo && x.publico && x.visible && !x.del_estudio)
+  if (d?.puesto || (!d && !q.publica)) return
+  if (!d) B.disenos.push((d = nuevoDiseno({ codigo: q.codigo, nombre: q.nombre, autor: apodo, padre: q.diseno_id })))
+  d.puesto = siguienteLuz()
+  q.luz_id = d.id
+}
+const nuevoDiseno = (x) => ({ id: uuid(), llave: uuid(), codigo: x.codigo, nombre: (x.nombre || '').slice(0, 24), autor: (x.autor || '').slice(0, 20), dedicatoria: (x.dedicatoria || '').slice(0, 140), padre: x.padre || null, puesto: null, publico: true, del_estudio: false, visible: true, revisado: false, gustos: 0, reportes: 0, creado_en: ahora() })
 function revisaPagado(p) {
   if (p.estado === 'nuevo' && pagado(p) >= Math.ceil((p.total_centavos * (B.ajustes.cobro.anticipo_pct ?? 100)) / 100)) cambia(p, 'pagado')
 }
@@ -146,7 +151,7 @@ export const pagina = {
     return lento({
       demo: true,
       negocio: B.ajustes.negocio, tarifas: B.ajustes.tarifas, envio: B.ajustes.envio, tiempos: B.ajustes.tiempos, textos: B.ajustes.textos,
-      gato: { credito_pct: B.ajustes.gato.credito_pct, van: B.disenos.filter((d) => d.visible && d.puesto).length },
+      gato: { credito_pct: B.ajustes.gato.credito_pct, van: B.disenos.filter((d) => d.visible && d.publico && d.puesto).length },
       semana: cap ? { tope: cap, quedan: Math.max(0, cap - llevan) } : null,
       cobros: B.cobros.filter((c) => c.activo).map((c) => ({ forma: c.forma, modo: c.modo, dice: c.publico.dice })),
       colores: B.colores,
@@ -155,11 +160,11 @@ export const pagina = {
   },
   async gato() {
     abre()
-    return lento(B.disenos.filter((d) => d.visible && d.puesto).sort((a, b) => a.puesto - b.puesto).map((d) => ({ id: d.id, p: d.puesto, n: d.nombre, a: d.autor, c: d.codigo, g: d.gustos, e: d.del_estudio })))
+    return lento(B.disenos.filter((d) => d.visible && d.publico && d.puesto).sort((a, b) => a.puesto - b.puesto).map((d) => ({ id: d.id, p: d.puesto, n: d.nombre, a: d.autor, c: d.codigo, g: d.gustos, e: d.del_estudio })))
   },
   async lampara(i) {
     abre()
-    const d = B.disenos.find((x) => x.id === i && x.visible)
+    const d = B.disenos.find((x) => x.id === i && x.visible && x.publico)
     if (!d) return null
     const p = B.disenos.find((x) => x.id === d.padre)
     return lento({ id: d.id, puesto: d.puesto, nombre: d.nombre, autor: d.autor, dedicatoria: d.dedicatoria, codigo: d.codigo, gustos: d.gustos, estudio: d.del_estudio, creado_en: d.creado_en, padre: p ? { id: p.id, nombre: p.nombre, autor: p.autor } : null, hijas: B.disenos.filter((x) => x.padre === d.id).length })
@@ -184,10 +189,41 @@ export const pagina = {
     for (const t of [x.nombre, x.autor, x.dedicatoria]) if (reparo(t)) no(reparo(t))
     abre()
     if (!L.descifra(x.codigo)) no('Esa lámpara no se pudo leer')
-    const d = { id: uuid(), codigo: x.codigo, nombre: (x.nombre || '').slice(0, 24), autor: (x.autor || '').slice(0, 20), dedicatoria: (x.dedicatoria || '').slice(0, 140), padre: x.padre || null, puesto: null, del_estudio: false, visible: true, revisado: false, gustos: 0, reportes: 0, creado_en: ahora() }
+    const d = nuevoDiseno(x)
     B.disenos.push(d)
     guarda()
-    return lento({ id: d.id, puesto: d.puesto })
+    return lento({ id: d.id, puesto: null, llave: d.llave })
+  },
+  async esconde(i, llave) {
+    abre()
+    const d = B.disenos.find((x) => x.id === i && x.llave === llave && !x.puesto) || no('Esa lámpara no se puede guardar desde aquí')
+    d.publico = false
+    guarda()
+  },
+  async repisa(orden = 'gustos', salta = 0, limite = 24) {
+    abre()
+    const l = B.disenos.filter((d) => d.visible && d.publico && !d.del_estudio).sort((a, b) => (orden === 'nuevas' ? 0 : b.gustos - a.gustos) || new Date(b.creado_en) - new Date(a.creado_en))
+    return lento({ hay: l.length, lamparas: l.slice(salta, salta + limite).map((d) => ({ id: d.id, n: d.nombre, a: d.autor, c: d.codigo, g: d.gustos, p: d.puesto })) })
+  },
+  async ensena(token, partida, si) {
+    abre()
+    const p = B.pedidos.find((q) => q.token === token)
+    const q = p?.partidas.find((x) => x.id === partida && x.tipo === 'medida') || no('Esa lámpara no es de este pedido')
+    q.publica = si
+    if (si) luces(p)
+    else if (q.luz_id) {
+      Object.assign(B.disenos.find((d) => d.id === q.luz_id), { puesto: null, publico: false })
+      q.luz_id = null
+    }
+    guarda()
+    return lento(null)
+  },
+  async busca(folio, telefono) {
+    abre()
+    const f = String(folio).toUpperCase().replace(/\s/g, '')
+    const n = /^\d{1,6}$/.test(f) ? 'SK-' + f.padStart(4, '0') : f
+    const tel = String(telefono).replace(/\D/g, '').slice(-10)
+    return lento(B.pedidos.find((p) => p.folio === n && B.clientes.find((k) => k.id === p.cliente_id)?.telefono === tel)?.token || null)
   },
   async pide(x) {
     abre()
@@ -219,7 +255,7 @@ export const pagina = {
       forma: p.forma, banco: p.forma === 'transferencia' && p.estado === 'nuevo' ? B.cobros.find((k) => k.forma === 'transferencia').publico : null, prometido: p.prometido, paqueteria: p.paqueteria, guia: p.guia, regalo: !!p.regalo, creado_en: p.creado_en, pagado_en: p.pagado_en, listo_en: p.listo_en, entregado_en: p.entregado_en,
       partidas: p.partidas.map((q) => {
         const z = q.piezas.filter((k) => ['en_cola', 'imprimiendo', 'lista'].includes(k.estado))
-        return { luz: B.disenos.find((d) => d.id === q.luz_id && d.visible)?.puesto || null, nombre: q.nombre, codigo: q.codigo, colores: q.colores, cantidad: q.cantidad, precio: q.precio_centavos, modelo: q.modelo_id, capas: z.reduce((s, k) => s + k.capas, 0), capa: z.reduce((s, k) => s + capaDe(k), 0), piezas: z.length, listas: z.filter((k) => k.estado === 'lista').length, imprimiendo: z.some((k) => k.estado === 'imprimiendo') }
+        return { id: q.id, publica: q.tipo === 'medida' ? q.publica || !!q.luz_id : null, luz: B.disenos.find((d) => d.id === q.luz_id && d.visible)?.puesto || null, nombre: q.nombre, codigo: q.codigo, colores: q.colores, cantidad: q.cantidad, precio: q.precio_centavos, modelo: q.modelo_id, capas: z.reduce((s, k) => s + k.capas, 0), capa: z.reduce((s, k) => s + capaDe(k), 0), piezas: z.length, listas: z.filter((k) => k.estado === 'lista').length, imprimiendo: z.some((k) => k.estado === 'imprimiendo') }
       }),
     })
   },
@@ -438,7 +474,7 @@ export const panel = {
   modera: con((i, x) => void Object.assign(B.disenos.find((d) => d.id === i), x)),
   publicaDelEstudio: con((x) => {
     const p = siguienteLuz()
-    B.disenos.push({ id: uuid(), autor: 'Skullcat Studio', dedicatoria: '', padre: null, puesto: p, del_estudio: true, visible: true, revisado: true, gustos: 0, reportes: 0, creado_en: ahora(), ...x })
+    B.disenos.push({ id: uuid(), autor: 'Skullcat Studio', dedicatoria: '', padre: null, puesto: p, del_estudio: true, publico: true, llave: uuid(), visible: true, revisado: true, gustos: 0, reportes: 0, creado_en: ahora(), ...x })
   }),
   cobro: con((forma, x) => void Object.assign(B.cobros.find((c) => c.forma === forma), x)),
   guardaClave: con((forma, clave) => {
@@ -471,6 +507,20 @@ export const panel = {
 }
 
 // ═══ Un negocio de ejemplo ═══
+const arco = (cx, cy, rx, ry, a, b, n = 26) => Array.from({ length: n }, (_, i) => { const g = ((a + ((b - a) * i) / (n - 1)) * Math.PI) / 180; return [cx + rx * Math.cos(g), cy + ry * Math.sin(g)] })
+const onda = (f, alto, n = 60) => Array.from({ length: n }, (_, i) => [f(i / (n - 1)), (alto * i) / (n - 1)])
+/** Nombre, apodo, cuántos le prendieron la luz, hace cuántos días, su línea y su piel. Nadie de estos existe. */
+const GENTE = [
+  ['El hongo de la sala', 'Tita', 31, 6, [[21, 0], [20, 60], [22, 108], [48, 106], ...arco(10, 106, 66, 64, 2, 84)], { colores: ['naranja'], textura: 'costilla', densidad: 60, relieve: 1.8 }],
+  ['Gota de miel', 'Rena', 24, 9, [...arco(0, 72, 62, 72, -72, 20), [52, 118], [34, 170], [14, 218]], { colores: ['naranja', 'blanco'], mezcla: true, textura: 'tejida', densidad: 90 }],
+  ['La luna de Beto', 'Beto', 19, 3, arco(0, 88, 80, 86, -70, 82, 40), { colores: ['blanco'], textura: 'gajo', densidad: 36, relieve: 2.4 }],
+  ['Olas', 'Marea', 15, 12, onda((t) => 54 + 13 * Math.sin(t * 19), 218), { colores: ['azul'], textura: 'costilla', densidad: 84 }],
+  ['Falda larga', 'Lupe', 11, 5, onda((t) => 72 - 44 * Math.sin(Math.min(1, t * 1.15) * 1.5) + (t > 0.87 ? (t - 0.87) * 90 : 0), 214), { colores: ['rosa'], textura: 'gajo', densidad: 48, relieve: 2 }],
+  ['Jarrón de la abuela', 'Nena', 8, 15, onda((t) => 36 + 38 * Math.sin(Math.PI * t * 1.06) ** 2 * (1 - 0.3 * t), 222), { colores: ['purpura'], textura: 'panal', densidad: 60, relieve: 1.8 }],
+  ['Copa', 'Toro', 6, 1, [[18, 0], [17, 84], ...arco(15, 160, 50, 74, -86, 58, 30)], { colores: ['rosa', 'naranja'], mezcla: true, textura: 'costilla', densidad: 72 }],
+  ['Pagoda', 'Mei', 4, 2, [[44, 0], [40, 40], [66, 62], [42, 84], [38, 112], [60, 134], [38, 154], [34, 178], [50, 196], [28, 214]], { colores: ['gris'], textura: 'tejida', densidad: 80 }],
+  ['Sin título 3', '', 1, 0.4, onda((t) => 30 + 46 * t ** 2.2 + 4 * Math.sin(t * 9), 196), { colores: ['blanco', 'azul'], textura: 'olas', densidad: 60 }],
+]
 function siembra() {
   B = {
     ejemplo: true,
@@ -480,7 +530,7 @@ function siembra() {
     colores: L.COLORES.map((c, i) => ({ ...c, numero: i, activo: true })),
     modelos: L.MODELOS.map((m, i) => ({ id: m.id, nombre: m.nombre, dice: m.dice, codigo: L.codifica(m.diseno), diseno: m.diseno, centavos: m.precio, colores: m.colores, existencias: null, fotos: m.fotos, activo: true, orden: i + 1, gramos: null, minutos: null, creado_en: ahora() })),
     cobros: copia(COBROS).map((c) => ({ ...c, activo: true, modo: 'prueba', clave_termina: c.forma === 'mercadopago' ? '4821' : null, clave_desde: ahora(), probada_en: ahora(), prueba_dijo: null })),
-    disenos: DEL_ESTUDIO.map((x, i) => ({ id: uuid(), codigo: L.codifica(x.diseno), nombre: x.nombre, autor: 'Skullcat Studio', dedicatoria: '', padre: null, puesto: i + 1, del_estudio: true, visible: true, revisado: true, gustos: 0, reportes: 0, creado_en: ahora() })),
+    disenos: DEL_ESTUDIO.map((x, i) => ({ id: uuid(), codigo: L.codifica(x.diseno), nombre: x.nombre, autor: 'Skullcat Studio', dedicatoria: '', padre: null, puesto: i + 1, del_estudio: true, publico: true, llave: uuid(), visible: true, revisado: true, gustos: 0, reportes: 0, creado_en: ahora() })),
     gustos: [], clientes: [], pedidos: [], mensajes: [], movimientos: [], gastos: [], puentes: [], equipo: [{ id: 'ejemplo', nombre: 'Taller', rol: 'dueno' }], rollos: [], ligas: [], visitas: [],
   }
   B.ajustes.capacidad = { por_semana: 12 }
@@ -501,7 +551,7 @@ function siembra() {
   const persona = (i) => ({ nombre: quien[i % quien.length], telefono: '341000' + String(1000 + i), avisos: i % 3 === 0 })
   const calle = (i) => ({ calle: `Calle de ejemplo ${12 + i}`, colonia: 'Centro', cp: '49000', ciudad: 'Ciudad Guzmán', estado: 'Jalisco', referencias: '' })
   const mod = (m, color, cantidad = 1) => ({ tipo: 'modelo', modelo_id: m, color, cantidad })
-  const med = (semilla, nombre) => ({ tipo: 'medida', codigo: L.codifica(L.resuelve(L.inventa(semilla))), nombre, cantidad: 1 })
+  const med = (semilla, nombre) => ({ tipo: 'medida', publica: semilla % 5 !== 0, codigo: L.codifica(L.resuelve(L.inventa(semilla))), nombre, cantidad: 1 })
   const nuevo = (i, dias, partidas, x = {}) => creaPedido({ llave: uuid(), cliente: persona(i), entrega: 'recoger', forma: 'mercadopago', partidas, ejemplo: true, ...x, direccion: x.entrega === 'envio' ? calle(i) : null }, { cuando: hace(dias) })
   const paga = (p, dias) => {
     p.pagos.push({ id: id(), forma: p.forma, estado: 'aprobado', centavos: p.total_centavos, modo: 'prueba', nota: '', creado_en: hace(dias), aprobado_en: hace(dias) })
@@ -517,6 +567,8 @@ function siembra() {
       if (e === estado) break
     }
   }
+  // las de la repisa: como las que dibujaría cualquiera
+  for (const [nombre, autor, gustos, dias, linea, piel] of GENTE) B.disenos.push({ ...nuevoDiseno({ codigo: L.codifica(L.resuelve(L.desdeLinea(linea, { base: 'cilindro', ...piel }))), nombre, autor }), gustos, revisado: dias > 2, creado_en: hace(dias) })
   // lo que ya pasó, para que Dinero y Clientes tengan qué contar
   ;[[0, 96, [mod('mod-05', 'naranja')]], [3, 88, [mod('mod-01', 'rosa')]], [1, 71, [mod('mod-04', 'blanco'), mod('mod-02', 'purpura')]], [5, 63, [med(33, 'Abrazo')]], [2, 52, [mod('mod-03', 'azul')]], [6, 44, [med(28, 'Trompo')]], [4, 37, [mod('mod-05', 'blanco')]], [7, 31, [mod('mod-02', 'rosa')]], [0, 24, [med(44, 'Martes')]], [8, 19, [mod('mod-04', 'naranja')]], [9, 15, [med(19, 'Acordeón')]], [10, 7.2, [mod('mod-01', 'gris')]]].forEach(([i, d, l], k) => {
     const p = nuevo(i, d, l, k % 3 === 1 ? { entrega: 'envio' } : k % 4 === 2 ? { forma: 'efectivo' } : {})
