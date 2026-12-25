@@ -76,20 +76,24 @@ Y lo que Shopify sí hacía, resuelto: clientes, pedidos, existencias, etiquetas
 
 | Qué | Con qué | Cómo salió |
 |---|---|---|
-| El motor, el panel, la base, el respaldo y el servidor | `npm run pruebas` | 296 bien. 120 son de la base, entrando como cada tipo de usuario |
+| El motor, el panel, la base, el respaldo y el servidor | `npm run pruebas` | 390 bien. 134 son de la base, entrando como cada tipo de usuario |
 | Que lo que se lee no tape la lámpara, en ocho pantallas | `pruebas/escenario.mjs` | 70 bien |
-| Lo que pasa en la calle: la apertura completa, saltarla o que el teléfono no la deje correr, sin tarjeta de video, con poca memoria, si giras el celular, si no llega un archivo, y con el dedo. Que amanezca del color correcto y que el gato se deje acariciar | `pruebas/calle.mjs` | 71 bien |
+| Lo que pasa en la calle: la apertura completa, saltarla o que el teléfono no la deje correr, sin tarjeta de video, con poca memoria, si giras el celular, si no llega un archivo, y con el dedo. Que amanezca del color correcto y que el gato se deje acariciar | `pruebas/calle.mjs` | 78 bien. Una se atrasó con todo corriendo a la vez, y sola pasó dos de dos |
 | Escoger, dibujar, pedir y regalar | `pruebas/pagina.mjs` | 30 bien |
 | La repisa, pública o privada, volver a tu pedido y el precio de las dibujadas | `pruebas/repisa.mjs` | 32 bien |
 | Teclado y lector de pantalla | `pruebas/accesible.mjs` | 14 bien |
 | Sin internet, después de la primera visita | `pruebas/sin-red.mjs` | 16 bien |
 | Las historias para Instagram | `pruebas/historia.mjs` | 3 bien |
-| La página contra una nube de mentiras, con cobro y todo | `pruebas/nube.mjs` | 14 bien |
-| El puente contra una impresora de mentiras | `pruebas/puente.mjs` | 23 bien |
+| La página contra una nube de mentiras, con cobro y todo | `pruebas/nube.mjs` | 16 bien |
+| Dos clics y se está imprimiendo, y bajar los archivos | `pruebas/dosclics.mjs` | 25 bien, también sobre la versión empaquetada |
+| Grabarle una palabra o un dibujo, con dedo, con teclado y sin tarjeta de video | `pruebas/grabado.mjs` | 20 bien |
+| Que lo que se graba siempre salga impreso, se lea y nunca quede en espejo | `pruebas/personaliza.mjs` | 72 lámparas con de todo, bien |
+| El puente contra una impresora de mentiras | `pruebas/puente.mjs` | 28 bien |
+| Conectar la impresora desde cero | `pruebas/puente-facil.mjs` | Bien en Windows, en Mac con Intel y en Linux, en máquinas de verdad de GitHub. En Mac encontró una falla y ya está arreglada. Falta una Mac con chip de Apple: no hubo turno |
 | El panel en un celular: quince cambios de pantalla con un solo motor 3D | `pruebas/unmotor.mjs` | 4 bien. Contra el panel de antes falla, con 4 motores |
 | Cobrar con Shopify, contra una tienda de mentiras | `pruebas/shopify.mjs` | 10 bien |
 | De un trazo a un archivo que el laminador abre | `pruebas/completa.mjs` | 9 bien |
-| Los perfiles oficiales de la Centauri 2 | `pruebas/centauri.mjs` | 11 bien |
+| Nuestro archivo contra el del laminador, con los perfiles oficiales de la Centauri 2 | `pruebas/centauri.mjs` | 22 bien. A la altura de unas letras grabadas, el camino va a 0.08 mm del suyo |
 | Sesenta lámparas al azar por el laminador | `pruebas/laminar.mjs 60` | Las 103 piezas salen |
 
 | Medida | Resultado |
@@ -105,7 +109,7 @@ Capturas en `pulido/`. Cómo se decidió, qué se descartó y las rondas de puli
 
 ## Qué no se probó
 
-- **La impresora de verdad.** El puente habla el protocolo de la Centauri Carbon 2, y los archivos se laminaron con los perfiles oficiales de la Centauri 2. Falta juntarlos con la máquina enfrente: la página del puente dice en un minuto si contesta. Si no contesta, el panel sirve igual descargando los archivos.
+- **La impresora de verdad.** El protocolo es el del programa oficial de Elegoo y el archivo se comparó contra el de su laminador, pero nadie ha impreso una todavía. La primera hay que verla completa. Si la impresora no contesta, el panel sirve igual bajando el archivo para la USB.
 - **ElegooSlicer.** Se laminó con OrcaSlicer 2.3.2, que es el mismo programa por dentro, y los perfiles de Elegoo.
 - **Un cobro real.** Se probó contra una imitación de Mercado Pago, con la firma revisada por su propia librería. Falta un pago con la clave de prueba del negocio.
 - **Los avisos en un teléfono real.** Que vayan bien cifrados se comprobó abriéndolos con otra librería.
