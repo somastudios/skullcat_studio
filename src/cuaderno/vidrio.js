@@ -31,11 +31,12 @@ vec3 foto(sampler2D s, vec2 p, float filo) {
   float q = clamp(DT + p.y * .5 * DT, DT + t.y, 1. - t.y), x = clamp(p.x * .5, t.x, .5 - t.x);
   return vec3(T, texture(s, vec2(x, q)).r, texture(s, vec2(x + .5, q)).r);
 }
-// el gato va en otra foto, con todas sus posturas en cuadrícula: aquí se pone la que toca en su lugar
+// el gato va en otra imagen, con todas sus posturas en cuadrícula: trae lo que cambia contra la foto, y gris es igual
 vec3 conGato(vec3 e, sampler2D g, vec2 p, vec4 caja, vec4 pose) {
   vec2 q = (p - caja.xy) / caja.zw, o = min(q, 1. - q);
   if (pose.z < 1. || o.x < 0. || o.y < 0.) return e;
-  return mix(e, foto(g, (pose.xy + clamp(q, .006, .994)) / pose.zw, uFilo), smoothstep(0., .02, min(o.x, o.y)));
+  vec3 d = (foto(g, (pose.xy + clamp(q, .006, .994)) / pose.zw, uFilo * .72) * 255. - 128.) / 127.; // con el mismo filo que la foto: si no, queda la orilla de donde estaba
+  return clamp(e + d * step(.012, max(abs(d.x), max(abs(d.y), abs(d.z)))), 0., 1.);
 }
 float luzDe(float T) { float q = pow(min(T, .9995), ${(1 / P).toFixed(5)}); return ${S.toFixed(4)} * q / (1. - q); }
 float vista(float l) { return pow(l / (l + ${S.toFixed(4)}), ${P.toFixed(4)}); }

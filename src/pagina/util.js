@@ -6,6 +6,15 @@ const q = new URLSearchParams(location.search)
 export const pide = q
 export const manual = q.has('quieto') // para capturas: nada se mueve solo
 export const kiosco = q.has('kiosco')
+/** El teléfono ya no pudo con la tarjeta de video en esta visita: lo que sigue va en fotos y dibujos. */
+export const ligera = (si) => {
+  try {
+    if (si) sessionStorage.setItem('skullcat-ligera', '1')
+    return sessionStorage.getItem('skullcat-ligera') === '1'
+  } catch {
+    return false
+  }
+}
 export const calma = manual || matchMedia('(prefers-reduced-motion: reduce)').matches
 export const espera = (ms) => new Promise((r) => setTimeout(r, calma ? 0 : ms))
 export const pesos = (centavos) => '$' + (centavos / 100).toLocaleString('es-MX', { maximumFractionDigits: centavos % 100 ? 2 : 0 })

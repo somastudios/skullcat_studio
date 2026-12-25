@@ -1052,6 +1052,10 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
       ponMeta()
       pide()
     },
+    /** Mientras la aprietas con el dedo, el foco se hace flaquito para no asomarse. Al soltarla el motor escoge otro que quepa. */
+    adelgaza(k = 1) {
+      for (const f of Object.values(focos)) f.scale.x = f.scale.z = k
+    },
     pausa(si) {
       vivo = !si
       if (vivo) pide()
@@ -1117,7 +1121,8 @@ export function crea(canvas, { ruta = './', alPintar = () => {}, quieto = false,
     antes = 0
     if (!document.hidden) pide()
   })
-  canvas.addEventListener('webglcontextlost', (e) => e.preventDefault())
+  let perdidas = 0 // se vuelve a pedir dos veces; a la tercera el teléfono no puede, y pelearse lo haría parpadear
+  canvas.addEventListener('webglcontextlost', (e) => ++perdidas < 3 && e.preventDefault())
   canvas.addEventListener('webglcontextrestored', () => pide())
   if (!manual) Promise.resolve().then(() => api.compila())
   // De día la tinta hierve a 8 dibujos por segundo, como en una libreta animada.

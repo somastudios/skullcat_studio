@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 const raiz = path.resolve(import.meta.dirname, '..')
-const SECRETAS = ['panel/', 'sigue/', 'l/', 'presenta/'] // son de alguien en particular, o para enseñar
+const SECRETAS = ['studio/', 'panel/', 'sigue/', 'l/', 'presenta/'] // son de alguien en particular, o para enseñar
 
 export default function sitio() {
   const casa = process.env.VITE_SITIO?.replace(/\/?$/, '/')

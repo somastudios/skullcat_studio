@@ -107,9 +107,19 @@ addEventListener('storage', revisa)
 setInterval(revisa, 1500)
 
 // ── En el celular se ve un lado a la vez ──
+/** El lado que no se ve deja de pintar: con los dos trabajando, a un celular se le acababa la memoria y cerraba la aplicación. */
+function descansan() {
+  const solo = !JUNTOS.matches && !('grande' in document.body.dataset)
+  for (const [f, lado] of [[gente, 'gente'], [estudio, 'estudio']]) {
+    try {
+      f.contentWindow?.descansa?.(solo && document.body.dataset.lado !== lado)
+    } catch {} // si no lo deja tocar, sigue como estaba
+  }
+}
 document.body.dataset.lado = 'gente'
 document.querySelectorAll('[data-lado]').forEach((b) => b.tagName === 'BUTTON' && (b.onclick = () => {
   document.body.dataset.lado = b.dataset.lado
+  descansan()
   document.querySelectorAll('nav button').forEach((x) => x.setAttribute('aria-pressed', x === b))
   if (b.dataset.lado === 'estudio') {
     abreEstudio()

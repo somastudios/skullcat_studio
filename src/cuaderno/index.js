@@ -43,7 +43,7 @@ const NACIO = LETRA(13) + 0.5
 const tubo = (t) => (t <= 0 ? 0 : t < 0.045 ? 0.85 : t < 0.095 ? 0.12 : 0.6 + 0.4 * suave(tope((t - 0.095) / 0.22)))
 const [NW, NH] = [64, 96] // de qué tamaño es la foto que dice cuánto lleva cada letra
 
-export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'naranja', quieto = false, manual = false, alPintar = () => {}, alMedir = () => {}, encajaEn = globalThis.encaja } = {}) {
+export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'naranja', quieto = false, manual = false, alPintar = () => {}, alMedir = () => {}, alRendirse = () => {}, encajaEn = globalThis.encaja } = {}) {
   let v
   try {
     v = vidrio(canvas, { manual })
@@ -52,7 +52,7 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
   }
   if (!v) return null
 
-  const poca = (navigator.deviceMemory || 8) <= 3
+  let poca = (navigator.deviceMemory || 8) <= 3
   let lado
   let W = 0
   let H = 0
@@ -432,10 +432,14 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
     ponColor(i, filas[i].id)
   })
 
-  // Si el sistema le quita la tarjeta a la página, se arma otra vez con lo que ya está bajado
+  // Si el sistema le quita la tarjeta a la página, se arma otra vez, ahora con menos cosas. Pero no se pelea:
+  // pedirla una y otra vez es lo que hace que la pantalla parpadee y que el teléfono acabe cerrando la aplicación
+  let perdidas = 0
   canvas.addEventListener('webglcontextlost', (e) => {
-    e.preventDefault()
     oculta = true
+    poca = true
+    if (++perdidas > 2) return void alRendirse()
+    e.preventDefault()
   })
   canvas.addEventListener('webglcontextrestored', () => {
     v.arma()
@@ -590,6 +594,11 @@ export function abreCuaderno(canvas, { ruta = './cuaderno/', color = () => 'nara
       return { x: base.x + x0 * base.w, y: base.y + (y - 0.075) * base.h, w: (x + 0.03 - x0) * base.w, h: (y1 - y + 0.075) * base.h }
     },
     /** Lo acariciaron: mueve la cola con más ganas un rato. */
+    /** Para mirarlo quieto en una postura. */
+    posa(k) {
+      Object.assign(gato, { k, t: -1e9 })
+      pide()
+    },
     mima(seg = 2) {
       mimo = seg
       jalaCable()

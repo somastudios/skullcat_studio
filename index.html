@@ -75,6 +75,8 @@
     <a class="marca" href="#portada" aria-label="Skullcat Studio, la portada"><img src="./img/sello.svg" alt="" width="40" height="34"></a>
     <span id="numeros"></span>
     <a class="ancha" href="#tuya" aria-label="Dibuja la tuya"><span class="larga">Dibuja la tuya</span><span class="corta">La tuya</span></a>
+    <a href="#caja" aria-label="Así te llega"><svg viewBox="0 0 30 26" aria-hidden="true"><path d="M3 9h24v15H3zM3 9L7 2h7v7M27 9l-4-7h-7v7"/></svg></a>
+    <a href="#gato" aria-label="El gato de luces"><svg viewBox="0 0 30 26" aria-hidden="true" class="luces"><path d="M5 12L4 2l7 4h8l7-4-1 10a10 10 0 01-20 0z"/><path d="M11 12h.01M19 12h.01M15 17h.01"/></svg></a>
   </nav>
   <button id="abre-caja" type="button" hidden>Tu pedido <span id="cuantas"></span></button>
 </header>
@@ -88,7 +90,8 @@
     <p id="nota-dia" aria-hidden="true">así se ve apagada</p>
 
     <section class="pagina" id="portada" aria-labelledby="titulo"><div class="pie">
-      <h1 id="titulo">Lámparas impresas en 3D, hechas en Ciudad Guzmán</h1>
+      <h1 id="titulo">Apaga la luz de arriba</h1>
+      <p class="dice">Nuestras lámparas salen capa por capa en Ciudad Guzmán. La tuya la puedes dibujar.</p>
       <div class="fila"><a class="sello" href="#mod-01" id="ver-lamparas">Ver las lámparas</a><a class="raya" href="#tuya">Dibujar la mía</a></div>
     </div></section>
 
@@ -102,6 +105,7 @@
         <div class="que"><h2 id="t-tuya">Dibuja la tuya</h2>
           <p id="tuya-dice" class="dice">Dibuja un solo lado, de abajo hacia arriba. Nosotros la giramos y sale completa.</p></div>
         <p class="precio" id="tuya-precio"></p>
+        <a class="mas" href="#caja">abajo<br>hay más<svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 2C12 9 9 15 10 23M3 16l7 7 7-8"/></svg></a>
         <div class="fila" id="pie-antes"><button class="raya" type="button" data-dado>Una al azar</button><button class="raya" type="button" data-voz>Cantarla</button></div>
         <div class="fila" id="pie-despues" hidden><button class="sello" type="button" data-pedir>La quiero</button><button class="raya" type="button" id="ajusta" aria-controls="taller" aria-expanded="false">Cambiarle algo</button><button class="liga" type="button" id="otra">Dibujar otra</button></div>
       </div>
@@ -110,6 +114,7 @@
     <section class="pagina" id="caja" aria-labelledby="t-caja"><div class="pie">
       <h2 id="t-caja">Así te llega</h2>
       <p class="dice" id="caja-dice"></p>
+      <a class="mas" href="#gato">sigue<br>el gato<svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 2C12 9 9 15 10 23M3 16l7 7 7-8"/></svg></a>
       <div class="fila"><a class="sello" href="#mod-01">Escoger una</a><button class="raya" type="button" data-fotos="todas">Ver las fotos</button></div>
     </div></section>
   </div></div>
@@ -127,6 +132,9 @@
       </div>
       <div role="tabpanel" id="p-linea" aria-labelledby="l-linea">
         <div class="fila"><button class="raya chica" type="button" id="redibuja">Dibujar otra</button><button class="raya chica" type="button" data-voz>Cantarla</button><button class="raya chica" type="button" data-dado>Una al azar</button></div>
+        <label class="interruptor"><input type="checkbox" role="switch" id="moldea"><span>Moldearla con el dedo, como barro</span></label>
+        <label for="ondas">Ondas <output id="o-ondas">ninguna</output></label><input type="range" id="ondas" min="0" max="9" step="1" value="0">
+        <div id="hondas-si" hidden><label for="hondas">Qué tan hondas <output id="o-hondas"></output></label><input type="range" id="hondas" min="2" max="16" step="1" value="6"></div>
         <p class="etiqueta">O empieza con una de las nuestras</p>
         <div class="miniaturas" id="miniaturas"></div>
       </div>

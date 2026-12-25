@@ -73,7 +73,9 @@ header { position: fixed; z-index: 5; left: 0; right: 0; top: calc(var(--hoja-ar
 #numeros { display: contents; }
 #pestanas { container-type: inline-size; }
 #pestanas .corta { display: none; }
-@container (max-width: 306px) { #pestanas .larga { display: none; } #pestanas .corta { display: inline; } }
+#pestanas svg { width: 23px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+#pestanas .luces path:last-child { stroke-width: 3.6; }
+@container (max-width: 420px) { #pestanas .larga { display: none; } #pestanas .corta { display: inline; } }
 #pestanas .ancha { flex: 2.6 1 74px; max-width: 150px; font: 700 14.5px/1 Texto, sans-serif; white-space: nowrap; }
 #numeros svg { width: 20px; height: 26px; fill: currentColor; }
 #numeros .base { opacity: 0.62; }
@@ -117,6 +119,12 @@ h1 { font-size: clamp(25px, 6.7vw, 40px); line-height: 1.04; max-width: 17em; }
 .pie .raya { background: rgb(11 7 9 / 0.35); }
 #tuya .pie > * { transition: opacity 0.18s; }
 #tuya .pie.cambia > * { opacity: 0; }
+/* abajo sigue: quien se queda dibujando no se da cuenta */
+.mas { position: absolute; right: 0; top: -20px; padding: 4px 30px 6px 10px; font: 400 27px/0.8 Mano, cursive; text-align: right; text-decoration: none; color: var(--crema); }
+.mas svg { position: absolute; right: 4px; top: 8px; width: 19px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; animation: asoma-abajo 1.5s ease-in-out infinite alternate; }
+@keyframes asoma-abajo { to { transform: translateY(6px); } }
+#zona.hecha ~ .pie .mas { display: none; } /* ya con su lámpara, ahí va el precio */
+@media (prefers-reduced-motion: reduce) { .mas svg { animation: none; } }
 #pie-despues { flex-wrap: nowrap; gap: 8px; }
 #pie-despues.con-mas { flex-wrap: wrap; }
 #pie-despues > * { padding-inline: clamp(11px, 3.9vw, 24px); font-size: clamp(15.5px, 4.5vw, 18px); white-space: nowrap; }
@@ -164,6 +172,7 @@ h1 { font-size: clamp(25px, 6.7vw, 40px); line-height: 1.04; max-width: 17em; }
 [data-va='portada'] #foco, [data-va='fuera'] #foco, [data-va='tuya'] #zona:not(.hecha) ~ #foco { pointer-events: none; }
 :root:not(.en-vivo) [data-va='tuya'] #foco { display: none; }
 .en-vivo #foco { cursor: grab; }
+.moldeando.con-taller #foco { cursor: ew-resize; touch-action: none; }
 :is(#nota-foco, #nota-dia) { position: absolute; z-index: 1; margin-top: -2.35em; width: 3.6em; font: 400 31px/0.9 Mano, cursive; color: #1c0d07; text-shadow: 0 0 14px var(--t3), 0 0 7px var(--t3), 0 0 3px var(--t3); transform: rotate(-7deg); opacity: 0; pointer-events: none; }
 :is(#nota-foco, #nota-dia)::before { content: ''; filter: drop-shadow(0 0 3px var(--t3)); position: absolute; right: 100%; top: 15px; width: 34px; height: 26px; margin-right: 4px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 26' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M32 3C24 2 10 8 3 22M13 20L3 22.500 1.500 12'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 26' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M32 3C24 2 10 8 3 22M13 20L3 22.500 1.500 12'/%3E%3C/svg%3E") center / contain no-repeat; }
 #nota-foco[style*='--gis'] { color: #fff1d6; text-shadow: 0 1px 2px rgb(11 7 9 / 0.85), 0 0 12px rgb(11 7 9 / 0.7), 0 0 26px rgb(11 7 9 / 0.5); } /* a lo ancho la pared está más oscura: va con gis */

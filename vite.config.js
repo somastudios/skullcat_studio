@@ -10,6 +10,6 @@ export default defineConfig({
   build: {
     target: ['es2022', 'safari15.4'], // un iPhone de 2015 llega hasta ahí: con «es2022» a secas, three no le abre
     chunkSizeWarningLimit: 620, // la escena 3D llega después de que ya se puede leer
-    rollupOptions: { input: { pagina: hoja('.'), sigue: hoja('sigue'), regalo: hoja('l'), panel: hoja('panel'), presenta: hoja('presenta'), letras: hoja('letras') } },
+    rollupOptions: { input: { pagina: hoja('.'), sigue: hoja('sigue'), regalo: hoja('l'), panel: hoja('panel'), studio: hoja('studio'), presenta: hoja('presenta'), letras: hoja('letras') } },
   },
 })

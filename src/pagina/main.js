@@ -21,7 +21,7 @@ import { suena } from './sonido.js'
 import { armaTaller } from './taller.js'
 import { sigueAlCuaderno, traeMotor } from './vivo.js'
 import './voz.js'
-import { $, $$, ancha, calma, escapa, kiosco, manual, memoria, pesos, pide, raiz, tope, vibra } from './util.js'
+import { $, $$, ancha, calma, escapa, kiosco, ligera, manual, memoria, pesos, pide, raiz, tope, vibra } from './util.js'
 
 // ── Orilla rota del papel ──
 {
@@ -80,7 +80,10 @@ const cache = memoria.lee('tienda')
 
 // ── El cuaderno ──
 const COLOR = ['naranja', 'rosa', 'purpura', 'azul', 'naranja', 'blanco', 'blanco', 'naranja']
-app.cuaderno = pide.has('sin3d') || pide.has('sinpapel') ? null : abreCuaderno($('#cuaderno'), {
+app.cuaderno = pide.has('sin3d') || pide.has('sinpapel') || ligera() ? null : abreCuaderno($('#cuaderno'), {
+  alRendirse() {
+    if (ligera(true)) location.reload() // vuelve en fotos, con tu carrito y tu dibujo como estaban
+  },
   color: (i) => COLOR[i],
   quieto: calma,
   manual: manual || pide.has('a-mano'),
@@ -132,6 +135,7 @@ function acomodaFoco() {
   const donde = app.cuaderno.lado === 'ancha' ? `left:${Math.round(xl + 38)}px;top:${Math.round(yl)}px;margin-top:-1em;font-size:${tope((yl - y0) / 3.7, 23, 38)}px;--gis:1` : `left:min(${Math.round(x)}px + 0.5em, 100% - 4.1em);top:${Math.round(y0)}px`
   for (const n of ['#nota-foco', '#nota-dia']) $(n).style.cssText = donde
 }
+app.acomodaFoco = acomodaFoco
 // ── El gato se deja acariciar ──
 const gatito = $('#gatito')
 function acomodaGato() {
@@ -327,6 +331,15 @@ if (!manual) new IntersectionObserver(([e], o) => e.isIntersecting && (o.disconn
 new IntersectionObserver(([e], o) => e.isIntersecting && (o.disconnect(), traeMotor().then((m) => m || cargaGato())), { rootMargin: '150% 0px' }).observe($('#gato'))
 
 // ── Cuántos entran y cuántos dibujan ──
+/** Para «De los dos lados»: mientras se ve el panel, la página no pinta nada. */
+let estaba = null
+window.descansa = (si) => {
+  if (si === Boolean(estaba)) return
+  if (si) estaba = { cuaderno: app.cuaderno?.oculta }
+  if (app.cuaderno) app.cuaderno.oculta = si || Boolean(estaba?.cuaderno)
+  app.escena?.pausa(si)
+  if (!si) estaba = null
+}
 const entra = () => (document.hidden ? document.addEventListener('visibilitychange', entra, { once: true }) : cuenta('entra'))
 setTimeout(entra, 2500)
 oye('nacio', () => cuenta('dibuja'))

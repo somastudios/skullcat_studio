@@ -196,6 +196,7 @@ main { margin-left: 236px; padding: 34px clamp(18px, 3.4vw, 52px) 70px; max-widt
 .tres-d { display: block; width: 100%; touch-action: pan-y; cursor: grab; border-radius: var(--r2) var(--r2) 0 0; }
 .tres-d:active { cursor: grabbing; }
 div.tres-d { display: grid; place-items: center; }
+.tres-d canvas { grid-area: 1 / 1; display: block; width: 100%; height: 100%; border-radius: inherit; }
 .numeros { grid-template-columns: 1fr 1fr; gap: 0 !important; padding: 6px !important; }
 .numeros button { display: grid; gap: 1px; padding: 13px 14px 14px; border: 0; border-radius: 15px; background: none; text-align: left; }
 .numeros b { font: 700 27px/1.05 Esténcil, serif; }

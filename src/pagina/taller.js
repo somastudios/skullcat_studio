@@ -11,7 +11,7 @@ import { abreManda, empiezaDuo } from './manda.js'
 import { abrePedido, alaCaja } from './pedido.js'
 import { suena } from './sonido.js'
 import { $, $$, avisa, calma, cm, duracion, memoria, pesos, raiz, vibra } from './util.js'
-import { ENCUADRE } from './encuadres.js'
+import { ENCUADRE, aMundo } from './encuadres.js'
 import { aSolas, muestra, pintaPueblo, traeMotor } from './vivo.js'
 
 const NOMBRE_TEX = { lisa: 'Lisa', costilla: 'Costillas', gajo: 'Gajos', tejida: 'Tejida', olas: 'Olas', panal: 'Panal', rombo: 'Rombos' }
@@ -158,6 +158,94 @@ control('densidad', (x) => ({ densidad: x }))
 control('relieve', (x) => ({ relieve: x / 10 }))
 control('alto', (x) => L.conAlto(app.mio, x))
 
+// ── Como barro: la agarras de donde sea y la jalas. Lo que cambia es su línea, así que el motor cuida que se pueda imprimir ──
+const foco = $('#foco')
+const torno = $('#moldea')
+let mano = null // de dónde la agarraste y cómo estaba
+torno.onchange = () => {
+  raiz.classList.toggle('moldeando', torno.checked)
+  if (torno.checked) avisa('Agárrala de donde quieras y jálala.')
+}
+/** La línea de ahora como puntos parejos, de abajo hacia arriba. */
+const enPuntos = (d, n) => {
+  const m = L.silueta(d, n)
+  return Array.from(m.r, (r, i) => [r, m.y[i] - m.y0])
+}
+foco.addEventListener('pointerdown', (e) => {
+  if (!torno.checked || !app.escena || mano) return
+  e.stopPropagation() // si no, además giraría
+  const [x, y] = aMundo(e.clientX, e.clientY)
+  mano = { id: e.pointerId, x, h: y - L.ALTO_BASE[app.mio.base], lado: x < 0 ? -1 : 1, P: enPuntos(app.mio, 26), paso: 0, foco: L.planea(app.mio).foco }
+  foco.setPointerCapture(e.pointerId)
+  antes = app.mio
+  dibujaFantasma(antes)
+})
+foco.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== mano?.id) return
+  const [x, y] = aMundo(e.clientX, e.clientY)
+  const jala = (x - mano.x) * mano.lado
+  const sube = Math.max(-18, Math.min(18, y - L.ALTO_BASE[app.mio.base] - mano.h)) // y con el dedo se corre tantito el lugar
+  const paso = Math.round(jala / 9)
+  if (paso !== mano.paso) (mano.paso = paso), suena.tope(), vibra(4)
+  const linea = mano.P.map(([r, h]) => [Math.max(16, Math.min(104, r + jala * Math.exp(-(((h - mano.h - sube) / 27) ** 2)))), h, 0])
+  const { foco: F } = mano
+  const cabe = Math.min(...linea.filter(([, h]) => h > F.sube - 6 && h < F.sube + F.largo + 6).map(([r]) => r))
+  app.escena.adelgaza(Math.max(0.25, Math.min(1, (cabe - 6) / F.radio)))
+  cambia({ linea }, { ms: 0, vivo: true })
+})
+for (const q of ['pointerup', 'pointercancel']) foco.addEventListener(q, (e) => {
+  if (e.pointerId !== mano?.id) return
+  mano = null
+  antes = null
+  lisa = null
+  app.escena.adelgaza()
+  $('#ondas').value = 0
+  dicenOndas()
+  fantasma.classList.remove('ver')
+  cambia({}, { ms: 260 })
+})
+foco.addEventListener('click', (e) => torno.checked && (e.stopImmediatePropagation(), e.preventDefault()), true)
+
+// ── Ondas: se le suman a la línea que traía, y se le pueden volver a quitar ──
+let lisa = null // cómo era antes de las ondas
+let ondeada = '' // cómo quedó con ellas: si la línea cambia por otro lado, el control vuelve a cero
+const huella = () => JSON.stringify(app.mio.linea)
+function dicenOndas() {
+  const n = +$('#ondas').value
+  $('#o-ondas').textContent = n || 'ninguna'
+  $('#o-hondas').textContent = $('#hondas').value + ' mm'
+  $('#hondas-si').hidden = !n
+}
+for (const id of ['ondas', 'hondas']) {
+  const c = $('#' + id)
+  c.addEventListener('input', () => {
+    if (!lisa) lisa = enPuntos(app.mio, 56)
+    const n = +$('#ondas').value
+    const alto = lisa.at(-1)[1] || 1
+    dicenOndas()
+    suena.tope()
+    cambia({ linea: lisa.map(([r, h]) => [Math.max(16, r + (n ? +$('#hondas').value * 0.5 * (1 - Math.cos((h / alto) * n * L.TAU)) * (r > 92 ? -1 : 1) : 0)), h, 0]) }, { ms: 150, vivo: true })
+    ondeada = huella()
+  })
+  c.addEventListener('change', () => {
+    const era = lisa
+    ondeada = null // mientras el motor la revisa
+    cambia({}, { ms: 0 })
+    ondeada = huella()
+    lisa = era
+  })
+}
+oye('mio', () => {
+  if (!lisa || ondeada === null) return
+  // mientras se arrastra el control, la línea nueva llega aquí antes de apuntarla
+  queueMicrotask(() => {
+    if (!lisa || ondeada === null || huella() === ondeada) return
+    lisa = null
+    $('#ondas').value = 0
+    dicenOndas()
+  })
+})
+
 const toca = () => {
   suena.tope()
   vibra(5)
@@ -224,14 +312,20 @@ app.cierraTaller = ({ foco = false } = {}) => {
   $('#ajusta').setAttribute('aria-expanded', 'false')
   raiz.classList.remove('con-taller')
   app.cuaderno?.acerca(null)
+  app.acomodaFoco()
   if (foco) $('#ajusta').focus({ preventScroll: true })
 }
 /** Deja la lámpara en medio de lo que no tapan los controles. */
 function acerca() {
   if (hoja.hidden || !app.cuaderno) return
   // lo que mide, no dónde va: mientras sube todavía no está en su lugar
-  if (app.cuaderno.lado === 'ancha') return app.cuaderno.acerca({ x: (innerWidth - hoja.offsetWidth) / 2 - 20, y: innerHeight * 0.52, alto: innerHeight * 0.7 })
+  // y todo lo que queda libre sirve para agarrarla
+  if (app.cuaderno.lado === 'ancha') {
+    Object.assign(foco.style, { left: 0, top: 0, width: innerWidth - hoja.offsetWidth + 'px', height: innerHeight + 'px' })
+    return app.cuaderno.acerca({ x: (innerWidth - hoja.offsetWidth) / 2 - 20, y: innerHeight * 0.52, alto: innerHeight * 0.7 })
+  }
   const libre = innerHeight - hoja.offsetHeight
+  Object.assign(foco.style, { left: 0, top: 0, width: innerWidth + 'px', height: libre + 20 + 'px' })
   app.cuaderno.acerca({ x: innerWidth / 2, y: (libre + 16) / 2, alto: Math.min(libre - 34, innerWidth * 0.96) })
 }
 addEventListener('resize', () => setTimeout(acerca, 60))

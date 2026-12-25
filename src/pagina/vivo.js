@@ -4,7 +4,7 @@
 import { suena } from './sonido.js'
 import { app, di, disenoDe, oye } from './app.js'
 import { PUEBLO, enVivo, luz, rampa, tine } from './coreografia.js'
-import { $, calma, espera, kiosco, manual, pide, raiz } from './util.js'
+import { $, calma, espera, kiosco, ligera, manual, pide, raiz } from './util.js'
 
 const lienzo = $('#escena')
 let trae = null
@@ -12,7 +12,7 @@ let viendo = null
 
 /** Trae el motor una sola vez. Sin tarjeta de video regresa null y la página sigue con pura tinta. */
 export function traeMotor() {
-  return (trae ??= pide.has('sin3d') ? Promise.resolve(null) : (async () => {
+  return (trae ??= pide.has('sin3d') || ligera() ? Promise.resolve(null) : (async () => {
     const [{ crea }, { hazCiudad }] = await Promise.all([import('../escena/index.js'), import('../escena/ciudad.js')])
     const e = crea(lienzo, { solo: true, quieto: calma, conPolilla: !kiosco, manual: manual || pide.has('a-mano'), alPintar: (q) => di('pinta', q) })
     if (!e) return null
