@@ -14,6 +14,7 @@
   textura: 'tejida', densidad: 90, relieve: 1.2,
   colores: ['naranja', 'blanco'], cortes: [0.5], mezcla: false,  // de uno a cuatro, de abajo hacia arriba
   base: 'cilindro',                     // disco, cilindro, patas, bloque, cono
+  // y si los lleva: vuelta, baila, seLadea, zona y grabado (abajo)
 }
 ```
 
@@ -22,7 +23,8 @@
 | Archivo | Para qué |
 |---|---|
 | `lampara.js` | La forma: `sanea`, `silueta`, `superficie`, `medidas`, colores y `TOPES` |
-| `trazo.js` | De dónde sale: `desdeLinea`, `desdeArriba`, `desdeVoz`, `inventa` |
+| `trazo.js` | De dónde sale: `desdeLinea`, `desdeArriba`, `desdeVoz`, `inventa` y `sazona` |
+| `grabado.js` | Lo que se le graba: las letras, `desdeDedo`, `grabadoDe` y `diceGrabado` |
 | `codigo.js` | `codifica` y `descifra`. `SK2` guarda todo con control de errores, `SK1` se sigue leyendo |
 | `plan.js` | Cómo se imprime: `planea`, `resuelve`, `precio`, `cuesta` |
 | `partida.js` | Lo que le importa al negocio: gramos, minutos, costo y piezas |
@@ -30,6 +32,21 @@
 | `gcode.js` | El archivo de la impresora, escrito directo: `directo` dice si se puede y `gcode` lo escribe |
 | `archivos.js` | STL, 3MF, zip y hoja de taller |
 | `prueba.js` | La pieza que calibra la impresora |
+
+## Lo que le pone cada quien
+
+| Qué | Campo | Dónde vive |
+|---|---|---|
+| Una palabra o un dibujo en relieve | `grabado: { dice: 'RENA ♥', alto, donde, veces, filas }` o `{ trazos: [[[x, y], …], …], … }` | `grabado.js` |
+| Por dónde va la textura | `zona`: toda, abajo, medio, arriba, orillas | `zonaEn` |
+| Cómo se reparte el giro | `vuelta`: pareja, vaiven, remolino | `vueltaEn` |
+| Que baile | `baila` en mm, y `seLadea` si va toda para un lado | `bailaEn` |
+
+Lo grabado se vuelve trazos, y de los trazos sale un mapa: a cuántos milímetros está cada lugar de la orilla de la letra. Ese mapa lo leen la malla, el archivo de la impresora y el shader, así que lo que se ve es lo que se imprime. Sobresale de 1.4 a 2.6 mm, siempre tantito más que la textura, y alrededor de las letras la textura se alisa para que se lean. Si no cabe, se encoge; ningún trazo mide menos de dos milímetros.
+
+Para agregar un signo o un dibujito: sus trazos en `LETRAS` y su lugar al final de `SIGNOS`. Lo mismo con una textura: al final de `TEXTURAS`, su caso en `piel()` y el mismo en `dibujo_()` de `src/escena/glsl.js`.
+
+En el código, todo esto va al final y solo si la lámpara lo lleva. Las de siempre conservan el suyo letra por letra, y `pruebas/personaliza.mjs` lo cuida.
 
 ## Cuando algo no se puede imprimir
 
@@ -50,6 +67,10 @@ Un laminador no sabe hacer en florero una de varios colores. Para él los STL ll
 ## Cómo se agarra de la base
 
 El piso de la pantalla y el techo de la base llevan el mismo hoyo (`hoyoDe`): el socket pasa por los dos y su rosca los aprieta. Mide 40 mm. Si el pie es más angosto que un socket, baja a 11 mm, para un niple con tuerca. Cuando la pieza de abajo se imprime de cabeza, el piso va aparte y se pega (`pisoAparte`). La base sale de cabeza, con el techo en la cama.
+
+## Que la textura no quede en el aire
+
+Muchas costillas, muy hondas y con mucho giro se corren tanto de una vuelta a la otra que la línea no tendría en qué apoyarse. `texturaEn` mide eso renglón por renglón y suaviza la textura solo ahí, hasta que la pared se mueva a lo más 1.7 mm por cada milímetro que sube. Con las medidas que propone la página nunca hace falta.
 
 ## Los topes
 

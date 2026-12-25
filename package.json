@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "pruebas": "node herramientas/pruebas.mjs",
-    "pruebas:navegador": "node pruebas/escenario.mjs && node pruebas/calle.mjs && node pruebas/sin-red.mjs && node pruebas/pagina.mjs && node pruebas/accesible.mjs && node pruebas/historia.mjs && node --no-warnings pruebas/nube.mjs && node pruebas/unmotor.mjs && node pruebas/shopify.mjs && node pruebas/repisa.mjs",
+    "pruebas:navegador": "node pruebas/escenario.mjs && node pruebas/calle.mjs && node pruebas/sin-red.mjs && node pruebas/pagina.mjs && node pruebas/accesible.mjs && node pruebas/historia.mjs && node --no-warnings pruebas/nube.mjs && node pruebas/unmotor.mjs && node pruebas/shopify.mjs && node pruebas/repisa.mjs && node pruebas/dosclics.mjs && node pruebas/grabado.mjs",
     "pruebas:completa": "node pruebas/completa.mjs",
     "pruebas:impresora": "node --no-warnings pruebas/puente.mjs",
     "pruebas:laminador": "node pruebas/laminar.mjs && node pruebas/centauri.mjs"

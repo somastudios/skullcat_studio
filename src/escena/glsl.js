@@ -145,14 +145,14 @@ export const PANTALLA_V = /* glsl */ `
     // cambia de abajo hacia arriba, como si se volviera a imprimir
     float m = clamp((uPaso * (1. + BANDA) - q.y) / BANDA, 0., 1.);
     m = m * m * (3. - 2. * m);
-    vec4 a = lee(uFormaA, q), b = lee(uFormaB, q);
+    vec4 b = lee(uFormaB, q), nb = lee(uNormalB, q), a = b, na = nb;
+    if (m < .9995) { a = lee(uFormaA, q); na = lee(uNormalA, q); } // si ya acabó de cambiar, la de antes ni se lee
     vec3 p = mix(a.xyz, b.xyz, m);
-    vec4 na = lee(uNormalA, q), nb = lee(uNormalB, q);
     vec3 n = normalize(mix(na.xyz, nb.xyz, m));
     vToca = vec2(na.w, nb.w);
     if (uFino > 0.) {
       vec2 ya = vec2(1.);
-      float ra = (piel(uTexA, q, ya, na.w) - .5) * uTexA.z, rb = (piel(uTexB, q, ya, nb.w) - .5) * uTexB.z;
+      float rb = (piel(uTexB, q, ya, nb.w) - .5) * uTexB.z, ra = m < .9995 ? (piel(uTexA, q, ya, na.w) - .5) * uTexA.z : rb;
       p += n * vec3(1., 0., 1.) * mix(ra, rb, m) * .01 * uFino;
     }
     float pieza = 0.;
@@ -247,8 +247,11 @@ export const PANTALLA_F = /* glsl */ `
     vec2 dx = dFdx(vUv), dy = dFdy(vUv);
     // en la costura la vuelta brinca de 1 a 0
     dx.x = abs(dx.x) > .5 ? 0. : dx.x; dy.x = abs(dy.x) > .5 ? 0. : dy.x;
-    vec4 pa = altura(uTexA, vToca.x, dx, dy, uGrabA, uGrabA1, uGrabA2, vFrente.x); float oa = ORILLA; ORILLA = 6.;
-    vec4 pi = mix(pa, altura(uTexB, vToca.y, dx, dy, uGrabB, uGrabB1, uGrabB2, vFrente.y), vM); if (vM < .5) ORILLA = oa;
+    // la de antes solo cuenta mientras una se vuelve la otra. Casi siempre ya es la nueva, y esa mitad del trabajo se ahorra
+    vec4 pi = vec4(0.); float oa = 6.;
+    if (vM < .9995) { pi = altura(uTexA, vToca.x, dx, dy, uGrabA, uGrabA1, uGrabA2, vFrente.x); oa = ORILLA; ORILLA = 6.; }
+    if (vM > .0005) pi = mix(pi, altura(uTexB, vToca.y, dx, dy, uGrabB, uGrabB1, uGrabB2, vFrente.y), vM < .9995 ? vM : 1.);
+    if (vM < .5) ORILLA = oa;
     float t = pi.x * 2. - 1.;
     vec3 plast = tinte(0.), luz = tinte(1.), orilla = tinte(2.);
     vec3 V = normalize(cameraPosition - vP), N0 = normalize(vN);

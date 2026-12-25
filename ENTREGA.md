@@ -52,6 +52,8 @@ Con `?ejemplo` nada sale del navegador ni se cobra nada. Con `?intro` se vuelve 
 - **Dibujas una línea y se vuelve lámpara.** También con la voz, desde arriba, o entre dos personas sin que ninguna vea la mitad de la otra.
 - **La de hoy.** El taller inventa una lámpara cada día y a la medianoche ya es otra. El panel arma su historia para Instagram en video.
 - **Mándala apagada.** Quien la recibe la prende, y hasta que hay luz no lee lo que le escribiste.
+- **Le grabas lo que quieras.** Una palabra con sus dibujitos, o lo que dibujes con el dedo. Sale en relieve en la lámpara mientras lo escribes y se prende con ella. Alrededor, una vez o repetido.
+- **Más formas de hacerla.** Diez texturas, por dónde van, un giro que va y viene o se hace remolino, y lámparas que bailan. Cualquier combinación se puede imprimir: el motor suaviza lo que quedaría en el aire.
 - **Se moldea con el dedo.** En «Cámbiale algo» la agarras de donde sea y la jalas, como barro, o le pones ondas. Al soltarla el motor la deja imprimible.
 - **El gato de luz.** Las primeras cinco luces son las cinco lámparas del estudio. De ahí en adelante, cada lámpara dibujada que alguien compra prende la que sigue de las 729 que forman el sello, con su apodo. Cuando se llene empieza el segundo Skullcat y el primero se queda completo, con quienes estuvieron.
 - **La repisa.** Las que la gente hace públicas salen apagadas en una tabla, y cada quien le prende la luz a las que le gustan. Cualquiera se puede pedir, o partir de ella para hacer otra. Desde el panel, en El gato, se revisan y se esconden.
@@ -60,7 +62,10 @@ Con `?ejemplo` nada sale del navegador ni se cobra nada. Con `?intro` se vuelve 
 - **El precio de las dibujadas** se cambia en Lámparas, por tamaño, y ahí mismo dice cuánto deja cada una.
 - **Hoy.** El panel abre con lo que toca, en orden, cada cosa con su botón. Lo de diario está a la vista y lo demás en «Más».
 - **La cola que piensa.** Junta los pedidos por color para cambiar menos rollos y dice a qué hora acaba.
-- **La impresora se conecta con doble clic.** Baja un zip del panel, ábrelo y escribe el código que sale en su pantalla. Usa los perfiles oficiales de la Centauri 2 y cambia de rollo sola en las de dos colores.
+- **Imprimir son dos clics.** «Imprimir», y «La cama está limpia, imprímela». Sirve igual para un pedido, una del catálogo, una de la repisa o la liga que te mandaron por mensaje: se pega en Impresora y ya. También desde el celular.
+- **La impresora se conecta con un archivo.** Lo bajas del panel, lo abres y escribes el código que sale en su pantalla. No hay que instalar nada antes, y se actualiza solo.
+- **O te llevas el archivo.** Listo para la impresora, en una USB, o el STL y el 3MF para abrirlos en otro programa.
+- **Avisa cuando sale.** El celular dice qué pieza acabó y cuál sigue.
 - **Capa por capa.** Quien la pidió ve crecer su lámpara mientras se imprime.
 - **De dónde llegan.** Una liga con su código para cada café, bazar o volante. El panel dice cuántos entraron, dibujaron y pidieron desde cada uno.
 - **Avisos al celular** cuando cae un pedido pagado, aunque el panel esté cerrado.

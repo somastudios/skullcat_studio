@@ -26,4 +26,4 @@ Sitio, panel y motor de lámparas de Skullcat Studio. Si vas a seguir el trabajo
 - No digas que algo funciona sin haberlo corrido hoy.
 - Terminado incluye 320, 390, 768 y 1440 px, teclado, «reducir movimiento» y sin WebGL.
 - Una migración aplicada no se toca: se escribe otra.
-- `npm run pruebas` antes de cada commit. Son 14 segundos.
+- `npm run pruebas` antes de cada commit. Son 30 segundos.
